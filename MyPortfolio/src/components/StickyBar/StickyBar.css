@@ -1,0 +1,100 @@
+/* The sticky bar (StickyBar.tsx). */
+
+/* Sticks flush with the top of the scrolling area: up through its top padding (--space-6). */
+.sticky-bar {
+  position: sticky;
+  top: calc(-1 * var(--space-6));
+  z-index: 20;
+}
+
+.sticky-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 56px; /* BAR_HEIGHT in StickyBar.tsx */
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Bare (nothing but the title): no space in the page (the negative margin cancels the page's gap
+   above it), and the bar floats in only once the title has gone. */
+.sticky-bar--bare {
+  height: 0;
+  margin-top: calc(-1 * var(--space-6));
+}
+
+.sticky-bar--bare .sticky-bar__inner {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.sticky-bar--bare.sticky-bar--titled .sticky-bar__inner {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sticky-bar__lead {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* The small title: folded away (no width, faded, dropped a little) until the big one scrolls out,
+   then it slides up into place and nudges the status along. */
+.sticky-bar__title {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(8px);
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  transition:
+    max-width 0.35s ease,
+    margin-right 0.35s ease,
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sticky-bar--titled .sticky-bar__title {
+  max-width: 16rem;
+  margin-right: var(--space-3);
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s, 0s, 0.08s, 0.05s;
+}
+
+.sticky-bar__status {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.sticky-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 600px) {
+  .sticky-bar__status {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-bar__title,
+  .sticky-bar--bare .sticky-bar__inner {
+    transition: none;
+  }
+}

@@ -1,0 +1,511 @@
+/* PennyPinch sections under the chart: accounts and transactions. Quiet rows, bold amounts. */
+
+.account-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.account-tag__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Where it sits: a ring with the total in the middle, beside the list of accounts. */
+.breakdown__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.breakdown__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+
+@media (max-width: 640px) {
+  .breakdown__body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.breakdown__ring {
+  position: relative;
+}
+
+.breakdown__ring .recharts-sector {
+  transition: fill-opacity 0.2s ease;
+}
+
+.breakdown__centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.breakdown__centre-label {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+/* Sized so a figure with pence ("£68,189.21") fits inside the ring's hole. */
+.breakdown__centre-value {
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown__rows {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breakdown__row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 7em;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+
+.breakdown__row {
+  transition: opacity 0.2s ease;
+}
+
+.breakdown__rows:hover .breakdown__row:not(.breakdown__row--active),
+.breakdown__rows:focus-within .breakdown__row:not(.breakdown__row--active) {
+  opacity: 0.5;
+}
+
+.breakdown__row:last-child {
+  border-bottom: 0;
+}
+
+.breakdown__bank {
+  margin-left: 4px;
+  color: var(--text-faint);
+}
+
+.breakdown__share {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown__amount {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown__note {
+  margin: var(--space-3) 0 0;
+  color: var(--text-faint);
+  font-size: var(--fs-small);
+}
+
+/* Transactions: a plain table that scrolls sideways on a phone instead of squashing. */
+/* The title is the collapse toggle, with a chevron that turns when open. */
+.transactions__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.transactions__title::before {
+  content: '›';
+  color: var(--text-muted);
+  transition: transform 0.3s ease;
+}
+
+.transactions__title[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+/* Animating grid rows from 0fr to 1fr eases to the content's real height. */
+.transactions__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.35s ease,
+    opacity 0.25s ease;
+}
+
+.transactions__title[aria-expanded='true'] + .transactions__body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* overflow: hidden makes the collapse work, but would clip focus rings at the edges, so the
+   inner box reaches 4px past the panel on each side and pads them back in. */
+.transactions__inner {
+  min-height: 0;
+  overflow: hidden;
+  margin-inline: -4px;
+  padding: var(--space-3) 4px 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transactions__title::before,
+  .transactions__body {
+    transition: none;
+  }
+}
+
+/* Transactions: a plain table that scrolls sideways on a phone instead of squashing. */
+.transactions__count {
+  color: var(--text-faint);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Padded on each side (and pulled back out) so a blurred amount at the edge isn't cropped. */
+.transactions__scroll {
+  overflow-x: auto;
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+
+.transactions__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+
+.transactions__table th {
+  padding: 6px 12px 6px 0;
+  color: var(--text-faint);
+  font-weight: 500;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.transactions__table td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.transactions__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.transactions__table th.transactions__num,
+.transactions__table td.transactions__num {
+  padding-right: 0;
+  text-align: right;
+}
+
+.transactions__date {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.transactions__num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Money in green, money out red; the +/− sign says the same for anyone who can't see colour. */
+.transactions__in {
+  color: #4ade80;
+}
+
+.transactions__out {
+  color: #f87171;
+}
+
+.transactions__trade {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.transactions__fund {
+  margin-left: 8px;
+  color: var(--text-faint);
+}
+
+.transactions__badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+/* Arrows and page numbers centred; "Go to" sits in the right-hand column. */
+.transactions__pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.transactions__pager button {
+  min-width: 2.5rem;
+}
+
+.transactions__pager button[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.transactions__numbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transactions__number {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.transactions__number:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.transactions__number[aria-current='page'] {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.transactions__gap {
+  padding: 0 4px;
+  color: var(--text-faint);
+}
+
+.transactions__steps {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transactions__jump {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  gap: 8px;
+}
+
+.transactions__jump input {
+  width: 5.5em;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+/* No spinner arrows on the page box: you type a page number and press Enter. */
+.transactions__jump input {
+  appearance: textfield;
+}
+
+.transactions__jump input::-webkit-inner-spin-button,
+.transactions__jump input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+/* Recurring payments: a quiet list under the accounts. */
+.payments {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.payments__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.payments__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payments__row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) auto 6.5em;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-block: 8px;
+  font-size: var(--fs-small);
+}
+
+.payments__date {
+  color: var(--text-muted);
+}
+
+.payments__payee {
+  overflow-wrap: anywhere;
+}
+
+.payments__amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.payments__small {
+  margin-top: var(--space-1);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.payments__small summary {
+  cursor: pointer;
+  padding-block: 8px;
+}
+
+/* The sync gem's canvas, the height of a line of text and pulled in so the button's padding
+   stays even. */
+.sync-gem {
+  width: 1.35em;
+  height: 1.35em;
+  margin: -0.15em -0.15em -0.15em -0.35em;
+  flex-shrink: 0;
+}
+
+/* Sparkles spread over the whole button: four-point stars that pop and twist in turn. */
+.sync-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sync-sparkles i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  background: #fffbe8;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+  transform: scale(0);
+  animation: sync-sparkle 1.6s ease-in-out infinite;
+}
+
+@keyframes sync-sparkle {
+  0%,
+  50%,
+  100% {
+    transform: scale(0) rotate(0deg);
+  }
+  70% {
+    transform: scale(1) rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-sparkles {
+    display: none;
+  }
+}
+
+/* ---- The PIN prompt: a small centred card over a dimmed page. ---- */
+.pin-dialog {
+  margin: auto; /* the site's reset zeroes margins, which would pin the dialog to the corner */
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: #161618;
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.pin-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.pin-dialog__title {
+  margin: 0 0 var(--space-4);
+  font-weight: 600;
+}
+
+.pin-dialog__boxes {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* The boxes share the row and shrink on narrow screens rather than overflow it. */
+.pin-dialog__box {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 48px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.pin-dialog__box:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.pin-dialog__message {
+  min-height: 1.4em;
+  margin: var(--space-3) 0;
+  color: #f87171;
+  font-size: var(--fs-small);
+}
+
+.pin-dialog__cancel {
+  width: 100%;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { CV, Home, Projects, Recipies, SwarmLab, DEFAULT_SWARM } from './pages'
+import { CV, Home, PennyPinch, Projects, Recipies, SwarmLab, DEFAULT_SWARM } from './pages'
 import { Navbar, BoidsBackground } from '../components'
 
 const DEFAULT_GLYPHS = 'LEO᯽➤'
@@ -62,6 +62,7 @@ const App = () => {
               <Route path="/cv" element={<CV />} />
               <Route path="/recipies" element={<Recipies />} />
               <Route path="/projects" element={<Projects />} />
+              <Route path="/pennypinch" element={<PennyPinch />} />
               <Route
                 path="/settings"
                 element={

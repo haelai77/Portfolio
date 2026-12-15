@@ -1,0 +1,250 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { PageHeader, ForecastChart } from '@components/index'
+import {
+  loadAccounts,
+  loadForecast,
+  loadPreview,
+  loadTransactions,
+  loginUrl,
+  syncNow,
+  type Account,
+  type Forecast,
+  type Loaded,
+  type Preview,
+  type SyncResult,
+} from '@utils/pennypinch/api'
+import { standIns } from '@utils/pennypinch/standIns'
+import { accountStyles } from '@utils/pennypinch/accounts'
+import { maskAmounts, money as formatMoney } from '@utils/pennypinch/money'
+import AccountBreakdown from '@components/PennyPinch/AccountBreakdown'
+import PaymentList from '@components/PennyPinch/PaymentList'
+import { paymentMarkers } from '@components/ForecastChart/payments'
+import TransactionList from '@components/PennyPinch/TransactionList'
+import SyncGem from '@components/PennyPinch/SyncGem'
+import PinDialog from '@components/PennyPinch/PinDialog'
+import './PennyPinch.css'
+
+
+/** "3 hours ago" style text for an ISO time. */
+function ago(iso: string): string {
+  const seconds = (Date.parse(iso) - Date.now()) / 1000
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [['day', 86400], ['hour', 3600], ['minute', 60]]
+  const format = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit)
+  }
+  return 'just now'
+}
+
+/** One line on how the sync went, naming any bank that needs attention. */
+function syncSummary(results: SyncResult[]): string {
+  const problems = results.filter((r) => r.status !== 'synced')
+  if (!problems.length) return `Synced ${results.length} source${results.length === 1 ? '' : 's'}.`
+  const what = { reconnect_required: 'needs reconnecting', unavailable: 'is unavailable', failed: 'failed' }
+  return problems.map((r) => `${r.bank} ${what[r.status as keyof typeof what]}`).join(' · ')
+}
+
+/** "Thu 24 Dec". */
+const longDate = (day: string) =>
+  new Date(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** Today's balance big, then in small where it's heading: the balance in 30 days and the change,
+ *  and the lowest point on the way. Chronos-2's view is on the chart. */
+function Headline({ forecast, stale }: { forecast: Forecast; stale: boolean }) {
+  const money = (v: number) => formatMoney(v, forecast.currency)
+  const start = Number(forecast.starting_balance)
+  const end = forecast.days.at(-1)
+  if (!end) return null
+  const endValue = Number(end.balance)
+  const change = endValue - start
+  // Pounds big, pence small: "£76,160" + ".77".
+  const [pounds, pence] = money(start).split('.')
+  const lowest = Number(forecast.lowest.balance)
+
+  return (
+    <div className="headline">
+      <p className="headline__label">
+        {stale ? (
+          <>
+            Balance at last sync, <span className="private">{longDate(forecast.as_of)}</span>
+          </>
+        ) : (
+          'Balance today'
+        )}
+      </p>
+      <p className="headline__value private">
+        {pounds}
+        <span className="headline__pence">.{pence}</span>
+      </p>
+      <p className="headline__facts">
+        <span className={`headline__pill ${change < 0 ? 'headline__pill--down' : ''}`}>
+          In {forecast.days.length} days <span className="private">{money(endValue)}</span>
+          <span className="headline__change private">
+            {change < 0 ? '−' : '+'}
+            {money(Math.abs(change))}
+          </span>
+        </span>
+        <span className={forecast.goes_below_zero ? 'headline__warning' : undefined}>
+          {forecast.goes_below_zero ? 'Goes overdrawn: low' : 'Low'} <span className="private">{money(lowest)}</span> on{' '}
+          <span className="private">{longDate(forecast.lowest.day)}</span>
+        </span>
+      </p>
+    </div>
+  )
+}
+
+
+/** PennyPinch: my balance forecast, where the money sits and every transaction.
+ *  Signed out, the same panels are drawn from the public preview's shapes with made-up, blurred
+ *  numbers. Signed in, "Hide amounts" swaps to those same stand-ins (for screen sharing), so no
+ *  real figure is left in the page to un-blur. */
+const PennyPinch = () => {
+  const [data, setData] = useState<Loaded | null>(null)
+  const [realAccounts, setRealAccounts] = useState<Account[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [syncNote, setSyncNote] = useState<string | null>(null)
+  const [version, setVersion] = useState(0) // bumped after a sync so every panel loads afresh
+  const [hidden, setHidden] = useState(true) // amounts start hidden on every visit; a PIN shows them
+  const [askingPin, setAskingPin] = useState(false)
+  const [hiddenPreview, setHiddenPreview] = useState<Preview | null>(null)
+
+  /** The forecast, and when signed in the accounts behind it. */
+  const load = useCallback(
+    () =>
+      loadForecast()
+        .then((loaded) => {
+          setData(loaded)
+          if (loaded.kind === 'full') return loadAccounts().then(setRealAccounts)
+        })
+        .catch((e: Error) => setError(e.message)),
+    [],
+  )
+  useEffect(() => {
+    load()
+  }, [load])
+
+  /** Sync now, then reload every panel with the new data. */
+  const sync = async () => {
+    setSyncing(true)
+    setSyncNote(null)
+    try {
+      setSyncNote(syncSummary(await syncNow()))
+      await load()
+      setVersion((v) => v + 1)
+    } catch (e) {
+      setSyncNote(`Sync failed (${(e as Error).message}).`)
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  /** Hiding is instant; showing asks for the PIN first. */
+  const toggleHidden = () => (hidden ? setAskingPin(true) : setHidden(true))
+
+  const signedIn = data?.kind === 'full'
+
+  // Hidden while signed in: fetch the public preview to draw stand-ins from (again after a sync).
+  useEffect(() => {
+    if (!signedIn) return
+    setError(null) // a failed preview while hidden shouldn't linger once the real data is shown
+    if (hidden) loadPreview().then(setHiddenPreview, (e: Error) => setError(e.message))
+  }, [signedIn, hidden, version])
+
+  // Signed in and shown: the real figures. Otherwise stand-ins with the preview's shapes, and
+  // nothing while a hidden view waits for its preview, so real figures never flash up.
+  const view = useMemo(() => {
+    if (!data) return null
+    if (data.kind === 'full' && !hidden) return { forecast: data.forecast, accounts: realAccounts, loadTransactions }
+    const preview = data.kind === 'preview' ? data.preview : hiddenPreview
+    return preview ? standIns(preview) : null
+  }, [data, realAccounts, hidden, hiddenPreview])
+  const accounts = useMemo(() => accountStyles(view?.accounts ?? []), [view])
+  const forecast = view?.forecast ?? null
+  const blurred = !signedIn || hidden
+  maskAmounts(blurred) // before the panels below format their amounts
+  const syncedAt = forecast?.synced_at ?? null
+  // From the real forecast even while hidden (its date isn't secret; the stand-in's is always today).
+  const stale = data?.kind === 'full' && Date.now() - Date.parse(data.forecast.as_of) > 2 * 86_400_000
+
+  return (
+    <main className={`page ${blurred ? 'pennypinch-blurred' : ''}`}>
+      <PageHeader
+        eyebrow="Project"
+        title="PennyPinch"
+        subtitle="Forecasts my bank balance 30 days ahead from live open-banking data, with a rules engine and the Chronos-2 model side by side."
+        status={
+          !data
+            ? null
+            : signedIn
+              ? `${syncedAt ? `Synced ${ago(syncedAt)}` : 'Never synced'}${stale ? ' · out of date' : ''}`
+              : 'Amounts are private'
+        }
+        actions={
+          !data ? null : signedIn ? (
+            <>
+              <button type="button" role="switch" aria-checked={hidden} className="switch" onClick={toggleHidden}>
+                <span className="switch__track" aria-hidden="true">
+                  <span className="switch__thumb" />
+                </span>
+                Hide amounts
+              </button>
+              <button type="button" className="btn btn--primary sync-button" onClick={sync} disabled={syncing}>
+                {syncing ? (
+                  <>
+                    <SyncGem />
+                    Syncing…
+                  </>
+                ) : (
+                  'Sync now'
+                )}
+              </button>
+            </>
+          ) : (
+            <a className="btn btn--primary" href={loginUrl()}>
+              Log in
+            </a>
+          )
+        }
+      />
+
+      <section className="card fade-up pennypinch">
+        {error ? <p className="prose">Couldn't load the forecast ({error}).</p> : null}
+        {!error && !data ? <p className="prose">Loading the forecast…</p> : null}
+        {data ? (
+          <div className="pennypinch__top">
+            {forecast ? <Headline forecast={forecast} stale={stale} /> : view ? <p className="prose">No data synced yet.</p> : null}
+          </div>
+        ) : null}
+        <p className="pennypinch__note" aria-live="polite">
+          {syncNote}
+        </p>
+        {forecast ? <ForecastChart forecast={forecast} /> : null}
+      </section>
+
+      {/* No fade-up here: these arrive after the page's fade-in observer has looked for it. */}
+      {view && forecast && accounts.length ? (
+        <>
+          <section className="card pennypinch">
+            <AccountBreakdown accounts={accounts} currency={forecast.currency} />
+            <PaymentList markers={paymentMarkers(forecast)} accounts={accounts} />
+          </section>
+          <section className="card pennypinch">
+            <TransactionList key={`${version}-${hidden}`} accounts={accounts} load={view.loadTransactions} />
+          </section>
+        </>
+      ) : null}
+      {askingPin ? (
+        <PinDialog
+          onUnlock={() => {
+            setAskingPin(false)
+            setHidden(false)
+          }}
+          onClose={() => setAskingPin(false)}
+        />
+      ) : null}
+    </main>
+  )
+}
+
+export default PennyPinch

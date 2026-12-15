@@ -40,6 +40,12 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    // PennyPinch API: /api goes to the local backend, so the page and the API share an
+    // origin in development (no CORS). Point PENNYPINCH_API at :8000 to try the
+    // Access-protected container, which answers 403 and shows the logged-out preview.
+    proxy: {
+      '/api': { target: process.env.PENNYPINCH_API ?? 'http://localhost:8001', changeOrigin: true },
+    },
     watch: {
       // Containers/remote filesystems can miss native fs events.
       // Polling keeps HMR (hot module replacement) reliable when forwarding ports.

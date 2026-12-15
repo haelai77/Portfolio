@@ -1,0 +1,121 @@
+/* PennyPinch: calm and large where it matters (one hero figure), quiet everywhere else. */
+
+.forecast {
+  margin: 0;
+}
+
+.forecast-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.forecast-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.forecast-legend__note {
+  color: var(--text-faint);
+}
+
+.forecast-key {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.forecast-plot {
+  position: relative;
+  margin-inline: calc(-1 * var(--space-2));
+  cursor: grab;
+  touch-action: pan-y; /* sideways drags pan the chart; up and down still scroll the page */
+  user-select: none;
+}
+
+.forecast-plot:active {
+  cursor: grabbing;
+}
+
+/* Shown once the view has moved, at the end of the legend row: back to the opening view. */
+.forecast-reset {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.forecast-reset:hover {
+  background: var(--surface-2);
+}
+
+/* Recharts focuses the chart on click and draws a box round it; keep that for keyboard focus only. */
+.forecast-plot .recharts-wrapper:focus:not(:focus-visible),
+.forecast-plot .recharts-surface:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Hover card: nearly opaque rather than blurred, since a backdrop blur on something that
+   follows the mouse re-blurs the chart every frame and makes hovering lag. */
+.day-card {
+  min-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: rgba(24, 24, 28, 0.94);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-card__day {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+/* Key, name, amount, ±range: one grid so the amounts line up between rows. */
+.day-card__line {
+  display: grid;
+  grid-template-columns: 12px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 2px;
+}
+
+.day-card__name {
+  color: var(--text-muted);
+}
+
+.day-card__value {
+  text-align: right;
+  font-weight: 600;
+}
+
+.day-card__spread {
+  min-width: 52px;
+  color: var(--text-faint);
+  text-align: right;
+}
+
+.day-card__due {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.day-card__payment {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 1px;
+}

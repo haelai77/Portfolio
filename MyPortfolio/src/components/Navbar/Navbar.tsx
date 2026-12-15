@@ -70,6 +70,9 @@ const Navbar = ({ chineseMode, onToggleName }: NavbarProps) => {
         <NavLink to="/projects" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
           <LogoFont root="Projects" />
         </NavLink>
+        <NavLink to="/pennypinch" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
+          <LogoFont root="PennyPinch" />
+        </NavLink>
         <NavLink to="/recipies" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
           <LogoFont root="Recipies" />
         </NavLink>
