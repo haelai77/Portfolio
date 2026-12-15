@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { CV, Home, PennyPinch, Projects, Recipies, SwarmLab, DEFAULT_SWARM } from './pages'
+import { CV, Home, PennyPinch, Projects, Recipies, SwarmLab } from './pages'
+import { DEFAULT_SWARM } from './pages/swarm'
 import { Navbar, BoidsBackground } from '../components'
 
 const DEFAULT_GLYPHS = 'LEO᯽➤'

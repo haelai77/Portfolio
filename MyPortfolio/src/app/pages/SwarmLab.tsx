@@ -1,28 +1,7 @@
 import '@css/Lab.css'
 import { type Dispatch, type SetStateAction } from 'react'
 import { PageHeader } from '@components/index'
-
-export type SwarmParams = {
-  density: number
-  opacity: number
-  speed: number
-  separation: number
-  cohesion: number
-  alignment: number
-  perception: number
-  jitter: number
-}
-
-export const DEFAULT_SWARM: SwarmParams = {
-  density: 4,
-  opacity: 0.38,
-  speed: 0.4,
-  separation: 0.5,
-  cohesion: 0.0003,
-  alignment: 0.03,
-  perception: 80,
-  jitter: 0.001,
-}
+import { DEFAULT_SWARM, type SwarmParams } from './swarm'
 
 type Slider = {
   key: keyof SwarmParams
