@@ -97,8 +97,7 @@ export async function revealAmounts(pin: string): Promise<RevealAnswer> {
     method: 'POST',
     credentials: 'include',
     redirect: 'manual',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pin }),
+    body: new URLSearchParams({ pin }), // a form: JSON would need a CORS preflight, which Access refuses
   })
   const answers: Record<number, RevealAnswer> = { 204: 'ok', 403: 'wrong', 422: 'wrong', 429: 'locked', 503: 'unset' }
   const answer = answers[response.status]
