@@ -9,11 +9,13 @@ export type PaymentMarker = {
   payee: string // readable, e.g. "Countrywide Residential Letting" or "Credit (incoming)"
   shortName: string // for the label on the chart, e.g. "Countrywide"
   amount: number // signed: negative is money out
-  big: boolean // £100+: named on the chart and listed one per row
+  big: boolean // named on the chart and listed one per row (see BIG_SHARE)
   accountId: number | null
 }
 
-const BIG_PAYMENT = 100
+// A payment is big if it's at least this share of the largest one in the forecast. Relative, not
+// a £ line, so the public preview (which uses the same rule) gives nothing away about amounts.
+const BIG_SHARE = 0.1
 const SHORT_NAME_CHARS = 14
 
 /** "to countrywide residential letting" → "Countrywide Residential Letting". A payee that is
@@ -36,6 +38,7 @@ function shortName(payee: string): string {
 
 /** The forecast's scheduled payments, in date order. */
 export function paymentMarkers(f: Forecast): PaymentMarker[] {
+  const largest = Math.max(0, ...f.scheduled.map((s) => Math.abs(Number(s.amount))))
   return f.scheduled.map((s) => {
     const amount = Number(s.amount)
     const payee = payeeName(s.payee, amount)
@@ -45,7 +48,7 @@ export function paymentMarkers(f: Forecast): PaymentMarker[] {
       payee,
       shortName: shortName(payee.replace(/ \(.*\)$/, '')),
       amount,
-      big: Math.abs(amount) >= BIG_PAYMENT,
+      big: Math.abs(amount) >= BIG_SHARE * largest,
       accountId: s.account_id,
     }
   })
