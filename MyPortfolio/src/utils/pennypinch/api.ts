@@ -73,7 +73,7 @@ export async function loadForecast(): Promise<Loaded> {
 /** One connection's outcome from POST /api/sync. */
 export type SyncResult = {
   bank: string
-  status: 'synced' | 'reconnect_required' | 'unavailable' | 'failed'
+  status: 'synced' | 'reconnect_required' | 'unavailable' | 'limit_reached' | 'failed'
   message: string | null
 }
 

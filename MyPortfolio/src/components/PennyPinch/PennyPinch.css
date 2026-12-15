@@ -509,3 +509,72 @@
 .pin-dialog__cancel {
   width: 100%;
 }
+
+/* The notice that a bank refuses more syncs for now: bottom right, with a line along its bottom edge
+ * that shrinks as its time runs out. The line ending is what closes it, so it waits while hovered. */
+.snackbar {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text) 12%, var(--bg)); /* solid, unlike --surface-2 */
+  box-shadow: var(--shadow-card);
+  font-size: var(--fs-small);
+}
+
+.snackbar a {
+  color: var(--violet);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.snackbar__close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.snackbar__close:hover {
+  color: var(--text);
+}
+
+.snackbar__timer {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--violet);
+  transform-origin: left;
+  animation: snackbar-timer 10s linear forwards;
+}
+
+.snackbar:hover .snackbar__timer,
+.snackbar:focus-within .snackbar__timer {
+  animation-play-state: paused;
+}
+
+@keyframes snackbar-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* The site's reduced-motion rule would end the timer at once: stay until dismissed instead. */
+@media (prefers-reduced-motion: reduce) {
+  .snackbar__timer {
+    display: none;
+  }
+}

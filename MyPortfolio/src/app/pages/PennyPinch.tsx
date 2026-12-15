@@ -21,9 +21,11 @@ import PaymentList from '@components/PennyPinch/PaymentList'
 import { paymentMarkers } from '@components/ForecastChart/payments'
 import TransactionList from '@components/PennyPinch/TransactionList'
 import SyncGem from '@components/PennyPinch/SyncGem'
+import SyncLimitSnackbar from '@components/PennyPinch/SyncLimitSnackbar'
 import PinDialog from '@components/PennyPinch/PinDialog'
 import './PennyPinch.css'
 
+const SYNC_AFTER_MS = 3_600_000 // opening the page syncs when the data is older than this
 
 /** "3 hours ago" style text for an ISO time. */
 function ago(iso: string): string {
@@ -39,6 +41,7 @@ function ago(iso: string): string {
 /** One line on how the sync went, naming any bank that needs attention. */
 function syncSummary(results: SyncResult[]): string {
   const problems = results.filter((r) => r.status !== 'synced')
+  if (!results.length) return ''
   if (!problems.length) return `Synced ${results.length} source${results.length === 1 ? '' : 's'}.`
   const what = { reconnect_required: 'needs reconnecting', unavailable: 'is unavailable', failed: 'failed' }
   return problems.map((r) => `${r.bank} ${what[r.status as keyof typeof what]}`).join(' · ')
@@ -104,32 +107,34 @@ const PennyPinch = () => {
   const [error, setError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [syncNote, setSyncNote] = useState<string | null>(null)
+  const [limited, setLimited] = useState<string[]>([]) // banks refusing more syncs for now
   const [version, setVersion] = useState(0) // bumped after a sync so every panel loads afresh
   const [hidden, setHidden] = useState(true) // amounts start hidden on every visit; a PIN shows them
   const [askingPin, setAskingPin] = useState(false)
   const [hiddenPreview, setHiddenPreview] = useState<Preview | null>(null)
 
   /** The forecast, and when signed in the accounts behind it. */
-  const load = useCallback(
-    () =>
-      loadForecast()
-        .then((loaded) => {
-          setData(loaded)
-          if (loaded.kind === 'full') return loadAccounts().then(setRealAccounts)
-        })
-        .catch((e: Error) => setError(e.message)),
-    [],
-  )
-  useEffect(() => {
-    load()
-  }, [load])
+  const load = useCallback(async () => {
+    try {
+      const loaded = await loadForecast()
+      setData(loaded)
+      if (loaded.kind === 'full') setRealAccounts(await loadAccounts())
+      return loaded
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [])
 
   /** Sync now, then reload every panel with the new data. */
-  const sync = async () => {
+  const sync = useCallback(async () => {
     setSyncing(true)
     setSyncNote(null)
+    setLimited([])
     try {
-      setSyncNote(syncSummary(await syncNow()))
+      const results = await syncNow()
+      const refused = results.filter((r) => r.status === 'limit_reached')
+      setLimited(refused.map((r) => r.bank))
+      setSyncNote(syncSummary(results.filter((r) => !refused.includes(r))))
       await load()
       setVersion((v) => v + 1)
     } catch (e) {
@@ -137,7 +142,16 @@ const PennyPinch = () => {
     } finally {
       setSyncing(false)
     }
-  }
+  }, [load])
+
+  // On opening the page, show what's there, then sync if it's over an hour old. Only on the live
+  // site: a development copy would sync the same banks a second time.
+  useEffect(() => {
+    load().then((loaded) => {
+      const syncedAt = loaded?.kind === 'full' ? loaded.forecast.synced_at : null
+      if (import.meta.env.PROD && syncedAt && Date.now() - Date.parse(syncedAt) > SYNC_AFTER_MS) sync()
+    })
+  }, [load, sync])
 
   /** Hiding is instant; showing asks for the PIN first. */
   const toggleHidden = () => (hidden ? setAskingPin(true) : setHidden(true))
@@ -234,6 +248,7 @@ const PennyPinch = () => {
           </section>
         </>
       ) : null}
+      {limited.length ? <SyncLimitSnackbar banks={limited} onDismiss={() => setLimited([])} /> : null}
       {askingPin ? (
         <PinDialog
           onUnlock={() => {
