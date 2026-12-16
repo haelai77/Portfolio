@@ -17,7 +17,8 @@ export type PageAction =
 
 /** One piece of an answer, in the order it arrived. */
 export type ChatPart =
-  | { type: 'model'; model: string } // who is writing the next piece
+  // A reply starts; `model` is who writes it (only I'm told). `again`: the last one was cut off, so this replaces it.
+  | { type: 'model'; model?: string; again: boolean }
   | { type: 'text'; text: string }
   | { type: 'query'; sql: string } // a database query it ran
   | { type: 'code'; code: string } // Python it ran on Google's machines
@@ -31,17 +32,23 @@ export type ChatPart =
 /** The server pausing for the browser: what to do, and the AI's steps to send back with the results. */
 type Act = { type: 'act'; calls: Call[]; steps: object[] }
 
-/** A question and its answer; `models` are the ones that wrote it, in order. */
-export type ChatTurn = { question: string; parts: ChatPart[]; models: string[] }
+/** An answer so far; `models` are the ones that wrote it, in order. */
+type Answer = { parts: ChatPart[]; models: string[] }
+
+/** A question and its answer. `before` is the answer as it was when the latest reply started. */
+export type ChatTurn = Answer & { question: string; before?: Answer }
 
 /** "gemini-3.5-flash-lite" as "Gemini 3.5 Flash Lite". */
 export const modelName = (id: string) =>
   id.replace(/-it$/, '').replaceAll('-', ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
 
-/** A turn with a piece added to its answer. A model is only noted, once each time it changes. */
+/** A turn with a piece added to its answer. A model is only noted, once each time it changes, and
+ *  drops what a cut-off reply left behind. */
 export function addToTurn(turn: ChatTurn, part: ChatPart): ChatTurn {
   if (part.type !== 'model') return { ...turn, parts: addPart(turn.parts, part) }
-  return turn.models.at(-1) === part.model ? turn : { ...turn, models: [...turn.models, part.model] }
+  const before = (part.again && turn.before) || { parts: turn.parts, models: turn.models }
+  const isNew = part.model && part.model !== before.models.at(-1)
+  return { ...turn, ...before, before, models: isNew ? [...before.models, part.model!] : before.models }
 }
 
 /** Add a piece to an answer, joining it to the text before it if both are text. */
