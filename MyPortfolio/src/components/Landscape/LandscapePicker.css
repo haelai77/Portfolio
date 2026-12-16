@@ -1,0 +1,165 @@
+/* The landscape's controls, in the top left corner of the picture. */
+
+.landscape-picker {
+  position: absolute;
+  top: var(--space-3);
+  left: clamp(20px, 5vw, 72px); /* lined up with the words */
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  margin-left: -9px; /* the cog's own edge, not its button's, meets the line */
+}
+
+.landscape-icon,
+.landscape-picker__colours button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.landscape-picker__cog svg {
+  transition: rotate 0.3s ease;
+}
+
+.landscape-picker__cog:is(:hover, [aria-expanded='true']) svg {
+  rotate: 45deg;
+}
+
+.landscape-picker__colours {
+  display: flex;
+}
+
+.landscape-picker__colours button {
+  position: relative;
+  width: 36px;
+}
+
+/* Jade, Ember and Night follow the day; a small gap sets the extras apart. */
+.landscape-picker__colours button:nth-child(4) {
+  margin-left: var(--space-3);
+}
+
+/* The names, slanted so they fit side by side. They show while any colour is pointed at, that one's strongest. */
+.landscape-picker__colours span {
+  position: absolute;
+  top: 36px;
+  left: 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 0 5px var(--bg), 0 0 10px var(--bg);
+  white-space: nowrap;
+  opacity: 0;
+  rotate: 35deg;
+  transform-origin: left top;
+  translate: 0 -4px;
+  transition: opacity 0.2s, translate 0.2s;
+  pointer-events: none;
+}
+
+.landscape-picker__colours button:focus-visible span {
+  opacity: 1;
+  translate: none;
+}
+
+@media (hover: hover) {
+  .landscape-picker__colours:hover span {
+    opacity: 0.55;
+    translate: none;
+  }
+
+  .landscape-picker__colours button:hover span {
+    opacity: 1;
+  }
+}
+
+.landscape-picker__colours i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.landscape-picker__colours [aria-pressed='true'] i {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px currentColor;
+}
+
+.landscape-panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 9px;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  width: min(330px, calc(100vw - 40px));
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow-float);
+  font-size: var(--fs-small);
+}
+
+.landscape-panel label {
+  font-weight: 500;
+}
+
+.landscape-panel__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.landscape-panel__row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  color: inherit;
+  font-size: 1rem;
+}
+
+.landscape-panel .is-turning {
+  animation: landscape-dice 1s linear infinite;
+}
+
+@keyframes landscape-dice {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.landscape-panel__slider {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 3rem;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.landscape-panel__slider input {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.landscape-panel__slider output {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

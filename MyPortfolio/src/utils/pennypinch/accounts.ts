@@ -1,11 +1,11 @@
 /** How each account is named and coloured, the same everywhere on the PennyPinch page. */
 import type { Account } from './api'
 
-/** Account colours in a fixed order, validated together on the dark card (dataviz
+/** Account colours in a fixed order, validated together on light and dark paper (dataviz
  *  validate_palette.js: lightness, chroma, colour-blind and normal-vision separation, contrast).
  *  Kept clear of the forecast's amber and violet so the charts don't look linked. */
-const ACCOUNT_COLORS = ['#00a888', '#338ced', '#e24d8b', '#0aac23']
-const OTHER_COLOR = '#9a9aa4'
+const ACCOUNT_COLORS = ['var(--account-1)', 'var(--account-2)', 'var(--account-3)', 'var(--account-4)']
+const OTHER_COLOR = 'var(--text-faint)'
 const TYPE_NAMES: Record<string, string> = {
   TRANSACTION: 'Current account',
   SAVINGS: 'Savings',

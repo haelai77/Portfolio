@@ -10,7 +10,7 @@ type Props = { label: string; busy: boolean; refocus: boolean; onOpen: () => voi
 const ChatButton = ({ label, busy, refocus, onOpen }: Props) => (
   <button type="button" className="btn btn--primary chat-button" data-agent-off autoFocus={refocus} onClick={onOpen}>
     <AgentIcon size={32} busy={busy} />
-    {label}
+    <span className="chat-button__label">{label}</span>
   </button>
 )
 

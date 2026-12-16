@@ -1,0 +1,339 @@
+/* Karst mountains over still water, all from a seed. A few broad massifs, each a pile of buttresses: pale fluted cliffs facing
+   the sun, dark growth spilling over the top and down the shoulders. Every pixel gets a material and a tone; colours come later. */
+
+import { launch } from './boat.js'
+import { CLEAR, MIST, RANGES, clamp, cut, ease, spread } from './materials.js'
+import { HABIT_NAMES, pixelled } from './pine.js'
+import { noise, rng } from './random.js'
+import { bristle, buttress, massif, needle, paintRock, unhang } from './rock.js'
+
+/* Lay a patch of tree over a layer, its own point (ax, ay) at (x, y), facing right or, with way -1, left. */
+function lay(t, W, H, p, x, y, ax = 0, ay = 0, way = 1) {
+  for (let b = 0, o = 0; b < p.h; b++)
+    for (let a = 0; a < p.w; a++, o++) {
+      if (!p.t[o]) continue
+      const X = way > 0 ? x + p.x + a - ax : x - 1 - (p.x + a - ax),
+        Y = y + p.y + b - ay
+      if (X >= 0 && X < W && Y >= 0 && Y < H) t[Y * W + X] = p.t[o]
+    }
+}
+
+/* Plant a pine on a range. These are far off, so a few are painted per size and reused, sometimes mirrored. With no layer to
+   paint on it only uses up the same random numbers. */
+const distant = (t, W, H, r, x, y, s, pool) => {
+  const size = Math.max(8, Math.round(s / 6) * 6),
+    key = `${size}/${(r() * 3) | 0}`,
+    way = r() < 0.5 ? -1 : 1,
+    ax = Math.round(size * 1.5 + 2),
+    ay = Math.round(size * 1.5),
+    art =
+      key in pool
+        ? pool[key]
+        : (pool[key] = pixelled(r, size * 1.5 + 2, size * 1.5, size, 1, HABIT_NAMES[(r() * 4) | 0], undefined, !t))
+  if (t) lay(t, W, H, art, Math.round(x), Math.round(y), ax, ay, way)
+}
+
+/* Mist at the feet of a layer: a bank that frays upward, and loose wisps drifting across the rock. 0 clear .. MIST thick. */
+function bank(f, W, H, base, [tall, thick], k, U, veils = []) {
+  const q = 1 / U,
+    reach = tall * H,
+    top = veils.length ? 0 : Math.max(0, Math.floor(base - reach * 3.2)),
+    rows = Math.min(H, base + 2) - top,
+    fray = spread(W, rows, 3, (x, y) => f.fbm(x * 0.011 * q, (y + top) * 0.034 * q, k * 7, 4)),
+    out = new Uint8Array(W * H)
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < W; x++) {
+      const up = (base - y - top) / reach,
+        v = fray[y * W + x],
+        a = clamp(1.25 - up + (v - 0.5) * 3.4, 0, 1),
+        wisp = clamp((v - 0.57) * 7, 0, 1) * clamp(3.2 - up, 0, 1) * 0.75
+      let veil = 0
+      for (const p of veils)
+        veil = Math.max(
+          veil,
+          clamp(1.15 - Math.hypot((x - p.x) / p.r, ((y + top - p.y) / p.r) * 1.3) + (v - 0.5) * 1.5, 0, 0.62),
+        )
+      out[(y + top) * W + x] = Math.round(Math.max(a, wisp, veil) * thick * MIST)
+    }
+  return out
+}
+
+/* Soft painted clouds: two flat tones in long bands, fullest near the sun and thinning upwards. 0 none, 1 light, 2 deep. */
+export function clouds(seed, W, H, sun, shore, U, calm) {
+  const f = noise(`${seed}/cloud`),
+    t = new Uint8Array(W * H),
+    q = 1 / U,
+    puff = spread(
+      W,
+      shore,
+      3,
+      (x, y) => f.fbm(x * 0.0085 * q, y * 0.04 * q, 0, 3) * 0.86 + f.fbm(x * 0.03 * q, y * 0.34 * q, 9, 3) * 0.32,
+    )
+  for (let y = 0; y < shore; y++) {
+    const up = (shore - y) / shore,
+      band = Math.exp(-(((up - 0.13) / 0.1) ** 2)) * 0.16 + Math.exp(-(((up - 0.5) / 0.12) ** 2)) * 0.09
+    for (let x = 0; x < W; x++) {
+      const near = Math.exp(-(((x - sun.x) / (W * 0.3)) ** 2)) * 0.06,
+        v =
+          puff[y * W + x] -
+          0.035 +
+          band +
+          near -
+          0.22 * Math.exp(-(((x - sun.x) / sun.r / 1.5) ** 2) - ((y - sun.y) / sun.r / (y > sun.y ? 2.6 : 1.2)) ** 2) -
+          Math.max(0, 0.14 - y / H) * 1.5 -
+          (calm ? 0.3 * clamp((0.46 - x / W) * 8, 0, 1) * clamp((0.42 - y / H) * 8, 0, 1) : 0) -
+          0.3 * ease(3.6, 1.6, Math.abs(x - sun.x) / sun.r) * ease(0.3, 1.2, (y - sun.y) / sun.r)
+      if (v > 0.7) t[y * W + x] = v > 0.755 ? 2 : 1
+    }
+  }
+  const edge = Math.max(1, Math.round(U))
+  for (let y = edge; y < shore - edge; y++)
+    for (let x = edge; x < W - edge; x++)
+      if (
+        t[y * W + x] &&
+        !t[(y + Math.sign(sun.y - y) * edge) * W + x] &&
+        Math.hypot(x - sun.x, (y - sun.y) * 1.6) < sun.r * 3.2 &&
+        f.n(x * 0.05 * q, y * 0.2 * q, 4) > 0.42
+      )
+        t[y * W + x] = 3 // 3: the rim facing the sun
+  return t
+}
+
+/* The row where a range meets the water. Land and reflection must share it, or a line of bare water shows between them. */
+const waterline = (shore, drop, U) => Math.round(shore + drop * U)
+
+/* The tools for painting land into layers P pixels wide, for a view of W x H. Given no layer, they paint nothing but still
+   use up the same random numbers, so several workers can each paint one part of the same view. */
+function studio(seed, r, n, P, W, H, shore) {
+  const U = H / 300
+  /* One massif on range k, centred on x; w and h are parts of the view. Returns its buttresses. */
+  const place = (t, k, x, w, h, lit) => {
+    const { deep, drop } = RANGES[k],
+      tall = H * h,
+      parts = massif(n, r, x, waterline(shore, drop, U), Math.max(W * w, tall * 0.75), tall, deep, U)
+    parts.forEach((p, i) => {
+      const wild = 0.8 + r() * 0.5
+      if (t) paintRock(t, P, H, n, p, lit, U, wild, null, parts.slice(i + 1))
+    })
+    return parts
+  }
+  /* Trees along the tops of a range, wherever `fits(x, y)` allows. */
+  const perch = (t, k, parts, fits) => {
+    const under = t?.slice(),
+      pool = {}
+    for (const b of parts)
+      for (let i = 0; i < 1 + r() * 2; i++) {
+        const at = (b.top.length * (0.25 + r() * 0.5)) | 0
+        if (fits(b.x0 + at, b.top[at]))
+          distant(t, P, H, r, b.x0 + at, b.top[at] + 5 * U, (13 + r() * 10) * U * (0.5 + RANGES[k].deep * 0.6), pool)
+      }
+    if (t) {
+      unhang(t, under, P, H, 24 * U)
+      needle(t, P, H, n, 1.5 * U * RANGES[k].deep, 1)
+    }
+  }
+  /* The shadow the pine throws on the rock below it: the tree's own shape, squashed and leaning away from the sun. */
+  const shadow = (t, under, y, way) => {
+    const tree = t.map((v, o) => (v !== under[o] && v !== CLEAR ? 1 : 0))
+    for (let j = Math.max(0, Math.round(y)); j < H; j++)
+      for (let i = 0; i < P; i++) {
+        const o = j * P + i,
+          down = j - y,
+          from = Math.round(y - down * 2.4) * P + Math.round(i + way * down * 0.7)
+        if (t[o] < 16 && from >= 0 && tree[from]) t[o] += Math.round(4 * clamp(1.15 - t[o] / 11, 0, 1)) // rock already in shade barely changes, so its detail survives
+      }
+  }
+  /* Boulders in front, bearing a pine rooted where the rock is high and level. Returns the patch of mist behind the pine. */
+  const front = (t, x, w, h, size, way, name, [lo, hi], low = false) => {
+    const base = waterline(shore, RANGES[4].drop, U),
+      rocks = []
+    for (let i = 0; i < 5; i++) {
+      const u = ((i + 0.2 + r() * 0.6) / 5) * 2 - 1
+      rocks.push(
+        buttress(
+          n,
+          r,
+          {
+            x: x + u * W * w * 0.5,
+            base,
+            w: W * w * (0.34 + r() * 0.3),
+            h: H * h * (1 - u * u * 0.55) * (0.7 + r() * 0.4),
+            power: 2.4 + r() * 2,
+            deep: 0.5,
+          },
+          U,
+        ),
+      )
+    }
+    const ground = (px) =>
+      rocks.reduce((y, b) => {
+        const i = Math.round(px - b.x0)
+        return i >= 0 && i < b.top.length ? Math.min(y, b.top[i]) : y
+      }, base)
+    let best = x,
+      score = 1e9
+    for (let d = -0.28; d <= 0.28; d += 0.02) {
+      const px = x + W * d * w,
+        v = ground(px) + 1.3 * Math.abs(ground(px - 6 * U) - ground(px + 6 * U)) + Math.abs(d) * 20 * U
+      if (v < score && px > lo + size * 0.3 && px < hi - size * 0.3) {
+        score = v
+        best = px
+      }
+    }
+    if (low) size = Math.min(size, (ground(best) - H * 0.4) / 1.25) // the left tree stays below the buttons
+    rocks.push(buttress(n, r, { x: best, base, w: size * 0.86, h: base - ground(best), power: 4, deep: 0.5 }, U)) // a ledge wide enough for the roots to grip
+    const kind = HABIT_NAMES[(r() * 4) | 0],
+      mist = { x: best + way * size * 0.2, y: ground(best) - size * 0.62, r: size * 0.75 }
+    if (!t) return mist
+    rocks
+      .sort((a, b) => b.h - a.h)
+      .forEach((b) => paintRock(t, P, H, n, { ...b, deep: 1 }, way, U, 0.55, { x: best, r: size * 0.3 })) // rock is kept bare where the roots will crawl
+    const under = t.slice()
+    lay(t, P, H, pixelled(rng(`${seed}/pine`, name), best, ground(best) + U, size, way, kind, ground), 0, 0)
+    unhang(t, under, P, H)
+    bristle(t, under, P, H, n, 2.3 * U, -way)
+    unhang(t, null, P, H, 60 * U)
+    shadow(t, under, ground(best), way)
+    return mist
+  }
+  return { U, place, perch, front }
+}
+
+/* A soft round patch of mist, as a small map of thickness. */
+function veil({ x, y, r }, f) {
+  const w = Math.ceil(r * 2.6),
+    x0 = Math.round(x - w / 2),
+    y0 = Math.round(y - w / 2),
+    m = new Uint8Array(w * w)
+  for (let j = 0; j < w; j++)
+    for (let i = 0; i < w; i++)
+      m[j * w + i] = Math.round(
+        clamp(
+          1.15 -
+            Math.hypot(i - w / 2, (j - w / 2) * 1.3) / r +
+            (f.fbm((x0 + i) * 0.02, (y0 + j) * 0.06, 21, 3) - 0.5) * 1.5,
+          0,
+          0.62,
+        ) *
+          0.6 *
+          MIST,
+      )
+  return { x: x0, y: y0, w, h: w, m }
+}
+
+/* Plan the opening view: the waterline, the sun, and where the great massif (the host) stands against the gap with the sun
+   in it. This takes no time, so the sky can be painted before any land exists. */
+export function compose(seed, W, H, calm) {
+  const r = rng(seed, 'karst'),
+    shore = Math.round(H * (0.62 + r() * 0.03)),
+    host = calm ? 0.8 + r() * 0.1 : r() < 0.5 ? 0.14 + r() * 0.1 : 0.78 + r() * 0.1,
+    gap = calm ? 0.5 + r() * 0.12 : host > 0.5 ? 0.36 + r() * 0.16 : 0.56 + r() * 0.16
+  return { r, shore, host, gap, sun: { x: W * gap, y: shore - H * (0.17 + r() * 0.14), r: H * (0.07 + r() * 0.025) } }
+}
+
+/* Paint the land and the boat of the opening view. Sizes fall quickly from host to guests, so no two masses compete. Layers
+   are painted M pixels wider on each side, so nothing is cut off when the view slides. `job` lists the parts to paint: ranges
+   0 to 3, the 'right' and 'left' front rocks, and the 'boat'. */
+export const JOBS = [[0, 1, 2], [3], ['right'], ['left', 'boat']]
+
+export function landscape(seed, W, H, calm, job = JOBS.flat()) {
+  const { r, shore, host, gap } = compose(seed, W, H, calm),
+    M = Math.round(W * 0.2),
+    P = W + M * 2,
+    f = noise(`${seed}/karst`),
+    n = f.n,
+    paper = (part) => (job.includes(part) ? new Uint8Array(P * H).fill(CLEAR) : null),
+    tones = [0, 1, 2, 3, 'right', 'left'].map(paper),
+    { U, place, perch, front } = studio(seed, r, n, P, W, H, shore),
+    room = (x) => (calm ? ease(0.36, 0.62, x) : 1)
+  const set = (k, x, w, h) => place(tones[k], k, M + W * x, w, h, gap < x ? -1 : 1),
+    mids = [],
+    tall = []
+  for (let x = -0.02; x < 1.04; x += 0.07 + r() * 0.09) set(0, x, 0.08 + r() * 0.09, 0.07 + r() * 0.1 + 0.05 * room(x))
+  for (let x = r() * 0.1; x < 1.05; x += 0.15 + r() * 0.12)
+    if (Math.abs(x - gap) > 0.07) set(1, x, 0.09 + r() * 0.07, 0.12 + r() * 0.07 + (0.04 + r() * 0.1) * room(x))
+  for (const x of [gap + 0.13 + r() * 0.06, host + (host > 0.5 ? 0.12 : -0.1) + r() * 0.04, gap - 0.2 - r() * 0.08])
+    mids.push(...set(2, x, 0.12 + r() * 0.06, 0.15 + r() * 0.05 + (0.1 + r() * 0.1) * room(x)))
+  tall.push(...set(3, host, 0.24 + r() * 0.07, calm ? 0.4 + r() * 0.07 : 0.44 + r() * 0.1))
+  tall.push(
+    ...set(
+      3,
+      host > 0.5 ? r() * 0.07 : 0.95 + r() * 0.06,
+      0.17 + r() * 0.07,
+      calm ? 0.19 + r() * 0.05 : 0.26 + r() * 0.1,
+    ),
+  )
+  ;[mids, tall].forEach((parts, i) =>
+    perch(tones[i + 2], i + 2, parts, (x, y) => y > H * (!calm ? 0.08 : x < M + W * 0.25 ? 0.5 : 0.2)),
+  )
+  const sides = r(),
+    veils = {},
+    edges = [M, M + W]
+  if (calm || sides < 0.8)
+    veils[4] = front(
+      tones[4],
+      M + W * (0.93 + r() * 0.04),
+      0.2 + r() * 0.08,
+      0.13 + r() * 0.05,
+      (92 + r() * 22) * U,
+      -1,
+      -1,
+      edges,
+    )
+  if (sides > 0.35)
+    veils[5] = front(
+      tones[5],
+      M + W * (0.04 + r() * 0.04),
+      0.15 + r() * 0.07,
+      0.11 + r() * 0.04,
+      (60 + r() * 12) * U,
+      1,
+      1,
+      edges,
+      calm,
+    )
+  const pieces = tones.flatMap((t, i) =>
+    t && (i < 4 || veils[i])
+      ? [
+          {
+            k: Math.min(i, 4),
+            ...cut(t, P, H, -M),
+            veils: veils[i] ? [veil({ ...veils[i], x: veils[i].x - M }, f)] : [],
+          },
+        ]
+      : [],
+  )
+  /* The boat: nearest of all, a little left of the sun, with open water ahead of it. */
+  const water = (shore + (43 + r() * 5) * U) | 0,
+    size = Math.max(17, (11 + ((water - shore) / U) * 0.13) * U),
+    at = W * (gap - (calm ? 0.1 : 0.16) - r() * 0.06)
+  const bases = RANGES.map((q, k) => (k === 5 ? water : waterline(shore, q.drop, U)))
+  return {
+    pieces,
+    bases,
+    ...(job.includes('boat') && {
+      boats: launch(n, W, H, at, water, size),
+      mists: RANGES.map((q, k) => (q.mist ? bank(f, W, H, bases[k], q.mist, k, U) : null)),
+    }),
+  }
+}
+
+/* Paint piece i of range k for the land still ahead: its middle is at x = 0, and whoever asked decides where it goes. */
+export function ahead(seed, k, i, W, H, shore) {
+  const r = rng(`${seed}/ahead${k}`, i),
+    f = noise(`${seed}/karst`),
+    U = H / 300,
+    w = [0.08, 0.09, 0.12, 0.18, 0.17][k] + r() * [0.09, 0.07, 0.06, 0.12, 0.1][k],
+    h = [0.08, 0.14, 0.17, 0.22, 0.11][k] + r() * [0.12, 0.15, 0.2, 0.22, 0.07][k],
+    size = (66 + r() * 44) * U
+  const P = Math.ceil(Math.max(W * w, H * h * 0.75) * 2.4 + (k === 4 ? size * 2.6 : 70 * U)),
+    t = new Uint8Array(P * H).fill(CLEAR),
+    { place, perch, front } = studio(seed, r, f.n, P, W, H, shore),
+    veils = []
+  if (k === 4) veils.push(front(t, P / 2, w, h, size, r() < 0.7 ? -1 : 1, `ahead${i}`, [0, P]))
+  else {
+    const parts = place(t, k, P / 2, w, h, -1)
+    if (k > 1) perch(t, k, parts, () => true)
+  }
+  return { ...cut(t, P, H, -Math.round(P / 2)), veils: veils.map((v) => veil({ ...v, x: v.x - Math.round(P / 2) }, f)) }
+}

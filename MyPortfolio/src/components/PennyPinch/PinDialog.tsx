@@ -2,6 +2,7 @@
  *  server, and the dialog closes only when it says yes. */
 
 import { useEffect, useRef, useState } from 'react'
+import { closeOutside } from '@utils/dialog'
 import { revealAmounts, type RevealAnswer } from '@utils/pennypinch/api'
 import './PennyPinch.css'
 
@@ -72,7 +73,7 @@ const PinDialog = ({ onUnlock, onClose }: Props) => {
   }
 
   return (
-    <dialog ref={dialog} className="pin-dialog" aria-labelledby="pin-title" onClose={() => {
+    <dialog ref={dialog} className="dialog" aria-labelledby="pin-title" onClick={closeOutside} onClose={() => {
         closed.current = true
         onClose()
       }}

@@ -1,74 +1,115 @@
 import '@css/Home.css'
 import { Link } from 'react-router-dom'
+import Landscape from '@components/Landscape/Landscape'
+import LandscapePicker from '@components/Landscape/LandscapePicker'
+import LandscapeStory from '@components/Landscape/LandscapeStory'
+import type { LandscapeChoice } from '@components/Landscape/useLandscape'
+import Seal from '@components/Seal/Seal'
 import TechIcon from '@components/LabelledTechIcons/techIcon'
-import { technologyIcons } from '@utils/technologyIcons'
+import { work } from '@utils/work'
 
-const highlights = [
-  { label: 'Focus', value: 'Full-stack + ML engineering' },
-  { label: 'MLOps', value: 'Airflow & MLflow pipelines' },
-  { label: 'Cloud', value: 'Model deployment on Azure ML' },
-  { label: 'Mindset', value: 'Tech decisions tied to business value' },
+const history = [
+  { when: '2025 – now', what: 'Software and ML engineer', where: 'Alloyed, Oxford' },
+  { when: '2024 – 25', what: 'MSc Data Science and Machine Learning, Distinction', where: 'UCL' },
+  { when: '2024', what: 'DevOps intern, High Performance Computing Group', where: 'University of Bristol' },
+  { when: '2021 – 24', what: 'BSc Computer Science, First', where: 'University of Bristol' },
 ]
 
-const Home = () => {
+/** Slide the page down past the landscape. */
+function scrollPastHero(hero: HTMLElement | null) {
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  hero?.nextElementSibling?.scrollIntoView({ block: 'start', behavior })
+}
+
+const Home = ({ landscape }: { landscape: LandscapeChoice }) => {
   return (
-    <main className="page">
-      <section className="hero fade-up">
-        <span className="eyebrow">Full-stack · ML Engineering</span>
-        <h1 className="hero-name">
-          Hi, I'm <span className="accent">Leo</span>
-          <img className="hero-flag" src={`${import.meta.env.BASE_URL}icons/flags/wales.svg`} alt="Welsh flag" />
-          <span className="hero-name-divider">/</span>
-          <span className="hero-name-zh">黎佩德</span>
-          <img className="hero-flag" src={`${import.meta.env.BASE_URL}icons/flags/china.svg`} alt="Chinese flag" />
-        </h1>
-        <p className="hero-role">I build software and learn the business behind it.</p>
-
-        <div className="prose hero-intro">
-          <p>
-            I'm a full-stack software / ML engineer who enjoys building software while
-            understanding the business context behind it. Whether I'm shipping applications or
-            working on projects, I'm motivated by how technical decisions connect to{' '}
-            <strong>real-world business problems and user needs</strong>.
-          </p>
-          <br />
-          <p>
-            I'm still sharpening industry-standard ML engineering practices, but I've had
-            hands-on experience with tools like <strong>Airflow</strong> and{' '}
-            <strong>MLflow</strong>, and deploying models on <strong>Azure ML</strong>.
-          </p>
-        </div>
-
-        <div className="btn-row">
-          <Link className="btn btn--primary" to="/cv">View CV</Link>
-          <Link className="btn btn--ghost" to="/projects">Projects</Link>
-          {/* TODO: replace with your real profile links */}
-          <a className="btn btn--ghost" href="https://github.com/haelai77" target="_blank" rel="noreferrer">GitHub</a>
-        </div>
-      </section>
-
-      <section className="section fade-up">
-        <h2 className="section-title">Tech stack</h2>
-        <div className="card">
-          <div className="tech-grid">
-            {technologyIcons.map(({ iconSrc, label }) => (
-              <TechIcon key={label} iconSrc={iconSrc} label={label} />
-            ))}
+    <main>
+      <header className="hero">
+        <Landscape landscape={landscape} className="hero-scene" />
+        <LandscapePicker landscape={landscape} />
+        <div className="hero-words">
+          <div className="hero-title">
+            <h1 className="hero-name">Leo Lai</h1>
+            <Seal />
+          </div>
+          <p>Welsh Chinese engineer working across <span className="whitespace-nowrap">full-stack</span> software, machine learning and AI.</p>
+          <div className="btn-row">
+            <Link className="btn btn--primary" to="/cv">View CV</Link>
+            <Link className="hero-link" to="/projects">See projects</Link>
           </div>
         </div>
-      </section>
+        <div className="hero-credit">
+          <LandscapeStory look={landscape} />
+          <p>
+            Procedurally generated from a seed, inspired by{' '}
+            <a href="https://github.com/LingDong-/shan-shui-inf" target="_blank" rel="noreferrer">
+              {'{Shan, Shui}*'}
+            </a>{' '}
+            by Lingdong Huang
+          </p>
+        </div>
+        <button
+          type="button"
+          className="hero-more"
+          onClick={(e) => scrollPastHero(e.currentTarget.parentElement)}
+        >
+          About me
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </header>
 
-      <section className="section fade-up">
-        <h2 className="section-title">Highlights</h2>
-        <div className="highlight-grid">
-          {highlights.map(({ label, value }) => (
-            <div key={label} className="card highlight-card">
-              <span className="label">{label}</span>
-              <span className="value">{value}</span>
+      <div className="page home">
+        <section className="home-about fade-up">
+          <div>
+            <h2 className="section-title">About me</h2>
+            <div className="prose">
+              <p>
+                I'm Welsh Chinese, and a software engineer at Alloyed, an additive manufacturing company that designs
+                its own alloys and 3D prints metal parts for industries like aerospace. I work across the whole stack:
+                web apps, APIs, databases, and the cloud setup and pipelines behind them.
+              </p>
+              <p>
+                I do the machine learning side too. At the moment that's an AI agent for the company's data, and models
+                that find defects in microscope images.
+              </p>
+              <p>
+                Outside work I climb, and build things like{' '}
+                <Link className="link" to="/pennypinch">PennyPinch</Link>, which forecasts my bank balance.
+              </p>
+            </div>
+          </div>
+          <dl className="home-history">
+            {history.map(({ when, what, where }) => (
+              <div key={what}>
+                <dt>{when}</dt>
+                <dd>
+                  {what}
+                  <span>{where}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="section fade-up">
+          <h2 className="section-title">What I work on</h2>
+          {work.map(({ title, about, tools }) => (
+            <div key={title} className="work">
+              <div>
+                <h3 className="work-title">{title}</h3>
+                <p>{about}</p>
+              </div>
+              <div className="tech-grid">
+                {tools.map(({ iconSrc, label }) => (
+                  <TechIcon key={label} iconSrc={iconSrc} label={label} />
+                ))}
+              </div>
             </div>
           ))}
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   )
 }

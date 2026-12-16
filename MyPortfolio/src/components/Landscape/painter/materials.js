@@ -1,0 +1,134 @@
+/* What the land is made of. A layer holds one material a pixel, and only gets its colours later, so a change of colours needs no new
+   painting. Also the distances, speeds and small tools every part of the land shares. */
+
+export const CLEAR = 255,
+  TONES = 16,
+  LEAF = 33,
+  BARK = 49,
+  SAIL = 65,
+  SCRUB = 81,
+  RIM = 32,
+  clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  ease = (a, b, v) => {
+    const t = clamp((v - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+  }
+
+/* Layers from far to near, then the boat. deep: how strong its colour is; mist: how tall and how thick the bank at its feet. */
+export const RANGES = [
+  { deep: 0.08, drop: 0, mist: [0.07, 0.9] },
+  { deep: 0.22, drop: 1, mist: [0.1, 0.9] },
+  { deep: 0.44, drop: 3, mist: [0.1, 0.85] },
+  { deep: 0.8, drop: 8, mist: [0.07, 0.6] },
+  { deep: 1, drop: 33 },
+  { deep: 1, drop: 45 },
+]
+
+/* Pixel art reads in clusters: patches of one flat tone with no strays. Average each material with its neighbours, drop it
+   to a few tones, then let any pixel with too little company join the patch around it. */
+const KINDS = [
+    [0, 16, 6],
+    [LEAF, LEAF + 16, 5],
+    [BARK, BARK + 16, 4],
+  ],
+  kindOf = (v) => (v >= SAIL ? -1 : v >= BARK ? 2 : v >= LEAF ? 1 : 0)
+/* Tidy a layer in that way. */
+function cluster(t, W, H) {
+  const out = t.slice()
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      const o = y * W + x,
+        v = t[o],
+        k = kindOf(v)
+      if (k < 0) continue
+      if (k === 2) {
+        out[o] = BARK + Math.round((v - BARK) / 3) * 3
+        continue
+      }
+      const [from, to, tones] = KINDS[k]
+      let sum = 0,
+        n = 0
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) {
+          const q = t[o + j * W + i],
+            w = i || j ? 1 : 2
+          if (q >= from && q < to) {
+            sum += (q - from) * w
+            n += w
+          }
+        }
+      out[o] =
+        from +
+        Math.round((Math.round((clamp((sum / n - 7.5) * 1.25 + 7.5, 0, 15) / 15) * (tones - 1)) / (tones - 1)) * 15) // a little more contrast, then few tones
+    }
+  for (let pass = 0; pass < 3; pass++)
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const o = y * W + x,
+          v = out[o],
+          a = out[o - 1],
+          b = out[o + 1],
+          c = out[o - W],
+          d = out[o + W],
+          same = (v === a) + (v === b) + (v === c) + (v === d)
+        if (kindOf(v) < 0 || kindOf(v) === 2 || same > 1 || (same && (v === a || v === b) && pass)) continue
+        out[o] = a === b ? a : c === d ? c : a === c || a === d ? a : b === c || b === d ? b : same ? v : a
+      }
+  return out
+}
+
+/* Work out f(x, y) on a coarse grid and blend between: smooth noise looks the same and costs far less. */
+export function spread(W, H, step, f) {
+  const w = Math.ceil(W / step) + 2,
+    h = Math.ceil(H / step) + 2,
+    g = new Float32Array(w * h),
+    out = new Float32Array(W * H)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) g[j * w + i] = f(i * step, j * step)
+  for (let y = 0, o = 0; y < H; y++) {
+    const j = (y / step) | 0,
+      v = y / step - j,
+      p = j * w
+    for (let x = 0; x < W; x++, o++) {
+      const i = (x / step) | 0,
+        u = x / step - i,
+        a = p + i
+      out[o] = (g[a] * (1 - u) + g[a + 1] * u) * (1 - v) + (g[a + w] * (1 - u) + g[a + w + 1] * u) * v
+    }
+  }
+  return out
+}
+
+export const MIST = 12 // how many steps of thickness mist has
+
+/* Speed of each range when the boat sails, far to near, in picture pixels a second. */
+export const SPEED = [0.12, 0.28, 0.65, 1.3, 2.5]
+
+/* Cut a layer down to the part that has paint on it, and tidy its pixels. `left` is where the layer's own left edge lies in the world. */
+export function cut(t, P, H, left, tidy = true) {
+  let x0 = P,
+    x1 = -1,
+    y0 = H,
+    y1 = -1
+  for (let y = 0, o = 0; y < H; y++)
+    for (let x = 0; x < P; x++, o++)
+      if (t[o] !== CLEAR) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        y1 = y
+      }
+  const w = Math.max(0, x1 - x0 + 1),
+    h = Math.max(0, y1 - y0 + 1),
+    out = new Uint8Array(w * h)
+  for (let y = 0; y < h; y++) out.set(t.subarray((y0 + y) * P + x0, (y0 + y) * P + x1 + 1), y * w)
+  return { x: left + x0, y: y0, w, h, t: tidy ? cluster(out, w, h) : out }
+}
+
+/* Where the next piece of range k comes after the last, as a part of the view. */
+export const GAPS = [
+  [0.07, 0.16],
+  [0.15, 0.27],
+  [0.2, 0.36],
+  [0.5, 0.8],
+  [0.85, 1.35],
+]

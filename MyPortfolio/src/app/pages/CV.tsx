@@ -1,43 +1,68 @@
 import '@css/CV.css'
 import { PageHeader } from '@components/index'
 
+// The short version of /cv.md at the top of the repo: change that first.
 const experience = [
   {
-    dates: 'Sep 2025 — Present',
-    role: 'Software Engineer / Machine Learning Engineer',
-    org: 'Alloyed · Oxford, England (Hybrid)',
-    points: [
-      'Building full-stack applications and machine-learning systems end to end.',
-      'Stack: .NET, Blazor, React, Next.js, Azure (incl. Azure Foundry), GraphQL, REST, Python, PyTorch, Airflow, Docker, FastMCP.',
+    org: 'Alloyed',
+    about: 'Additive manufacturing · Oxford (hybrid)',
+    roles: [
+      {
+        dates: 'Sep 2026 — Present',
+        role: 'Associate Software / Machine Learning Engineer',
+        points: [
+          "Built the Azure DevOps pipelines for the company's internal AI assistant, with separate development and production stages. They test and deploy only the services that changed.",
+          "Built per-user authorisation for the assistant's APIs, so people only get data they're allowed to see.",
+          'Building integrations that connect the assistant to Slack, Atlassian and Microsoft 365, including sign-in, backend services and Terraform.',
+          'Added Entra ID single sign-on and role-based access control to an internal Next.js dashboard.',
+          'Trained a defect segmentation model for microscopy images in PyTorch, exported it to ONNX, and built the GPU inference microservice that runs it on Azure Container Apps.',
+          'Improved how the segmentation service handles long-running jobs, and cropped images to the specimen to cut wasted compute.',
+        ],
+        stack: ['.NET', 'Next.js', 'TypeScript', 'Python', 'PyTorch', 'ONNX', 'Azure', 'Azure DevOps', 'Terraform', 'Docker'],
+      },
+      {
+        dates: 'Sep 2025 — Sep 2026',
+        role: 'Software / Machine Learning Engineer',
+        points: [
+          "Built the company's AI assistant platform from scratch and owned it end to end: frontend, backend APIs, CI/CD, and multi-region Azure infrastructure in Terraform.",
+          'Built a dashboard for the business development team in Next.js.',
+          'Built large-scale data pipelines for ingestion, backfilling, validation and experiment tracking.',
+          'Deployed image segmentation models as an Azure microservice, and built the web pages and APIs that use it.',
+        ],
+        stack: ['.NET', 'Blazor', 'React', 'Next.js', 'TypeScript', 'GraphQL', 'Python', 'Airflow', 'Azure', 'Terraform', 'Docker'],
+      },
     ],
   },
   {
-    dates: 'Jun 2024 — Sep 2024',
-    role: 'DevOps Intern',
-    org: 'High Performance Computing Group, University of Bristol',
-    points: [
-      'Designed and implemented CI/CD pipelines in GitHub Actions (migrating off Jenkins), streamlining the deployment process.',
-      'Automated integration, regression and unit testing for the "SimEng" CPU simulation engine across multiple operating systems and compilers via Docker.',
-      'Automated benchmarking of new features ahead of deployment to the simulator.',
-    ],
-  },
-  {
-    dates: 'Sep 2023 — May 2024',
-    role: 'Software Engineering Teaching Assistant',
     org: 'University of Bristol',
-    points: [
-      'Mentored students in software engineering practice: Docker, GitHub Actions and Agile methodologies.',
-      'Coached iterative development, continuous feedback and agile project management.',
-      'Facilitated weekly stand-ups and code reviews, promoting collaboration and high coding standards.',
+    roles: [
+      {
+        dates: 'Jun 2024 — Sep 2024',
+        role: 'DevOps Intern, High Performance Computing Group',
+        points: [
+          'Moved the CI/CD of SimEng, a C++ CPU simulator, from Jenkins to GitHub Actions.',
+          'Automated unit, integration and regression tests across macOS and six Linux distributions.',
+          'Automated performance benchmarks, so slowdowns are caught before a feature is released.',
+        ],
+        stack: ['GitHub Actions', 'Docker', 'Jenkins', 'Linux'],
+      },
+      {
+        dates: 'Sep 2023 — May 2024',
+        role: 'Software Engineering Teaching Assistant',
+        points: [
+          'Mentored a student team building software for a real client, covering CI/CD, Docker and agile.',
+          'Ran weekly stand-ups and code reviews.',
+        ],
+      },
     ],
   },
 ]
 
 const skills = [
-  { label: 'Languages', items: ['Python', 'C#', 'Java', 'C', 'Go', 'JavaScript / JSX', 'SQL'] },
-  { label: 'ML & Data', items: ['PyTorch', 'Airflow', 'Pandas', 'NumPy', 'Deep Learning', 'Machine Vision'] },
-  { label: 'Web & Frameworks', items: ['.NET', 'Blazor', 'React', 'Next.js', 'GraphQL', 'Django', 'TailwindCSS'] },
-  { label: 'Tools & Cloud', items: ['Azure', 'AWS', 'Google Cloud', 'Docker', 'Git', 'GitHub Actions'] },
+  { label: 'Full-stack', items: ['.NET', 'Blazor', 'React', 'Next.js', 'GraphQL', 'FastAPI', 'Django', 'PostgreSQL', 'Tailwind CSS'] },
+  { label: 'Cloud and DevOps', items: ['Azure', 'Terraform', 'Docker', 'GitHub Actions', 'Azure DevOps', 'AWS', 'Google Cloud', 'Linux'] },
+  { label: 'Languages', items: ['Python', 'C#', 'TypeScript', 'JavaScript', 'SQL', 'Go', 'Java', 'C'] },
+  { label: 'ML and AI', items: ['PyTorch', 'Airflow', 'MLflow', 'ONNX', 'Computer vision', 'Azure AI Foundry', 'LangGraph', 'MCP'] },
 ]
 
 const education = [
@@ -51,7 +76,7 @@ const education = [
     dates: '2021 — 2024',
     role: 'BSc Computer Science — First Class Honours (75%)',
     org: 'University of Bristol',
-    note: "Awarded the Netcraft Prize (top ten in the cohort for academic performance).",
+    note: "Netcraft Prize, for the top ten students in the cohort",
   },
   {
     dates: '2019 — 2021',
@@ -61,13 +86,21 @@ const education = [
   },
 ]
 
+/** A job or degree, with its dates across from it. */
+const CVHeading = ({ title, dates }: { title: string; dates: string }) => (
+  <div className="cv-heading">
+    <h4>{title}</h4>
+    <span>{dates}</span>
+  </div>
+)
+
 const CV = () => {
   return (
-    <main className="page">
+    <main className="page page--reading">
       <PageHeader
         eyebrow="Curriculum vitae"
         title="CV"
-        subtitle="Software & Machine Learning Engineer · MSc Data Science & ML (Distinction)."
+        subtitle="Engineer working across full-stack software, machine learning and AI. MSc in Data Science and Machine Learning (Distinction, UCL) and a First in Computer Science (Bristol)."
       />
 
       <div className="btn-row fade-up">
@@ -83,22 +116,31 @@ const CV = () => {
 
       <section className="section fade-up">
         <h2 className="section-title">Experience</h2>
-        <div className="card">
-          {experience.map((entry) => (
-            <article key={entry.role + entry.org} className="cv-entry">
-              <span className="dates">{entry.dates}</span>
-              <div>
-                <div className="role">{entry.role}</div>
-                <div className="org">{entry.org}</div>
-                <ul>
-                  {entry.points.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
-              </div>
-            </article>
-          ))}
-        </div>
+        {experience.map(({ org, about, roles }) => (
+          <article key={org} className="card cv-job">
+            <h3 className="cv-job__org">{org}</h3>
+            {about ? <p className="cv-job__about">{about}</p> : null}
+            <ol className="cv-roles">
+              {roles.map(({ dates, role, points, stack }) => (
+                <li key={role} className="cv-role">
+                  <CVHeading title={role} dates={dates} />
+                  <ul className="cv-points">
+                    {points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                  {stack ? (
+                    <div className="tag-row">
+                      {stack.map((item) => (
+                        <span key={item} className="tag">{item}</span>
+                      ))}
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </article>
+        ))}
       </section>
 
       <section className="section fade-up">
@@ -119,15 +161,12 @@ const CV = () => {
 
       <section className="section fade-up">
         <h2 className="section-title">Education</h2>
-        <div className="card">
+        <div className="card cv-education">
           {education.map((entry) => (
-            <article key={entry.role + entry.org} className="cv-entry">
-              <span className="dates">{entry.dates}</span>
-              <div>
-                <div className="role">{entry.role}</div>
-                <div className="org">{entry.org}</div>
-                {entry.note ? <ul><li>{entry.note}</li></ul> : null}
-              </div>
+            <article key={entry.role} className="cv-entry">
+              <CVHeading title={entry.role} dates={entry.dates} />
+              <p className="cv-job__about">{entry.org}</p>
+              {entry.note ? <p className="cv-note">{entry.note}</p> : null}
             </article>
           ))}
         </div>

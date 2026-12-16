@@ -1,212 +1,179 @@
+/* The side panel: one flat colour taken from the painting. The page overlaps it with large rounded corners. */
+
 .navbar {
-	display: flex;
-	flex-direction: column;
-	justify-content: flex-start;
-	align-items: stretch;
-	gap: 2rem;
-	width: 15rem;
-	max-width: 100%;
-	min-height: 100vh;
-	padding: 2rem 1rem 2rem 1.25rem;
-	background-color: var(--color-nav-bg);
-	color: var(--color-nav-text);
-	position: sticky;
-	top: 0;
-	z-index: 1000;
-	flex: 0 0 auto;
-	overflow: hidden;
-	transition: width 280ms ease, padding 280ms ease;
-	will-change: width, padding;
+  position: relative;
+  flex: none;
+  width: var(--side);
+  height: 100%;
+  overflow: hidden;
+  color: var(--on-rail);
 }
 
-/* Brand and menu share the same collapse/animation behaviour. overflow is
-   visible while expanded so the Bungee Shade drop-shadow isn't clipped. */
-.navbar--brand,
-.navbar--menu {
-	width: 100%;
-	max-width: 13rem;
-	white-space: nowrap;
-	overflow: visible;
-	transition: max-width 280ms ease, opacity 200ms ease, transform 280ms ease;
-	transform: translateX(0);
+.navbar :focus-visible {
+  outline-color: currentColor;
 }
 
-.navbar--menu {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 2rem;
+.navbar__brand {
+  position: absolute;
+  top: 28px;
+  left: 26px;
+  font-family: 'Zhi Mang Xing', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', cursive;
+  font-size: 46px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.navbar--menu > * {
-	opacity: 1;
-	transform: translateY(0);
-	transition: opacity 240ms ease, transform 240ms ease;
-	transition-delay: calc((var(--nav-item-index, 0) * 80ms) + 40ms);
+.navbar__drawer {
+  display: flex;
+  flex-direction: column;
+  width: 232px;
+  height: 100%;
+  padding: 108px 40px 24px 26px;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
-.navbar--link {
-	display: inline-block;
+.navbar__brand,
+.navbar__drawer {
+  transition:
+    opacity 0.2s,
+    translate 0.32s,
+    visibility 0.32s;
 }
 
-.navbar--linkActive .logoFont span {
-	color: var(--color-nav-logo-highlight);
+.navbar--folded :is(.navbar__brand, .navbar__drawer) {
+  visibility: hidden;
+  opacity: 0;
+  translate: -12px;
 }
 
-/* ---- Toggle button ---- */
-.navbar--collapseBtn {
-	position: absolute;
-	top: 0;
-	right: 0;
-	height: 100%;
-	width: 2.5rem;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border: 0;
-	background: transparent;
-	color: var(--color-nav-text);
-	cursor: pointer;
-	transition: opacity 160ms ease;
+.navbar nav {
+  display: grid;
+  justify-items: start;
 }
 
-.navbar--collapseBtn:hover {
-	opacity: 0.75;
+.navbar nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  color: color-mix(in srgb, currentColor 80%, var(--rail));
+  font-size: 1.2rem;
+  font-weight: 500;
 }
 
-.navbar--collapseBtn:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: -2px;
+/* The underline grows in from the left. */
+.navbar nav a::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 7px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.25s;
 }
 
-.navbar--collapseIcon {
-	width: 1.2rem;
-	height: 1.2rem;
-	display: block;
+.navbar nav a:is(:hover, [aria-current])::after {
+  scale: 1 1;
 }
 
-/* Hamburger (mobile only) */
-.navbar--burger {
-	display: none;
-	position: relative;
-	width: 1.4rem;
-	height: 1.05rem;
+.navbar nav a[aria-current] {
+  color: inherit;
+  font-weight: 600;
 }
 
-.navbar--burger span {
-	position: absolute;
-	left: 0;
-	right: 0;
-	height: 2px;
-	border-radius: 2px;
-	background: var(--color-nav-text);
-	transition: transform 240ms ease, opacity 200ms ease;
+.navbar__fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
 }
 
-.navbar--burger span:nth-child(1) { top: 0; }
-.navbar--burger span:nth-child(2) { top: 50%; transform: translateY(-50%); }
-.navbar--burger span:nth-child(3) { bottom: 0; }
-
-/* Open state -> morph hamburger into an X */
-.navbar:not(.navbar--collapsed) .navbar--burger span:nth-child(1) {
-	top: 50%;
-	transform: translateY(-50%) rotate(45deg);
-}
-.navbar:not(.navbar--collapsed) .navbar--burger span:nth-child(2) {
-	opacity: 0;
-}
-.navbar:not(.navbar--collapsed) .navbar--burger span:nth-child(3) {
-	top: 50%;
-	bottom: auto;
-	transform: translateY(-50%) rotate(-45deg);
+.navbar__fold:hover {
+  opacity: 1;
 }
 
-/* ---- Collapsed (desktop: shrink sidebar) ---- */
-.navbar--collapsed {
-	width: 2.5rem;
-	min-width: 0;
-	padding: 0;
+.navbar__fold:focus-visible {
+  outline-offset: -4px;
 }
 
-.navbar--collapsed .navbar--brand,
-.navbar--collapsed .navbar--menu {
-	max-width: 0;
-	opacity: 0;
-	transform: translateX(-0.5rem);
-	overflow: hidden;
-	pointer-events: none;
-	user-select: none;
+.navbar__chevron {
+  transform-origin: center;
+  transition: rotate 0.32s;
 }
 
-.navbar--collapsed .navbar--menu > * {
-	opacity: 0;
-	transform: translateY(-0.5rem);
-	transition-delay: 0ms;
+.navbar--folded .navbar__chevron {
+  rotate: 180deg;
 }
 
-/* ---- Mobile: top bar + hamburger dropdown ---- */
-@media (max-width: 768px) {
-	.navbar {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0;
-		width: 100%;
-		min-width: 0;
-		min-height: auto;
-		padding: 0.85rem 3.5rem 0.85rem 1.15rem; /* room for top-right hamburger */
-		position: sticky;
-		top: 0;
-		transition: none;
-	}
+.navbar__burger {
+  display: none;
+}
 
-	.navbar--brand {
-		flex: 1 1 auto;
-		max-width: none;
-	}
+@media (max-width: 600px) {
+  .navbar {
+    width: auto;
+    height: auto;
+    min-height: 64px;
+    max-height: 100%;
+  }
 
-	/* Menu sits on its own row below the brand and animates open/closed. */
-	.navbar--menu {
-		flex: 1 0 100%;
-		max-width: none;
-		gap: 0.95rem;
-		margin-top: 1rem;
-		max-height: 22rem;
-		overflow: hidden;
-		transition: max-height 320ms ease, opacity 240ms ease, margin-top 280ms ease;
-	}
+  .navbar .navbar__brand {
+    top: 12px;
+    left: 20px;
+    visibility: visible;
+    font-size: 40px;
+    opacity: 1;
+    translate: none;
+  }
 
-	/* Collapsed = menu closed; brand + hamburger stay visible. */
-	.navbar--collapsed .navbar--brand {
-		max-width: none;
-		opacity: 1;
-		transform: none;
-		pointer-events: auto;
-		user-select: auto;
-	}
+  .navbar__drawer {
+    width: auto;
+    height: auto;
+    margin-top: 64px;
+    padding: 4px 20px 20px;
+    interpolate-size: allow-keywords; /* so the height can ease to auto */
+    transition:
+      height 0.32s,
+      padding 0.32s,
+      opacity 0.2s,
+      visibility 0.32s;
+  }
 
-	.navbar--collapsed .navbar--menu {
-		max-width: none;
-		max-height: 0;
-		margin-top: 0;
-		opacity: 0;
-		transform: none;
-		pointer-events: none;
-	}
+  .navbar--folded .navbar__drawer {
+    height: 0;
+    padding-block: 0;
+    translate: none;
+  }
 
-	/* Toggle becomes a hamburger pinned to the top-right. */
-	.navbar--collapseBtn {
-		height: 2.6rem;
-		top: 0.5rem;
-		bottom: auto;
-		right: 0.6rem;
-	}
+  .navbar nav {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
 
-	.navbar--collapseIcon {
-		display: none;
-	}
+  .navbar__fold {
+    width: 60px;
+    height: 64px;
+    opacity: 1;
+  }
 
-	.navbar--burger {
-		display: inline-block;
-	}
+  .navbar__chevron {
+    display: none;
+  }
+
+  .navbar__burger {
+    display: block;
+  }
 }

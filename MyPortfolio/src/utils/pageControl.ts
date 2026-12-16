@@ -117,7 +117,7 @@ async function scrollTo(path: string, to: string): Promise<Done> {
   }
   const giveUp = Date.now() + APPEAR_MS
   let target: HTMLElement | undefined
-  while (!(target = location.pathname === path ? find(open(), to) : undefined)) {
+  while (!(target = open().dataset.page === path ? find(open(), to) : undefined)) {
     if (Date.now() > giveUp) return { result: `"${to}" isn't on ${path}. Copy a line of its text exactly.`, failed: true }
     await new Promise((done) => setTimeout(done, 100))
   }

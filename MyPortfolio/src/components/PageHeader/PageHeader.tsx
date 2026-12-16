@@ -7,7 +7,7 @@ import StickyBar from '../StickyBar/StickyBar'
 type PageHeaderProps = {
   eyebrow?: string
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   /** Quiet text in the sticky bar, e.g. "Synced 5 minutes ago". */
   status?: ReactNode
   /** Controls on the right of the sticky bar. */

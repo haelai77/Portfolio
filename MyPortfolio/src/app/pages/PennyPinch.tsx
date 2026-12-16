@@ -24,15 +24,18 @@ import TransactionList from '@components/PennyPinch/TransactionList'
 import SyncGem from '@components/PennyPinch/SyncGem'
 import SyncLimitSnackbar from '@components/PennyPinch/SyncLimitSnackbar'
 import PinDialog from '@components/PennyPinch/PinDialog'
+import VisitorNote from '@components/PennyPinch/VisitorNote'
+import HowItsBuilt from '@components/PennyPinch/HowItsBuilt'
+import { showHowItsBuilt } from '@utils/pennypinch/howItsBuilt'
 import './PennyPinch.css'
 
 const SYNC_AFTER_MS = 3_600_000 // opening the page syncs when the data is older than this
 
-/** "3 hours ago" style text for an ISO time. */
+/** "3 hr ago" style text for an ISO time. */
 function ago(iso: string): string {
   const seconds = (Date.parse(iso) - Date.now()) / 1000
   const units: [Intl.RelativeTimeFormatUnit, number][] = [['day', 86400], ['hour', 3600], ['minute', 60]]
-  const format = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })
+  const format = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto', style: 'short' })
   for (const [unit, size] of units) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit)
   }
@@ -206,7 +209,15 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
       <PageHeader
         eyebrow="Project"
         title="PennyPinch"
-        subtitle="Forecasts my bank balance 30 days ahead from live open-banking data, with a rules engine and the Chronos-2 model side by side."
+        subtitle={
+          <>
+            Forecasts my bank balance 30 days ahead from live open-banking data, with a rules engine and the Chronos-2
+            model side by side.{' '}
+            <button type="button" className="text-link" onClick={showHowItsBuilt}>
+              How it's built
+            </button>
+          </>
+        }
         status={
           !data
             ? null
@@ -217,11 +228,13 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
         actions={
           !data ? null : signedIn ? (
             <>
-              <button type="button" role="switch" aria-checked={hidden} className="switch" onClick={toggleHidden} data-agent-off>
+              <button type="button" role="switch" aria-checked={hidden} className="switch" aria-label="Hide amounts" onClick={toggleHidden} data-agent-off>
                 <span className="switch__track" aria-hidden="true">
                   <span className="switch__thumb" />
                 </span>
-                Hide amounts
+                <span>
+                  Hide<span className="switch__more"> amounts</span>
+                </span>
               </button>
               <button type="button" className="btn btn--primary sync-button" onClick={sync} disabled={syncing} data-agent-off>
                 {syncing ? (
@@ -258,7 +271,6 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
         {forecast ? <ForecastChart forecast={forecast} focus={focus?.show === 'dates' ? focus : null} /> : null}
       </section>
 
-      {/* No fade-up here: these arrive after the page's fade-in observer has looked for it. */}
       {view && forecast && accounts.length ? (
         <>
           <section className="card pennypinch">
@@ -275,7 +287,9 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
           </section>
         </>
       ) : null}
+      <HowItsBuilt />
       {limited.length ? <SyncLimitSnackbar banks={limited} onDismiss={() => setLimited([])} /> : null}
+      {data?.kind === 'preview' ? <VisitorNote /> : null}
       {askingPin ? (
         <PinDialog
           onUnlock={() => {

@@ -21,12 +21,14 @@ import ChartTable from './ChartTable'
 import './ForecastChart.css'
 
 // Validated (dataviz validate_palette.js, dark, on --bg): lightness, chroma, CVD, contrast.
-const COLORS = { rules: '#cf9022', chronos: '#8b7cff', actual: '#9a9aa4' }
+const COLORS = { rules: 'var(--chart-rules)', chronos: 'var(--chart-chronos)', actual: 'var(--chart-actual)' }
 const HISTORY_SHOWN = 30 // days of actual balance in view at first; drag or zoom for more
 const MIN_SPAN = 10 // days: the closest zoom
 const ZOOM_SPEED = 0.0015 // zoom per pixel of scroll: a mouse notch (~100px) is about 16%
 const Y_AXIS_WIDTH = 56
 const MARGIN = { top: 44, right: 64, bottom: 0, left: 0 }
+const NARROW_RIGHT = 12
+const NARROW = 560 // px: under this the end values go in the legend, and the plot takes their space
 const HEIGHT = 340
 const DAY_MS = 86_400_000
 
@@ -251,7 +253,18 @@ const ForecastChart = ({ forecast, focus }: Props) => {
   const frame = useRef(0) // the pending animation frame, 0 if none
   if (!frame.current) viewRef.current = view
   const drag = useRef<{ px: number; from: [number, number] } | null>(null)
-  const plotWidth = () => (plot.current?.clientWidth ?? 1) - Y_AXIS_WIDTH - MARGIN.right
+  const [narrow, setNarrow] = useState(false)
+  const margin = narrow ? { ...MARGIN, right: NARROW_RIGHT } : MARGIN
+  const plotWidth = () => {
+    const width = plot.current?.clientWidth ?? 1
+    return width - Y_AXIS_WIDTH - (width < NARROW ? NARROW_RIGHT : MARGIN.right)
+  }
+
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < NARROW))
+    watch.observe(plot.current!)
+    return () => watch.disconnect()
+  }, [])
 
   /** Move to a new view on the next animation frame. False if it's already there (say, fully
    *  zoomed out), so a wheel event can be left to scroll the page instead. */
@@ -342,12 +355,18 @@ const ForecastChart = ({ forecast, focus }: Props) => {
     [forecast, rowsByX, markers],
   )
 
+  /** A forecast's value on its last day, for the legend on a narrow screen. */
+  const endValue = (line: 'rules' | 'chronos') => {
+    const value = allRows[allRows.length - 1][line]
+    return narrow && value !== undefined ? <strong className="private">{fmt.compact(value)}</strong> : null
+  }
+
   return (
     <figure className="forecast">
       <figcaption className="forecast-legend">
         <span><i className="forecast-key" style={{ background: COLORS.actual }} />Actual</span>
-        <span><i className="forecast-key" style={{ background: COLORS.rules }} />Rules</span>
-        {hasChronos ? <span><i className="forecast-key" style={{ background: COLORS.chronos }} />Chronos-2</span> : null}
+        <span><i className="forecast-key" style={{ background: COLORS.rules }} />Rules{endValue('rules')}</span>
+        {hasChronos ? <span><i className="forecast-key" style={{ background: COLORS.chronos }} />Chronos-2{endValue('chronos')}</span> : null}
         <span className="forecast-legend__note">Shaded: 80% range</span>
         {moved ? (
           <button type="button" className="forecast-reset" onClick={() => moveTo(opening)}>
@@ -374,7 +393,7 @@ const ForecastChart = ({ forecast, focus }: Props) => {
         onDoubleClick={() => moveTo(opening)}
       >
         <ResponsiveContainer width="100%" height={HEIGHT}>
-          <ComposedChart data={rows} margin={MARGIN}>
+          <ComposedChart data={rows} margin={margin}>
             <defs>
               {/* Blur for hidden labels. CSS blur on SVG text is cut off at a tight box around the
                   text; this filter gets a wide region so the blur fades out softly. */}
@@ -455,7 +474,7 @@ const ForecastChart = ({ forecast, focus }: Props) => {
               activeDot={{ r: 4, stroke: 'var(--bg)', strokeWidth: 2 }}
               isAnimationActive={false}
             >
-              {atEnd ? <LabelList content={endLabel(COLORS.rules, rows.length - 1, fmt.compact, gapPx >= 0 ? -push : push)} /> : null}
+              {atEnd && !narrow ? <LabelList content={endLabel(COLORS.rules, rows.length - 1, fmt.compact, gapPx >= 0 ? -push : push)} /> : null}
             </Line>
             {hasChronos ? (
               <Line
@@ -466,7 +485,7 @@ const ForecastChart = ({ forecast, focus }: Props) => {
                 activeDot={{ r: 4, stroke: 'var(--bg)', strokeWidth: 2 }}
                 isAnimationActive={false}
               >
-                {atEnd ? <LabelList content={endLabel(COLORS.chronos, rows.length - 1, fmt.compact, gapPx >= 0 ? push : -push)} /> : null}
+                {atEnd && !narrow ? <LabelList content={endLabel(COLORS.chronos, rows.length - 1, fmt.compact, gapPx >= 0 ? push : -push)} /> : null}
               </Line>
             ) : null}
             {/* The big payments, named in a strip above the plot (two rows when close together)

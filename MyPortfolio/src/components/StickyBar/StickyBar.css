@@ -1,9 +1,9 @@
 /* The sticky bar (StickyBar.tsx). */
 
-/* Sticks flush with the top of the scrolling area: up through its top padding (--space-6). */
+/* Sticks flush with the top of the scrolling area: up through its top padding (--page-pad). */
 .sticky-bar {
   position: sticky;
-  top: calc(-1 * var(--space-6));
+  top: calc(-1 * var(--page-pad));
   z-index: 20;
 }
 
@@ -52,11 +52,11 @@
   max-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   opacity: 0;
   transform: translateY(8px);
-  font-family: 'Bungee', system-ui, sans-serif;
-  font-size: 1.05rem;
-  letter-spacing: 0.01em;
+  font-size: 1.1rem;
+  font-weight: 600;
   color: var(--text);
   transition:
     max-width 0.35s ease,
@@ -77,18 +77,39 @@
   color: var(--text-muted);
   font-size: var(--fs-small);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sticky-bar__actions {
   display: flex;
   align-items: center;
+  flex: none; /* the title and status give way first */
   gap: var(--space-4);
   font-size: var(--fs-small);
+  white-space: nowrap;
 }
 
+/* Phones: room for the status or the small title, not both. */
 @media (max-width: 600px) {
-  .sticky-bar__status {
+  .sticky-bar__inner {
+    gap: var(--space-3);
+  }
+
+  .sticky-bar__actions {
+    gap: var(--space-3);
+  }
+
+  .sticky-bar__actions .btn {
+    padding-inline: var(--space-4);
+  }
+
+  .sticky-bar--titled .sticky-bar__status {
     display: none;
+  }
+
+  .sticky-bar--titled .sticky-bar__title {
+    margin-right: 0;
   }
 }
 

@@ -1,0 +1,18 @@
+/* PennyPinch, at the top of the projects: wider than the rest, with a sketch of its chart. */
+
+.project-pennypinch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: center;
+  gap: var(--space-5) 4.5rem;
+}
+
+.project-pennypinch p {
+  margin-block: var(--space-3);
+  color: var(--text-muted);
+}
+
+.forecast-sketch {
+  display: block;
+  width: 100%;
+}

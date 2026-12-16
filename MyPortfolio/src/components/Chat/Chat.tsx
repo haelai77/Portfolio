@@ -210,7 +210,6 @@ const Chat = ({ open, onClose, onAway, busy, setBusy, owner, unlocked, onUnlock,
                   {idea}
                 </button>
               ))}
-              {unlocked ? null : <p className="chat__moved">Answers come from Google's Gemini and can be wrong.</p>}
             </div>
           )}
           {turns.map((turn, t) => {

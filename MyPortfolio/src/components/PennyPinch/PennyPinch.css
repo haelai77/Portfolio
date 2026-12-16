@@ -119,12 +119,14 @@
   font-size: var(--fs-small);
 }
 
-/* Transactions: a plain table that scrolls sideways on a phone instead of squashing. */
+/* Transactions: a plain table. On a phone each row stacks (see the end of this file). */
 /* The title is the collapse toggle, with a chevron that turns when open. */
 .transactions__title {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
+  margin-block: -8px;
   padding: 0;
   border: 0;
   background: none;
@@ -175,7 +177,7 @@
   }
 }
 
-/* Transactions: a plain table that scrolls sideways on a phone instead of squashing. */
+/* Transactions: a plain table. On a phone each row stacks (see the end of this file). */
 .transactions__count {
   color: var(--text-faint);
   font-weight: 400;
@@ -232,11 +234,11 @@
 
 /* Money in green, money out red; the +/− sign says the same for anyone who can't see colour. */
 .transactions__in {
-  color: #4ade80;
+  color: var(--good);
 }
 
 .transactions__out {
-  color: #f87171;
+  color: var(--bad);
 }
 
 .transactions__trade {
@@ -450,23 +452,6 @@
 }
 
 /* ---- The PIN prompt: a small centred card over a dimmed page. ---- */
-.pin-dialog {
-  margin: auto; /* the site's reset zeroes margins, which would pin the dialog to the corner */
-  width: min(380px, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-5);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-lg);
-  background: #161618;
-  color: var(--text);
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-}
-
-.pin-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-}
-
 .pin-dialog__title {
   margin: 0 0 var(--space-4);
   font-weight: 600;
@@ -494,7 +479,7 @@
 }
 
 .pin-dialog__box:focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-color: transparent;
 }
@@ -502,7 +487,7 @@
 .pin-dialog__message {
   min-height: 1.4em;
   margin: var(--space-3) 0;
-  color: #f87171;
+  color: var(--bad);
   font-size: var(--fs-small);
 }
 
@@ -511,7 +496,7 @@
 }
 
 .transactions__focused {
-  background: color-mix(in srgb, var(--violet) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 /* The notice that a bank refuses more syncs for now: bottom right, with a line along its bottom edge
@@ -530,12 +515,12 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   background: color-mix(in srgb, var(--text) 12%, var(--bg)); /* solid, unlike --surface-2 */
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-float);
   font-size: var(--fs-small);
 }
 
 .snackbar a {
-  color: var(--violet);
+  color: var(--accent);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -560,7 +545,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 3px;
-  background: var(--violet);
+  background: var(--accent);
   transform-origin: left;
   animation: snackbar-timer 10s linear forwards;
 }
@@ -580,5 +565,100 @@
 @media (prefers-reduced-motion: reduce) {
   .snackbar__timer {
     display: none;
+  }
+}
+
+/* Phones: a payment or a transaction takes two lines. Its name and amount, then the date and account in grey. */
+@media (max-width: 640px) {
+  .payments__row,
+  .transactions__table tr {
+    display: grid;
+    grid-template:
+      'name name amount' auto
+      'date account account' auto / auto minmax(0, 1fr) auto;
+    gap: 2px var(--space-3);
+    align-items: baseline;
+  }
+
+  .payments__payee,
+  .transactions__table td:nth-child(2) {
+    grid-area: name;
+    overflow-wrap: anywhere;
+  }
+
+  .payments__amount,
+  .transactions__table td.transactions__num {
+    grid-area: amount;
+  }
+
+  .payments__date,
+  .transactions__table td.transactions__date {
+    grid-area: date;
+  }
+
+  .payments__row .account-tag,
+  .transactions__table td:nth-child(3) {
+    grid-area: account;
+    justify-self: end;
+  }
+
+  .account-tag {
+    white-space: normal;
+  }
+
+  .transactions__table,
+  .transactions__table tbody {
+    display: block;
+  }
+
+  .transactions__table thead {
+    display: none;
+  }
+
+  .transactions__table tr {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .transactions__table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .transactions__fund {
+    display: block;
+    margin-left: 0;
+  }
+
+  /* Page numbers, then "Go to" under them. */
+  .transactions__pager {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .transactions__steps {
+    grid-column: 1;
+  }
+
+  .transactions__jump {
+    justify-self: center;
+  }
+
+  .transactions__steps,
+  .transactions__numbers {
+    gap: 2px;
+  }
+
+  .transactions__pager .transactions__steps button {
+    min-width: 2.25rem;
+  }
+
+  .transactions__steps .btn {
+    padding-inline: var(--space-2);
+    justify-content: center;
+  }
+
+  .transactions__number {
+    height: 2.5rem;
   }
 }

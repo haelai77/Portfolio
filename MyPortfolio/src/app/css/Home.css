@@ -1,95 +1,256 @@
-/* Home-specific layout. Shared primitives (.page, .card, .btn, .tag, .eyebrow,
-   typography) live in index.css. */
+/* The home page: the landscape with a few words over its open sky, then the rest on plain paper. */
 
 .hero {
+  position: relative;
+  height: min(100dvh, 900px);
+  min-height: 600px;
+  margin: calc(-1 * var(--page-pad));
+  padding: 76px clamp(20px, 5vw, 72px); /* below the landscape's controls */
+  overflow: hidden;
+}
+
+/* Always as wide as the whole window, so folding the side panel uncovers more of it instead of repainting it. */
+.hero-scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(100% + var(--side));
+  height: 100%;
+}
+
+.hero-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* cropped, not squashed, until it's repainted for a new size */
+}
+
+.hero-words {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  max-width: 30rem;
+}
+
+.hero-words > p,
+.hero-link {
+  text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg); /* readable when a cliff sails behind */
+}
+
+/* Name and seal, side by side, as a painter signs a picture. */
+.hero-title {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-4);
 }
 
 .hero-name {
-  font-size: var(--fs-display);
-  color: var(--text);
+  font: 400 var(--fs-display) / 1.1 'Young Serif', serif;
 }
 
-.hero-name .accent {
-  color: var(--amber);
+.hero-words p {
+  text-wrap: balance;
 }
 
-.hero-name-divider {
-  margin: 0 0.18em;
-  color: var(--text-faint);
-  font-weight: 400;
+.hero-words .btn-row {
+  gap: var(--space-2) var(--space-5);
 }
 
-.hero-name-zh {
-  font-family: "Zhi Mang Xing", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
-  font-weight: 400;
-  color: var(--violet);
-  white-space: nowrap;
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.25em;
 }
 
-.hero-flag {
-  display: inline-block;
-  height: 0.7em;
-  width: auto;
-  margin: 0 0.18em;
-  vertical-align: -0.02em;
-  border-radius: 3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+.hero-link:hover {
+  color: var(--accent);
 }
 
-.hero-role {
-  color: var(--text-muted);
-  font-size: 1.15rem;
-  font-weight: 500;
+/* How the picture is made, and whose work it follows: small, in the corner of the sky. */
+.hero-credit {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-6);
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: right;
+  text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg);
 }
 
-.hero-intro {
-  margin-top: var(--space-2);
+.hero-credit > p {
+  max-width: 17rem;
+  text-wrap: balance;
 }
 
-/* Tech stack row */
-.tech-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
+/* Narrower, so it stays clear of the name; then only its button. */
+@media (min-width: 601px) {
+  .hero {
+    container-type: inline-size;
+  }
 
-.tech-grid .tech-icon-card {
-  flex: 0 0 76px;
-  width: 76px;
-}
+  @container (max-width: 720px) {
+    .hero-credit > p {
+      max-width: 10.5rem;
+    }
+  }
 
-@media (max-width: 640px) {
-  .tech-grid .tech-icon-card {
-    flex-basis: 64px;
-    width: 64px;
+  @container (max-width: 530px) {
+    .hero-credit > p {
+      display: none;
+    }
   }
 }
 
-/* Highlights */
-.highlight-grid {
+.hero-credit a {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.2em;
+}
+
+.hero-credit a:hover {
+  color: var(--accent);
+}
+
+/* At the foot of the picture: there is more below. */
+.hero-more {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: var(--space-4);
-}
-
-.highlight-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.highlight-card .label {
-  font-size: var(--fs-eyebrow);
+  justify-items: center;
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em; /* the last letter's spacing, matched on the left so the words sit centred */
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--amber);
+  text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg); /* readable over the water */
+  white-space: nowrap;
+  translate: -50%;
+  cursor: pointer;
+}
+
+.hero-more svg {
+  animation: hero-more 1.6s ease-in-out infinite;
+}
+
+.hero-more:hover {
+  color: var(--accent);
+}
+
+@keyframes hero-more {
+  50% {
+    transform: translateY(7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-more svg {
+    animation: none;
+  }
+}
+
+/* Lined up with the words in the picture. */
+.home {
+  gap: 4.5rem;
+  max-width: 76rem;
+  margin-inline: 0;
+  padding: 6rem calc(clamp(20px, 5vw, 72px) - var(--page-pad)) var(--space-8);
+}
+
+.home-about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-6) 4.5rem;
+}
+
+.home-about .prose {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.home-history {
+  display: grid;
+  align-content: start;
+}
+
+.home-history div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.home-history dt {
+  color: var(--text-muted);
+}
+
+.home-history dd {
+  font-weight: 500;
+}
+
+.home-history span {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+/* One kind of work: what it is, then the tools beside it. */
+.work {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-5) 4.5rem;
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.work-title {
+  margin-bottom: var(--space-2);
+  color: var(--accent);
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 
-.highlight-card .value {
-  font-weight: 500;
-  color: var(--text);
+.tech-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 84px);
+  gap: var(--space-5) var(--space-3);
+}
+
+/* On phones the words come first, and the picture fades in below them. */
+@media (max-width: 600px) {
+  .hero {
+    height: auto;
+    min-height: 0;
+    padding: 68px 20px 0;
+  }
+
+  .hero-scene {
+    position: relative;
+    width: calc(100% + 40px);
+    height: 420px;
+    margin: var(--space-2) -20px 0;
+    mask-image: linear-gradient(transparent, #000 22%);
+  }
+
+  .hero-credit {
+    top: auto;
+    right: 20px;
+    bottom: 328px; /* the sky at the top of the picture */
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column-reverse;
+  }
 }

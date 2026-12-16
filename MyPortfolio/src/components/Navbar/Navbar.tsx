@@ -1,97 +1,55 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+/** The side panel: the name and the pages. It folds to a strip, which it does by
+ *  itself when the window gets narrow, and is a top bar with a drop-down on phones. */
+
+import { useEffect, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
 import { PAGES } from '@utils/pages'
-import { LogoFont, BrandName } from '../index'
 import './Navbar.css'
 
-const MOBILE_QUERY = '(max-width: 768px)'
+const narrow = window.matchMedia('(max-width: 960px)')
+const phone = window.matchMedia('(max-width: 600px)')
 
-// Start collapsed on mobile (top-bar + hamburger), expanded on desktop.
-const getInitialCollapsed = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.(MOBILE_QUERY)?.matches
+const Navbar = () => {
+  const [folded, setFolded] = useState(narrow.matches)
 
-type NavbarProps = {
-  chineseMode: boolean
-  onToggleName: () => void
-}
-
-const Navbar = ({ chineseMode, onToggleName }: NavbarProps) => {
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(getInitialCollapsed) // triggers re-render when toggled
-  const menuRef = useRef<HTMLDivElement>(null) // ref for the nav links container
-
-  const handleToggle = () => {
-    setIsCollapsed((prev) => !prev)
-  }
-
-  // Keep collapse state sensible when crossing the mobile breakpoint.
   useEffect(() => {
-    const mql = window.matchMedia(MOBILE_QUERY)
-    const handleChange = (event: MediaQueryListEvent) => setIsCollapsed(event.matches)
-    mql.addEventListener('change', handleChange)
-    return () => mql.removeEventListener('change', handleChange)
+    const follow = () => setFolded(narrow.matches)
+    const sizes = [narrow, phone]
+    sizes.forEach((size) => size.addEventListener('change', follow))
+    return () => sizes.forEach((size) => size.removeEventListener('change', follow))
   }, [])
 
-  // On mobile, close the menu after navigating.
-  const handleNavClick = () => {
-    if (window.matchMedia(MOBILE_QUERY).matches) {
-      setIsCollapsed(true)
-    }
-  }
-
-  // side effect to set --nav-item-index for each link (drives the staggered animation)
-  useEffect(() => {
-    const menuEl = menuRef.current
-    if (!menuEl) return
-
-    const setChildIndexes = () => {
-      Array.from(menuEl.children).forEach((child, index) => {
-        (child as HTMLElement).style.setProperty('--nav-item-index', String(index))
-      })
-    }
-
-    setChildIndexes()
-
-    const observer = new MutationObserver(setChildIndexes)
-    observer.observe(menuEl, { childList: true })
-
-    return () => observer.disconnect()
-  }, [])
+  /** On phones, put the menu away once a page is picked. */
+  const onPick = () => phone.matches && setFolded(true)
 
   return (
-    <nav className={`navbar ${isCollapsed ? 'navbar--collapsed' : ''}`}>
-
-      <div className="navbar--brand">
-        <BrandName active={chineseMode} onToggle={onToggleName} />
-      </div>
-
-      <div className="navbar--menu" ref={menuRef}>
-        {PAGES.map(({ path, name }) => (
-          <NavLink key={path} to={path} aria-label={name} onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-            <LogoFont root={name} />
-          </NavLink>
-        ))}
-      </div>
-
+    <aside className={`navbar ${folded ? 'navbar--folded' : ''}`}>
+      <Link className="navbar__brand" to="/" lang="zh" aria-label="黎佩德, home" onClick={onPick}>
+        黎佩德
+      </Link>
       <button
         type="button"
-        className="navbar--collapseBtn"
-        onClick={handleToggle}
-        aria-label={isCollapsed ? 'Expand navigation' : 'Collapse navigation'}
-        aria-expanded={!isCollapsed}
+        className="navbar__fold"
+        aria-controls="navbar-drawer"
+        aria-expanded={!folded}
+        aria-label={folded ? 'Expand navigation' : 'Collapse navigation'}
+        onClick={() => setFolded((on) => !on)}
       >
-        <span className="navbar--burger" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
-        </span>
-        <img
-          className="navbar--collapseIcon"
-          src={isCollapsed ? `${import.meta.env.BASE_URL}icons/expansion/sidebar-right.svg` : `${import.meta.env.BASE_URL}icons/expansion/sidebar-left.svg`}
-          alt=""
-          aria-hidden="true"
-        />
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path className="navbar__chevron" d="M14.5 6l-6 6 6 6" strokeLinejoin="round" />
+          <path className="navbar__burger" d="M4 8h16M4 16h16" />
+        </svg>
       </button>
-    </nav>
+      <div className="navbar__drawer" id="navbar-drawer" inert={folded}>
+        <nav aria-label="Main">
+          {PAGES.map(({ path, name }) => (
+            <NavLink key={path} to={path} end onClick={onPick}>
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </aside>
   )
 }
 

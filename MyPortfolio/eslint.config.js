@@ -20,4 +20,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // The landscape's painter: plain modules that run in workers.
+    files: ['src/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.worker },
+  },
 ])

@@ -19,6 +19,11 @@
   gap: 6px;
 }
 
+.forecast-legend strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .forecast-legend__note {
   color: var(--text-faint);
 }
@@ -71,8 +76,8 @@
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
-  background: rgba(24, 24, 28, 0.94);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background: var(--raised);
+  box-shadow: var(--shadow-float);
   color: var(--text);
   font-size: var(--fs-small);
   font-variant-numeric: tabular-nums;

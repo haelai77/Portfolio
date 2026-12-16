@@ -1,9 +1,97 @@
 /* CV-specific layout. Shared primitives live in index.css. */
 
-.cv-entry {
+/* One card per employer, so roles at the same place read as one story. */
+.cv-job,
+.cv-education {
+  padding: clamp(var(--space-5), 4vw, var(--space-6));
+}
+
+.cv-job__org {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.cv-job__about,
+.cv-note,
+.cv-points {
+  color: var(--text-muted);
+}
+
+/* The timeline: a dot for each role, joined by a line down to the next. */
+.cv-roles {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-role {
+  --dot: 11px;
+  position: relative;
+  padding-left: var(--space-5);
+}
+
+.cv-role + .cv-role {
+  padding-top: var(--space-6);
+}
+
+.cv-role::before {
+  content: '';
+  position: absolute;
+  top: 0.45em;
+  left: 0;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cv-role + .cv-role::before {
+  top: calc(var(--space-6) + 0.45em);
+}
+
+.cv-role:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(0.45em + var(--dot) + 6px);
+  bottom: calc(-0.45em + 6px - var(--space-6));
+  left: calc(var(--dot) / 2 - 1px);
+  width: 2px;
+  background: var(--border-strong);
+}
+
+.cv-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+
+.cv-heading h4 {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.cv-heading span {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.cv-points {
   display: grid;
-  grid-template-columns: 9rem 1fr;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.cv-points li {
+  padding-left: var(--space-1);
+}
+
+.cv-points li::marker {
+  color: var(--accent);
 }
 
 .cv-entry + .cv-entry {
@@ -12,50 +100,16 @@
   border-top: 1px solid var(--border);
 }
 
-.cv-entry .dates {
-  color: var(--text-faint);
-  font-size: var(--fs-small);
-  font-weight: 500;
-}
-
-.cv-entry .role {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.cv-entry .org {
-  color: var(--violet);
-  font-weight: 500;
-}
-
-.cv-entry ul {
-  margin-top: var(--space-2);
-  padding-left: 1.1rem;
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
 .cv-skills {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--space-4);
 }
 
 .cv-skill-group .label {
   font-size: var(--fs-eyebrow);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--amber);
+  color: var(--accent);
   font-weight: 600;
   display: block;
   margin-bottom: var(--space-3);
-}
-
-@media (max-width: 560px) {
-  .cv-entry {
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
-  }
 }

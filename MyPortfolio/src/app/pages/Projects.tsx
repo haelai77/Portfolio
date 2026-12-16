@@ -1,4 +1,7 @@
+import '@css/Projects.css'
+import { Link } from 'react-router-dom'
 import { PageHeader } from '@components/index'
+import ForecastSketch from '@components/PennyPinch/ForecastSketch'
 
 type Project = {
   title: string
@@ -83,15 +86,35 @@ const ProjectCard = ({ project }: { project: Project }) => {
   return <div className="card fade-up">{body}</div>
 }
 
+/** PennyPinch has a page of its own here, so it comes first and links there. */
+const PennyPinchCard = () => (
+  <Link className="card card--interactive project-pennypinch fade-up" to="/pennypinch">
+    <div>
+      <h2 className="card-title">PennyPinch</h2>
+      <p>
+        My own money app. It syncs my bank and investment accounts, then forecasts my balance 30 days ahead with a rules
+        engine and a time-series model.
+      </p>
+      <div className="tag-row">
+        {['Python', 'FastAPI', 'PostgreSQL', 'React', 'TypeScript', 'Docker'].map((tag) => (
+          <span key={tag} className="tag">{tag}</span>
+        ))}
+      </div>
+    </div>
+    <ForecastSketch />
+  </Link>
+)
+
 const Projects = () => {
   return (
     <main className="page">
       <PageHeader
         eyebrow="Things I've built"
         title="Projects"
-        subtitle="Systems, simulations and tools — from a CPU simulator to a distributed automaton."
+        subtitle="Apps, simulations and tools, from a money forecaster to a CPU simulator."
       />
 
+      <PennyPinchCard />
       <div className="grid-cards">
         {projects.map((project) => (
           <ProjectCard key={project.title} project={project} />

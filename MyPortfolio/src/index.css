@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* All web fonts (Bungee, Bungee Shade, Inter, Zhi Mang Xing) are loaded via
-   <link> tags in index.html — CSS @import after Tailwind breaks ordering. */
+/* The fonts (Hanken Grotesk, Young Serif, Zhi Mang Xing) are loaded in index.html. */
 
 *,
 *::before,
@@ -9,10 +8,6 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-}
-
-* {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 a {
@@ -23,32 +18,54 @@ a {
 /* ----------------------------------------------------------------------------
    Design tokens
 ---------------------------------------------------------------------------- */
+/* The theme's colours (Landscape/themes.ts sets them) are registered, so that they, and everything mixed from them, fade
+   from one theme to the next along with the painting. */
+@property --rail { syntax: '<color>'; inherits: true; initial-value: #233850; }
+@property --paper { syntax: '<color>'; inherits: true; initial-value: #f1e0c3; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #232b36; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #a5412a; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --side { syntax: '<length>'; inherits: true; initial-value: 232px; }
+
 :root {
+  color-scheme: light;
+  transition: --rail 1.2s, --paper 1.2s, --text 1.2s, --accent 1.2s, --on-accent 1.2s;
+
   /* Surfaces */
-  --bg: #0c0c0e;                          /* warm near-black shell */
-  --surface-1: rgba(255, 255, 255, 0.045); /* card base */
-  --surface-2: rgba(255, 255, 255, 0.07);  /* hover / nested */
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --on-rail: #f7ecd8;
+  --bg: var(--paper);
+  --surface-1: color-mix(in srgb, var(--text) 4%, transparent); /* card base */
+  --surface-2: color-mix(in srgb, var(--text) 8%, transparent); /* hover / nested */
+  --raised: color-mix(in srgb, var(--text) 5%, var(--bg)); /* solid, for what floats over the page */
+  --border: color-mix(in srgb, var(--text) 16%, transparent);
+  --border-strong: color-mix(in srgb, var(--text) 32%, transparent);
 
   /* Text */
-  --text: #ececec;
-  --text-muted: #9a9aa4;
-  --text-faint: #6b6b73;
+  --text-muted: color-mix(in srgb, var(--text) 82%, var(--bg));
+  --text-faint: color-mix(in srgb, var(--text) 72%, var(--bg));
 
-  /* Accents */
-  --amber: #f5c84b;        /* brand, nav, eyebrows */
-  --amber-ink: #15130a;    /* text on amber */
-  --violet: #8b7cff;       /* links, CTAs, focus */
-  --violet-strong: #6f5dff;
+  --accent-strong: color-mix(in srgb, var(--accent) 88%, var(--text));
+
+  /* Meaning, kept apart from the theme's own accent. */
+  --good: light-dark(#1a6b3c, #5fd08d);
+  --bad: light-dark(#a3272b, #f58a86);
+
+  /* Charts */
+  --chart-rules: light-dark(#96590a, #cf9022);
+  --chart-chronos: light-dark(#5a48c4, #8b7cff);
+  --chart-actual: var(--text-muted);
+  --account-1: light-dark(#00806a, #00a888);
+  --account-2: light-dark(#1f6fc4, #338ced);
+  --account-3: light-dark(#c2336f, #e24d8b);
+  --account-4: light-dark(#3f7d12, #0aac23);
 
   /* Type scale */
-  --fs-display: clamp(2.2rem, 5vw, 3.4rem);
-  --fs-h1: clamp(1.6rem, 3.2vw, 2.2rem);
-  --fs-h2: clamp(1.2rem, 2vw, 1.5rem);
-  --fs-body: 1rem;
-  --fs-small: 0.875rem;
-  --fs-eyebrow: 0.75rem;
+  --fs-display: clamp(2.75rem, 5vw, 4.25rem);
+  --fs-h1: clamp(2rem, 3.6vw, 2.75rem);
+  --fs-h2: clamp(1.35rem, 2vw, 1.6rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
+  --fs-eyebrow: 0.875rem;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -58,51 +75,35 @@ a {
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-8: 3rem;
+  --page-pad: var(--space-6); /* round the scrolling page */
 
   /* Radii */
-  --r-sm: 8px;
-  --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 28px;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 32px;
 
-  /* Shadow */
-  --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.35); /* for what floats over the page */
 
-  /* ---- Legacy aliases (still referenced by Navbar / Swarm / TechIcon) ---- */
-  --color-bg: var(--bg);
-  --color-text: var(--text);
-  --color-boids: #ffffffb3;
-  --color-nav-bg: var(--amber);
-  --color-nav-text: #15130a;
-  --color-nav-logo-highlight: var(--violet-strong);
-
-  background-color: var(--bg);
+  background-color: var(--rail);
   color: var(--text);
-  font-size: 16px;
-  line-height: 1.6;
+  font: 400 var(--fs-body) / 1.6 'Hanken Grotesk', system-ui, sans-serif;
 }
 
 /* ----------------------------------------------------------------------------
    Typography
 ---------------------------------------------------------------------------- */
-.font-display,
 .page-title,
-.hero-name,
-.card-title {
-  font-family: 'Bungee', system-ui, sans-serif;
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  font-weight: 400;
+.hero-name {
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
 .eyebrow {
+  color: var(--accent);
   font-size: var(--fs-eyebrow);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
   font-weight: 600;
-  color: var(--amber);
 }
 
 .subtitle {
@@ -123,11 +124,11 @@ a {
 }
 
 a.link {
-  color: var(--violet);
+  color: var(--accent);
   transition: color 0.2s ease;
 }
 a.link:hover {
-  color: var(--violet-strong);
+  color: var(--accent-strong);
 }
 
 /* ----------------------------------------------------------------------------
@@ -136,11 +137,16 @@ a.link:hover {
 .container--NavAndPageContent {
   display: flex;
   flex-direction: row;
-  height: 100vh;
+  height: 100dvh;
   width: 100%;
   position: relative;
   overflow: hidden;
-  background-color: var(--color-nav-bg);
+  background-color: var(--rail);
+  transition: --side 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.container--NavAndPageContent:has(.navbar--folded) {
+  --side: 44px;
 }
 
 .container--pageContent {
@@ -151,13 +157,12 @@ a.link:hover {
   overflow-x: hidden;
   overflow-y: auto;
   z-index: 2;
-  padding: var(--space-6);
-  background-color: transparent;
+  padding: var(--page-pad);
 
-  /* Thin, themed scrollbar so it blends with the dark shell instead of
+  /* Thin, themed scrollbar so it blends with the page instead of
      reading as a hard vertical line against the rounded corners. */
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .container--pageContent::-webkit-scrollbar {
@@ -165,7 +170,7 @@ a.link:hover {
 }
 
 .container--pageContent::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--border-strong);
   border-radius: 8px;
 }
 
@@ -183,18 +188,35 @@ a.link:hover {
   border-top-left-radius: var(--r-xl);
   border-bottom-left-radius: var(--r-xl);
   background-color: var(--bg);
+  animation: settle 0.4s ease-out;
 }
 
-@media (max-width: 768px) {
-  .container--NavAndPageContent {
+@media (max-width: 600px) {
+  :root {
+    --page-pad: var(--space-4);
+  }
+  .container--NavAndPageContent,
+  .container--NavAndPageContent:has(.navbar--folded) {
+    --side: 0px;
     flex-direction: column;
   }
   .container--pageShell {
     /* Stacked under the nav on mobile — round the top corners instead. */
-    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    border-radius: 24px 24px 0 0;
+    animation-name: settle-stacked;
   }
-  .container--pageContent {
-    padding: var(--space-4);
+}
+
+/* Ease into each layout when the window crosses between them: a new name starts the animation again. */
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes settle-stacked {
+  from {
+    opacity: 0;
   }
 }
 
@@ -209,6 +231,11 @@ a.link:hover {
   flex-direction: column;
   gap: var(--space-6);
   padding-block: var(--space-4) var(--space-8);
+}
+
+/* Pages that are mostly words: about 75 characters a line. */
+.page--reading {
+  max-width: min(52rem, 100%);
 }
 
 .page-header {
@@ -229,9 +256,10 @@ a.link:hover {
 }
 
 .section-title {
-  font-family: 'Bungee', system-ui, sans-serif;
-  font-weight: 400;
   font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -241,45 +269,40 @@ a.link:hover {
 .card {
   position: relative;
   padding: var(--space-5);
+  border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--surface-1);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   color: var(--text);
   overflow: hidden;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease,
-    background-color 0.25s ease;
-}
-
-/* Top reflection hairline */
-.card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  opacity: 0.5;
-}
-
-.card--interactive {
-  cursor: pointer;
 }
 
 .card--interactive:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--violet) 55%, var(--border-strong));
+  border-color: var(--accent);
   background: var(--surface-2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 16px 36px -14px rgba(0, 0, 0, 0.7),
-    0 0 0 1px color-mix(in srgb, var(--violet) 22%, transparent);
 }
 
 .card-title {
-  font-size: var(--fs-h2);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* A popup */
+.dialog {
+  margin: auto; /* the site's reset zeroes margins, which would pin the dialog to the corner */
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--raised);
   color: var(--text);
+  text-align: center;
+  box-shadow: var(--shadow-float);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
 }
 
 /* Card grid */
@@ -302,26 +325,21 @@ a.link:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0.55rem 1.1rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
   border-radius: var(--r-sm);
   font-weight: 600;
   font-size: var(--fs-small);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease,
-    color 0.18s ease;
-}
-
-.btn:hover {
-  transform: translateY(-1px);
 }
 
 .btn--primary {
-  background: var(--violet);
-  color: #0b0b12;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .btn--primary:hover {
-  background: var(--violet-strong);
+  background: var(--accent-strong);
 }
 
 .btn--ghost {
@@ -330,8 +348,8 @@ a.link:hover {
   color: var(--text);
 }
 .btn--ghost:hover {
-  border-color: var(--violet);
-  color: var(--violet);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .tag-row {
@@ -344,9 +362,8 @@ a.link:hover {
   display: inline-block;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--text-muted);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -355,21 +372,105 @@ a.link:hover {
 /* ----------------------------------------------------------------------------
    Motion + focus
 ---------------------------------------------------------------------------- */
-/* Scroll-reveal: hidden until JS adds .is-visible when it enters the viewport
-   (see the IntersectionObserver in App.tsx). */
-.fade-up {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+/* Fade in with the scroll, starting just before it comes into view so there's never a blank gap. Where the browser can't,
+   it's simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-up {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry -120px entry 40px;
+  }
+
+  @supports not (animation-timeline: view()) {
+    .fade-up {
+      animation: none;
+    }
+  }
 }
 
-.fade-up.is-visible {
-  opacity: 1;
-  transform: none;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Page change: the old page drifts off and fades while the next is uncovered behind a soft edge, like unrolling a scroll.
+   --way is 1 going down the menu and -1 going up. See utils/usePageChange.ts. */
+:root {
+  --way: 1;
+}
+
+:root[data-way='up'] {
+  --way: -1;
+}
+
+.container--pageShell {
+  view-transition-name: page;
+}
+
+.chat,
+.chat-button {
+  view-transition-name: chat; /* stays put, over the moving page */
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(chat),
+::view-transition-new(chat) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-old(chat) {
+  display: none;
+}
+
+::view-transition-group(page) {
+  overflow: clip;
+  border-radius: var(--r-xl) 0 0 var(--r-xl);
+  background: var(--bg);
+}
+
+::view-transition-old(page) {
+  animation: page-leave 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+::view-transition-new(page) {
+  mask-image: linear-gradient(calc(90deg + 90deg * var(--way)), transparent 33%, #000 67%);
+  mask-size: 100% 300%;
+  animation: page-enter 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-9vh * var(--way)));
+  }
+}
+
+@keyframes page-enter {
+  from {
+    mask-position: 0 calc(50% - 50% * var(--way));
+    transform: translateY(calc(16vh * var(--way)));
+  }
+  to {
+    mask-position: 0 calc(50% + 50% * var(--way));
+  }
+}
+
+@media (max-width: 600px) {
+  ::view-transition-group(page) {
+    border-radius: 24px 24px 0 0;
+  }
 }
 
 :focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -381,9 +482,5 @@ a.link:hover {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
-  }
-  .card--interactive:hover,
-  .btn:hover {
-    transform: none;
   }
 }

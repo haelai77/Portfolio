@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ChatChart } from '@utils/chat'
 
-const COLOR = '#8b7cff' // validated on the dark card with the forecast's colours
+const COLOR = 'var(--chart-chronos)'
 const number = (v: number) => v.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 const compact = (v: number) => v.toLocaleString('en-GB', { notation: 'compact' })
 
