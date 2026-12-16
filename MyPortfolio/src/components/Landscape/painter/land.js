@@ -5,7 +5,7 @@ import { launch } from './boat.js'
 import { CLEAR, MIST, RANGES, clamp, cut, ease, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
 import { noise, rng } from './random.js'
-import { bristle, buttress, massif, needle, paintRock, unhang } from './rock.js'
+import { bristle, buttress, massif, needle, paintRock, skirt, unhang } from './rock.js'
 
 /* Lay a patch of tree over a layer, its own point (ax, ay) at (x, y), facing right or, with way -1, left. */
 function lay(t, W, H, p, x, y, ax = 0, ay = 0, way = 1) {
@@ -120,16 +120,20 @@ function studio(seed, r, n, P, W, H, shore) {
   /* Trees along the tops of a range, wherever `fits(x, y)` allows. */
   const perch = (t, k, parts, fits) => {
     const under = t?.slice(),
-      pool = {}
+      pool = {},
+      feet = []
     for (const b of parts)
       for (let i = 0; i < 1 + r() * 2; i++) {
         const at = (b.top.length * (0.25 + r() * 0.5)) | 0
-        if (fits(b.x0 + at, b.top[at]))
-          distant(t, P, H, r, b.x0 + at, b.top[at] + 5 * U, (13 + r() * 10) * U * (0.5 + RANGES[k].deep * 0.6), pool)
+        if (!fits(b.x0 + at, b.top[at])) continue
+        const foot = [b.x0 + at, b.top[at] + 5 * U, (13 + r() * 10) * U * (0.5 + RANGES[k].deep * 0.6)]
+        distant(t, P, H, r, ...foot, pool)
+        feet.push(foot)
       }
     if (t) {
       unhang(t, under, P, H, 24 * U)
-      needle(t, P, H, n, 1.5 * U * RANGES[k].deep, 1)
+      needle(t, P, H, n, 1.5 * U * Math.max(0.75, RANGES[k].deep), 1)
+      for (const foot of feet) skirt(t, P, H, n, ...foot, (1.1 + RANGES[k].deep * 1.6) * U, 1)
     }
   }
   /* The shadow the pine throws on the rock below it: the tree's own shape, squashed and leaning away from the sun. */

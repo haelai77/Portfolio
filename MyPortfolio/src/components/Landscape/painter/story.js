@@ -480,7 +480,7 @@ const STEPS = {
       { n } = noise(`${seed}/karst`),
       ramp = look.ramps[3],
       base = 142,
-      rock = massif(n, rng(seed, 'shade'), 42, base, 88, 108, 0.8, 1)[0],
+      rock = massif(n, rng(seed, 'shade'), 42, base, 140, 108, 0.8, 1)[0],
       { x0, w, h, top, id } = rock
     /* How dark the rock is at a point after so many passes, from 0 to 15. */
     const tone = (passes, i, y) => {

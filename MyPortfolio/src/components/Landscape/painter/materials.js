@@ -17,8 +17,8 @@ export const CLEAR = 255,
 /* Layers from far to near, then the boat. deep: how strong its colour is; mist: how tall and how thick the bank at its feet. */
 export const RANGES = [
   { deep: 0.08, drop: 0, mist: [0.07, 0.9] },
-  { deep: 0.22, drop: 1, mist: [0.1, 0.9] },
-  { deep: 0.44, drop: 3, mist: [0.1, 0.85] },
+  { deep: 0.22, drop: 1, mist: [0.075, 0.85] },
+  { deep: 0.44, drop: 3, mist: [0.07, 0.75] },
   { deep: 0.8, drop: 8, mist: [0.07, 0.6] },
   { deep: 1, drop: 33 },
   { deep: 1, drop: 45 },

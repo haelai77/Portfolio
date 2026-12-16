@@ -2,7 +2,8 @@
 
 import { sitting } from './birds.js'
 import { SHELL } from './boat.js'
-import { BARK, CLEAR, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease } from './materials.js'
+import { BARK, CLEAR, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease, spread } from './materials.js'
+import { moonlit } from './moon.js'
 import { bayer, noise } from './random.js'
 import { stars } from './stars.js'
 import { SPILL } from './water.js'
@@ -28,19 +29,11 @@ const along = (keys, t) => {
 }
 
 /* The face of the sun, (u, v) from its middle in radii: where to look along its colours, 0 to 1, and how much cloud crosses
-   it. Broad bands of colour wander a little, and thin streaks of cloud gather toward the bottom. A moon has seas and craters instead. */
+   it. Broad bands of colour wander a little, and thin streaks of cloud gather toward the bottom. */
 function face(n, u, v, moon) {
+  if (moon) return [moonlit(n, u, v), 0]
   const soft = (n.fbm(u * 1.5, v * 3.2, 61, 3) - 0.5) * 0.35
-  if (!moon) return [v * 0.5 + 0.5 + soft, v > -0.25 && n.fbm(u * 1.1, v * 9, 62, 2) > 0.74 - v * 0.24 ? 0.5 : 0]
-  const sea = ease(0.5, 0.56, n.fbm(u * 1.3 + 5, v * 1.3, 63, 3)) * 0.65
-  let mark = 0
-  for (let i = 0; i < 9; i++) {
-    const size = 0.05 + n.n(i, 3, 64) * 0.09,
-      far = Math.hypot(u - (n.n(i, 1, 64) - 0.5) * 1.5, v - (n.n(i, 2, 64) - 0.5) * 1.5) / size
-    if (far < 1) mark = 0.4
-    else if (far < 1.4 && v < 0.9) mark = Math.min(mark, -0.25)
-  }
-  return [sea + mark + Math.hypot(u, v) ** 4 * 0.3, 0]
+  return [v * 0.5 + 0.5 + soft, v > -0.25 && n.fbm(u * 1.1, v * 9, 62, 2) > 0.74 - v * 0.24 ? 0.5 : 0]
 }
 
 /* Work out every colour for this scene: the sky with sun and clouds, a ramp for each range, and the whole reflection. */
@@ -48,7 +41,7 @@ export function dye(s, c) {
   const { wide, H, shore, sun, cloud } = s
   let k = {
       dusk: 0.12, // how much sky is in the deepest shadows: too much and they match the lit side, and shapes go flat
-      solid: c.dark ? 0.62 : 0.35,
+      solid: c.solid ?? (c.dark ? 0.62 : 0.35), // how much of its own colour sunlit rock keeps
       ...Object.fromEntries(
         Object.entries(c)
           .filter(([, v]) => Array.isArray(v) || /^#/.test(v))
@@ -118,16 +111,16 @@ export function dye(s, c) {
         [k.far2, k.near2],
       ].flatMap(([far, near]) => {
         const body = mix(far, near, deep),
-          haze = mix(k.haze, body, deep * k.solid)
+          haze = mix(k.haze, body, (0.3 + deep * 0.7) * k.solid)
         return Array.from({ length: TONES }, (_, t) =>
-          pack(t < 8 ? mix(haze, body, t / 8) : mix(body, mix(body, night, 0.35 + deep * 0.65), (t - 8) / 7)),
+          pack(t < 8 ? mix(haze, body, t / 8) : mix(body, mix(body, night, 0.52 + deep * 0.48), (t - 8) / 7)),
         )
       })
     for (let t = 0; t < TONES; t++) ramp[SAIL + t] = pack(mix(mix(along(k.sail, t / 15), k.ink, 0.16), k.haze, 0.06))
     for (let t = 0; t < TONES; t++) {
       const air = mix(k.haze, k.far, 0.8)
-      ramp[LEAF + t] = ramp[SCRUB + t] = pack(mix(along(k.leaf, t / 15), air, (1 - deep) ** 0.95 * 0.88))
-      ramp[BARK + t] = pack(mix(along(k.bark, t / 15), air, (1 - deep) ** 0.95 * 0.88))
+      ramp[LEAF + t] = ramp[SCRUB + t] = pack(mix(along(k.leaf, t / 15), air, (1 - deep) ** 1.6 * 0.88))
+      ramp[BARK + t] = pack(mix(along(k.bark, (t / 15) * (deep < 1 ? 0.6 : 1)), air, (1 - deep) ** 1.6 * 0.88))
     }
     /* A colour of the boat in this scene's own light, so it belongs to the hour and the weather around it. */
     const lit = (c) =>
@@ -193,6 +186,7 @@ export function dye(s, c) {
     }),
     damp = Uint32Array.from({ length: deepest }, (_, y) => tint(haze, y)) // every colour as the water shows it, row by row
   return {
+    hue: noise(`${s.seed}/hue`).n,
     sky,
     plain,
     stars: shown,
@@ -238,6 +232,9 @@ export const DIP = 4
 export function colour(s, p, k) {
   const { big, shore, H } = s,
     base = s.bases[k],
+    foot = Math.max(1, base - p.y),
+    second = spread(p.w, p.h, 3, (x, y) => s.look.hue(x * 0.016, y * 0.03, k) * 0.8 + 0.36 * ease(0.4, 1, y / foot)),
+    hued = (v, x, y) => (v < TONES && second[y * p.w + x] + bayer(x, y) * 0.16 > (k > 3 ? 0.86 : 0.72) ? v + TONES : v), // patches of the second rock colour, most at the foot
     ramp = s.look.ramps[k],
     tints = s.look.tints[k],
     from = Math.max(0, base - shore - (k === 5 ? DIP : 0)),
@@ -246,7 +243,7 @@ export function colour(s, p, k) {
     p.w,
     p.h,
     (px) => {
-      for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = ramp[p.t[o]]
+      for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = ramp[hued(p.t[o], o % p.w, (o / p.w) | 0)]
     },
     big,
   )
@@ -259,7 +256,7 @@ export function colour(s, p, k) {
         if (j >= 0 && j < p.h)
           for (let x = 0; x < p.w; x++) {
             const v = p.t[j * p.w + x]
-            if (v !== CLEAR) px[y * p.w + x] = tints[(from + y) * KINDS_MAX + v]
+            if (v !== CLEAR) px[y * p.w + x] = tints[(from + y) * KINDS_MAX + hued(v, x, j)]
           }
       }
     },

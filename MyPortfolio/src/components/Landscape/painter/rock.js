@@ -3,8 +3,40 @@
 import { BARK, CLEAR, LEAF, SCRUB, clamp, ease } from './materials.js'
 import { rng } from './random.js'
 
-/* Shape a buttress: its skyline, blocky or rounded by `power`, broken by crags and by the crowns of trees along the top. */
-export function buttress(n, r, { x, base, w, h, power, deep }, U) {
+/* The shapes a mountain can take. `rise`: how high it stands at `u`, -1 to 1 across, given its `power`. `half`: how wide it is
+   at depth d below the top, which every line on it follows. `crag`: how broken its skyline is. `fold`: how deeply it is
+   creased from the summit down. `grow`: how much grows on it. */
+const FLARE = 1 / (1 + 2.1 ** 2.4)
+const FORMS = {
+  // a sheer pillar, blocky or rounded
+  block: {
+    rise: (u, power) => Math.max(0, 1 - u ** power) ** 0.72,
+    half: (d) => 0.42 + 0.58 * d ** 0.75,
+    crag: 1,
+    fold: 0.4,
+    grow: 1,
+  },
+  // a peak whose slopes sweep out to a wide foot
+  peak: {
+    rise: (u) => (1 / (1 + (2.1 * u) ** 2.4) - FLARE) / (1 - FLARE),
+    half: (d) => Math.max(0.1, (1 / Math.max(FLARE, 1 - d * (1 - FLARE)) - 1) ** (1 / 2.4) / 2.1),
+    crag: 0.45,
+    fold: 1,
+    grow: 0.45,
+  },
+  // a smooth round hill, as limestone country has in the distance
+  dome: {
+    rise: (u) => Math.max(0, 1 - u ** 2.5) ** 0.85,
+    half: (d) => Math.max(0.22, (1 - (1 - d) ** (1 / 0.85)) ** (1 / 2.5)),
+    crag: 0.25,
+    fold: 0.6,
+    grow: 0.6,
+  },
+}
+
+/* Shape a buttress: its skyline, broken by crags and by the crowns of trees along the top. */
+export function buttress(n, r, { x, base, w, h, power, deep, form = 'block' }, U) {
+  const { rise, crag } = FORMS[form]
   const id = r() * 800,
     top = new Float32Array(Math.ceil(w) + 1),
     x0 = Math.round(x - w / 2),
@@ -12,7 +44,7 @@ export function buttress(n, r, { x, base, w, h, power, deep }, U) {
   for (let i = 0; i < top.length; i++) {
     let u = (i / w) * 2 - 1
     u = u < skew ? (u - skew) / (1 + skew) : (u - skew) / (1 - skew)
-    const bell = Math.max(0, 1 - Math.abs(u) ** power) ** 0.72,
+    const bell = rise(Math.abs(u), power),
       q = i / U
     const step = bell * 4.5 + n(q * 0.02 + id, 8, 6),
       ledge = (Math.floor(step) + ease(0.55, 1, step % 1) - n(q * 0.02 + id, 8, 6)) / 4.5 // shoulders: the side climbs in broken steps
@@ -20,14 +52,19 @@ export function buttress(n, r, { x, base, w, h, power, deep }, U) {
       base -
       h *
         clamp(
-          (bell * 0.45 + ledge * 0.55) *
-            (1 + (n(q * 0.028 + id, 1, 1) - 0.5) * 0.42 + (n(q * 0.09 + id, 2, 2) - 0.5) * 0.16),
+          (bell * (1 - crag * 0.55) + ledge * crag * 0.55) *
+            (1 + ((n(q * 0.028 + id, 1, 1) - 0.5) * 0.42 + (n(q * 0.09 + id, 2, 2) - 0.5) * 0.16) * (0.4 + crag * 0.6)),
           0,
           1.15,
         ) -
-      (n(q * 0.33 + id, 3, 3) ** 2 + n(q * 0.9, 4, 4) * 0.4) * 4.5 * U * (0.35 + deep * 0.65) * Math.min(1, bell * 3)
+      (n(q * 0.33 + id, 3, 3) ** 2 + n(q * 0.9, 4, 4) * 0.4) *
+        4.5 *
+        U *
+        (0.35 + deep * 0.65) *
+        (0.3 + crag * 0.7) *
+        Math.min(1, bell * 3)
   }
-  return { x, x0, base, w, h, top, id, deep }
+  return { x, x0, base, w, h, top, id, deep, form, skew: form === 'block' ? 0 : skew }
 }
 
 /* One round crown of a bush or tree: light on top toward the sun, dark beneath, in four flat `tones` with a scalloped edge. */
@@ -50,15 +87,29 @@ function crown(t, W, H, n, x, y, size, lit, tones, floor, flat = 1) {
 
 /* Growth comes in three lights, in big patches, so a wooded slope has a bright side and a dark side before it has leaves. */
 const GROWTH = [
-    [0, 0, 1, 2],
-    [0, 2, 3, 6],
-    [2, 5, 8, 11],
+    [0, 1, 2, 4],
+    [0, 2, 4, 8],
+    [2, 5, 8, 12],
   ],
   FAR = [
     [2, 2, 3, 3],
     [3, 3, 4, 5],
     [5, 5, 6, 7],
   ]
+
+/* Bushes round the foot of a distant pine `tall` pixels high, rooted at (x, y), so its trunk rises out of the growth on the
+   rock instead of standing on top of it. */
+export function skirt(t, W, H, n, x, y, tall, size, lit) {
+  const reach = tall * 0.32
+  for (let dy = -tall * 0.1; dy < tall * 0.2; dy += size * 0.8)
+    for (let dx = -reach; dx <= reach; dx += size * 1.1) {
+      const X = Math.round(x + dx + (n(x + dx, dy, 25) - 0.5) * size),
+        Y = Math.round(y + dy + (dx / reach) ** 2 * tall * 0.12 + (n(x + dx, dy, 26) - 0.5) * size),
+        below = Math.round(Y + size)
+      if (X < 0 || X >= W || below < 0 || below >= H || t[below * W + X] === CLEAR) continue // only where there is rock to grow on
+      crown(t, W, H, n, X, Y, size * (0.8 + n(X, Y, 27) * 0.6), lit, GROWTH[dx * lit > -reach * 0.2 ? 2 : 1], H)
+    }
+}
 
 /* Redraw a pine's pads as small crowns in the same hand as the hillside, each taking its light from the pad beneath it. */
 export function needle(t, W, H, n, size, lit) {
@@ -122,13 +173,40 @@ export function bristle(t, under, W, H, n, size, lit) {
     }
 }
 
-/* How wide the rock is at depth d below its top: lines drawn with this close in toward the summit. */
-const lean = (d) => 0.42 + 0.58 * d ** 0.75
+/* Where column i of a buttress is across it, -1 to 1 with 0 under the summit, and the column for such a place. */
+const across = ({ w, skew }, i) => {
+    const u = (i / w) * 2 - 1
+    return (u - skew) / (u < skew ? 1 + skew : 1 - skew)
+  },
+  column = ({ w, skew }, u) => ((u * (u < 0 ? 1 + skew : 1 - skew) + skew + 1) / 2) * w
+
+/* Folds in a mountain: ribs that start at the summit and fan out as they come down, splitting as they go. Returns the light
+   each side of a rib catches, -1 to 1, and how much ink lies in the crease beside it. `s` is the place across, as a part of
+   the width at depth d; `wide` is that width in pixels. */
+function folds(n, s, d, id, wide, U, lit) {
+  let light = 0,
+    ink = 0
+  for (const [many, from, to, z] of [
+    [2.6, -1, 0, 61],
+    [6.5, 0.12, 0.45, 62],
+  ]) {
+    const here = ease(from, to, d),
+      at = s * many + (n(s * 1.3 + id, d * 2.6, z) - 0.5) * 2.2 + id,
+      part = at - Math.floor(at),
+      away = (Math.min(part, 1 - part) * wide) / many / U, // how far the nearest crease is
+      press = n(Math.round(at) * 7.7 + id, d * 5, z + 4) // the brush presses and lifts
+    light += Math.sin(part * 2 * Math.PI) * -lit * here * (z === 61 ? 0.62 : 0.38)
+    ink = Math.max(ink, here * ease(0.3, 0.6, press) * clamp(0.6 + press * 1.7 * (1 - d * 0.5) - away, 0, 1))
+  }
+  return [light, ink]
+}
 
 /* Cracks in the rock. Most run down from the top: each starts thin, swells and fades out, leans with the rock, jogs from side
    to side and may fork. They darken whatever tone is there, so they are faint in the sun and deep in the shade, and the rock
    beside them catches the light. They crowd the shaded side and leave the sunny face nearly bare. */
-function inkLines(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U) {
+function inkLines(t, W, H, n, rock, lit, U) {
+  const { x0, base, w, h, top, id, deep, form } = rock,
+    { half: width } = FORMS[form]
   const r = rng(Math.round(id * 1000), 'ink'),
     was = new Map(), // the tone of each cracked pixel before it was
     draw = (c, from, long, thick, drift, forks) => {
@@ -145,8 +223,8 @@ function inkLines(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U) {
               drift * f +
               (n((k * 0.05) / U + seed, 1, 31) - 0.5) * 0.16 +
               (n((k * 0.22) / U + seed, 3, 31) - 0.5) * 0.05) *
-            lean(d),
-          i = Math.round(((u + 1) / 2) * w)
+            width(d),
+          i = Math.round(column(rock, u))
         if (i < 0 || i >= top.length) return
         if (f > split) {
           split = 2
@@ -175,7 +253,7 @@ function inkLines(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U) {
             continue
           }
           if (!was.has(o)) was.set(o, t[o])
-          const depth = (1.5 + deep * 4.5) * swell * (0.6 + wet * 0.6) * (1 - (Math.abs(dx) / (half + 1)) * 0.5)
+          const depth = (2.6 + deep * 3.4) * swell * (0.6 + wet * 0.6) * (1 - (Math.abs(dx) / (half + 1)) * 0.5)
           t[o] = Math.min(15, Math.max(t[o], Math.round(was.get(o) + depth)))
         }
       }
@@ -231,17 +309,19 @@ function underLeaves(t, W, X, from, to, reach) {
 
 /* Paint a buttress into a layer of tones: bare fluted rock first, then crowns wherever growth takes hold, high to low so each
    overlaps the one behind it. `lit` is -1 when the sun is to its left; `wild` is how overgrown it is; rock that `front` will cover is skipped. */
-export function paintRock(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U, wild = 1, bare = null, front = []) {
+export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front = []) {
+  const { x0, base, w, h, top, id, deep, form } = rock,
+    { half, fold, grow } = FORMS[form]
   for (let i = 0; i < top.length; i++) {
     const X = x0 + i
     if (X < 0 || X >= W) continue
-    const u = (i / w) * 2 - 1,
+    const u = across(rock, i),
       end = front.reduce((y, b) => Math.min(y, b.top[X - b.x0] ?? y), base),
       dim = shadowLine(front, X, lit, U)
     for (let y = Math.max(0, Math.ceil(top[i])); y <= end && y < H; y++) {
       const d = clamp((y - top[i]) / h, 0, 1),
         v = y / U,
-        c = ((u / lean(d)) * w) / 2 / U // c runs with the rock, closing in toward the top
+        c = ((u / half(d)) * w) / 2 / U // c runs with the rock, closing in toward the top
       const turn = u * lit + (n(c * 0.035 + id, v * 0.02, 6) - 0.5) * 0.7,
         shade = ease(0.28, -0.42, turn),
         slab = n(Math.floor(c * 0.1 + n(v * 0.02, id, 11) * 0.8) * 7.3 + id, Math.floor(v * 0.018 + id), 13) - 0.5
@@ -250,6 +330,9 @@ export function paintRock(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U,
         0.3 * ease(0.8, 1, d) * (0.3 + shade) +
         0.22 * ease(0.72, 1, Math.abs(u)) * (0.25 + shade) // ink gathers under the trees, in the clefts and at the water
       const rim = deep > 0.9 && y - top[i] < (1 + n(c * 0.2, id, 53) * 2) * U ? 0.16 * (1 - shade) : 0 // the top edge catches the sky
+      const edge = deep > 0.15 && deep < 0.9 && y - top[i] < (0.8 + n(c * 0.2, id, 53)) * U ? 0.2 : 0, // a brushed line along far skylines
+        gap = deep < 0.9 && end < base ? 0.26 * Math.exp((y - end) / (9 * U)) : 0 // air between a far block and the one in front of it
+      const [side, crease] = fold ? folds(n, u / half(d), d, id, w * half(d), U, lit) : [0, 0]
       const wash =
           0.13 +
           shade * 0.48 +
@@ -257,11 +340,15 @@ export function paintRock(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U,
           slab * 0.16 -
           relief(n, c, v, id, lit) * (0.44 + deep * 0.31) * (1 - shade * 0.5) -
           rim +
+          edge -
+          gap -
+          side * fold * (0.1 + deep * 0.12) +
           (y > dim + (n(c * 0.3, v * 0.1 + id, 54) - 0.5) * 7 * U ? 0.22 + deep * 0.1 : 0),
         dry = (n(c * 0.3 + id, v * 0.085, 14) - 0.5) * 0.42 + (n(c * 0.8 + id, v * 0.3, 15) - 0.5) * 0.3 // the brush runs dry along its stroke, so each tone ends raggedly
       t[y * W + X] = Math.round(
         clamp(
           wash +
+            crease * fold * (0.3 + deep * 0.6) +
             dry * (0.25 + 3 * wash * (1 - wash)) * (0.35 + deep * 0.5) +
             (1 - deep) * 0.05 +
             (deep > 0.9 && base - y < (n((X * 0.13) / U + id, 3, 34) - 0.45) * 7 * U ? 0.4 : 0),
@@ -271,7 +358,7 @@ export function paintRock(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U,
       ) // a broken dark line where the front rocks meet the water; on a cliff in mist it would read as a bar
     }
   }
-  if (deep > 0.15) inkLines(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U)
+  if (deep > 0.15) inkLines(t, W, H, n, rock, lit, U)
   const size = (1.1 + deep * 2.1) * U,
     peak = Math.min(...top)
   for (let y = peak, row = 0; y < base; y += size * 0.8, row++)
@@ -285,11 +372,11 @@ export function paintRock(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U,
       const sunny = u * lit > -0.1,
         steep = Math.abs(top[Math.min(top.length - 1, at + 3)] - top[Math.max(0, at - 3)]) / 6,
         hang =
-          ((0.06 + 0.34 * n(q * 0.06 + id, 7, 5) ** 2) * wild) /
+          ((0.06 + 0.34 * n(q * 0.06 + id, 7, 5) ** 2) * wild * grow) /
             (1 + Math.max(0, steep - 0.5) * (deep < 0.5 ? 3 : 1.3)) -
           Math.max(0, steep - 1.6) * 0.02,
         patch = n(q * 0.045 + id, v * 0.05, 8) * 0.7 + n(q * 0.15 + id, v * 0.15, 9) * 0.3
-      if (d < hang || patch > 0.75 - (sunny ? 0 : 0.1) - (d > 0.93 ? 0.14 : 0))
+      if (d < hang || patch > 0.75 + (1 - grow) * 0.12 - (sunny ? 0 : 0.1) - (d > 0.93 ? 0.14 : 0))
         crown(
           t,
           W,
@@ -322,21 +409,26 @@ export function paintRock(t, W, H, n, { x0, base, w, h, top, id, deep }, lit, U,
   }
 }
 
-/* A massif: a main block, then lower shoulders standing in front of it. Returns its buttresses, back to front. */
+/* A massif: a tall narrow block with lower ones crowded round it, stepping down to either side. A few far hills are peaks or
+   domes instead, for variety. Returns its buttresses, back to front. */
 export function massif(n, r, x, base, w, h, deep, U) {
-  const power = 2 + r() * 2.6,
-    all = [{ x, base, w: w * (0.66 + r() * 0.16), h, power, deep }],
-    many = deep < 0.15 ? 1 : 1 + ((r() * 2) | 0) + (deep > 0.4 ? 1 : 0)
+  const power = 2.4 + r() * 2.6,
+    kind = deep < 0.3 ? r() : 1,
+    form = kind < 0.2 ? 'peak' : kind < 0.35 ? 'dome' : 'block',
+    slim = form === 'block' ? 0.62 : 1,
+    all = [{ x, base, w: w * slim * (0.66 + r() * 0.16), h, power, deep, form }],
+    many = deep < 0.15 ? 1 : 2 + ((r() * 2) | 0) + (deep > 0.4 ? 2 : 0)
   let side = r() < 0.5 ? -1 : 1
   for (let i = 0; i < many; i++) {
     const f = (i + 1) / (many + 1)
     all.push({
-      x: x + side * w * (0.24 + f * 0.22),
+      x: x + side * w * (0.16 + f * 0.34),
       base,
-      w: w * (0.5 - f * 0.18 + r() * 0.12),
-      h: h * (0.78 - f * 0.42 + r() * 0.16),
+      w: w * slim * (0.56 - f * 0.18 + r() * 0.14),
+      h: h * (0.9 - f * 0.58 + r() * 0.18),
       power: power * (0.7 + r() * 0.4),
       deep,
+      form,
     })
     side = -side
   }

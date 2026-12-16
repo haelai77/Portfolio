@@ -19,6 +19,8 @@ type Paint = Record<'sky' | 'sun' | 'cloud' | 'leaf' | 'bark' | 'sail', string[]
     dragon?: string[]
     red?: string
     straw?: string
+    /** How much of its own colour sunlit rock keeps, 0 to 1. */
+    solid?: number
     /** The sun is a moon, with stars out, or has a pale ring round it. */
     moon?: boolean
     halo?: boolean
@@ -26,7 +28,7 @@ type Paint = Record<'sky' | 'sun' | 'cloud' | 'leaf' | 'bark' | 'sail', string[]
 
 export type Theme = { name: string; dark?: boolean; page: Page; paint: Paint }
 
-export type ThemeName = 'jade' | 'ember' | 'night' | 'silk' | 'mist' | 'porcelain'
+export type ThemeName = 'jade' | 'ember' | 'night' | 'silk' | 'mist' | 'porcelain' | 'ink'
 
 /** Day, dusk and night first, then the extras. */
 export const THEMES: Record<ThemeName, Theme> = {
@@ -86,7 +88,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       bark: ['#04060b', '#182033', '#46547a'],
       leaf: ['#05070d', '#121d2d', '#3d5878'],
       sky: ['#0f1320', '#1a2136', '#2b3654', '#46557a'],
-      sun: ['#fdf6dc', '#f1e4bb', '#c4b68f'],
+      sun: ['#fdfaee', '#ece6d3', '#beb8a8', '#918d83'],
       moon: true,
       halo: true,
       glow: '#7482a4',
@@ -176,6 +178,31 @@ export const THEMES: Record<ThemeName, Theme> = {
       tint: '#8fb0de',
       glint: '#ffffff',
       warm: '#ffffff',
+    },
+  },
+  // Ink on pale paper, with washes of muted teal and a little ochre at the foot of the hills.
+  ink: {
+    name: 'Ink',
+    page: { rail: '#23292c', paper: '#e9edec', text: '#1b2023', accent: '#a8322a', onAccent: '#ffffff' },
+    paint: {
+      sail: ['#1f1d1c', '#4a3a33', '#7d6353', '#b3998a'],
+      bark: ['#0c0e10', '#34383a', '#82857f'],
+      leaf: ['#0b0e10', '#262f32', '#66757a'],
+      sky: ['#dde4e4', '#e6ebeb', '#eef1f0', '#f3f5f3'],
+      sun: ['#a8483c', '#b9604f', '#cf8d78'],
+      glow: '#f6ece2',
+      cloud: ['#e4e9e9', '#f0f3f2', '#fafbfa', '#ffffff'],
+      haze: '#e9eeed',
+      solid: 0.52,
+      far: '#a9bdc3',
+      near: '#2f6a70',
+      far2: '#bdbcb0',
+      near2: '#757a6a',
+      ink: '#0a0d10',
+      rim: '#ffffff',
+      tint: '#b4c4ca',
+      glint: '#ffffff',
+      warm: '#e3c8bb',
     },
   },
 }
