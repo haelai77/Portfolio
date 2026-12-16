@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🏝️</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- The surname 黎 in seal script, kept plain so it reads at tab size. -->
+  <rect width="100" height="100" rx="12" fill="#b5281e"/>
+  <g fill="none" stroke="#f6ecd6" stroke-linejoin="round"><path stroke-width="7.5" d="M19.6 12.4H32.4V48.4M16.4 16.4V26H48.4V16.4M11.6 44.4L32.4 34.8L53.2 44.4M10.8 59.6L32.4 48.4L54 59.6M32.4 59.6V90M18.8 64.4V73.2M18.8 79.6V90M46 64.4V73.2M46 79.6V90M78.8 10.8L62 25.2V36.4H88.4V90M62 36.4V61.2M75.2 36.4V90"/></g>
+</svg>
