@@ -5,7 +5,7 @@
  * Once deployed, VITE_PENNYPINCH_API is the API's origin and the Cloudflare Access cookie is sent.
  */
 
-const API = import.meta.env.VITE_PENNYPINCH_API ?? ''
+export const API = import.meta.env.VITE_PENNYPINCH_API ?? ''
 
 /** One forecast day; amounts arrive as decimal strings. */
 export type ForecastDay = { day: string; balance: string; low: string | null; high: string | null }
@@ -106,8 +106,8 @@ export async function revealAmounts(pin: string): Promise<RevealAnswer> {
 }
 
 /** Cloudflare Access signs the browser in on the way to /api/login, which sends it back here. */
-export const loginUrl = () =>
-  `${API}/api/login?next=${encodeURIComponent(window.location.href)}`
+export const loginUrl = (next = window.location.href) =>
+  `${API}/api/login?next=${encodeURIComponent(next)}`
 
 /** One synced account from GET /api/accounts. */
 export type Account = {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Transaction, TransactionPage } from '@utils/pennypinch/api'
 import type { AccountStyle } from '@utils/pennypinch/accounts'
 import { money } from '@utils/pennypinch/money'
@@ -57,10 +57,14 @@ function pageNumbers(page: number, count: number): (number | null)[] {
 
 /** Every transaction across all accounts, newest first, with the account each came from.
  *  Collapsible, and paged: a page fills the screen; arrows and page numbers, plus a box to jump
- *  to any page. */
-type Props = { accounts: AccountStyle[]; load: (page: number, size: number) => Promise<TransactionPage> }
+ *  to any page. `focus` turns to one transaction (by its place in the list) and highlights it. */
+type Props = {
+  accounts: AccountStyle[]
+  load: (page: number, size: number) => Promise<TransactionPage>
+  focus: { id: number; position: number } | null
+}
 
-const TransactionList = ({ accounts, load }: Props) => {
+const TransactionList = ({ accounts, load, focus }: Props) => {
   const [page, setPage] = useState(1)
   const [pageSize] = useState(rowsThatFit) // fixed once, so pages don't reshuffle on resize
   const [items, setItems] = useState<Transaction[]>([])
@@ -70,6 +74,16 @@ const TransactionList = ({ accounts, load }: Props) => {
   const [open, setOpen] = useState(true)
   const byId = new Map(accounts.map((a) => [a.id, a]))
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const focused = useRef<HTMLTableRowElement>(null)
+
+  useEffect(() => {
+    if (!focus) return
+    setOpen(true)
+    setPage(Math.floor(focus.position / pageSize) + 1)
+  }, [focus, pageSize])
+  useEffect(() => {
+    focused.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [focus, items])
 
   // Load whichever page is chosen; ignore an older request that answers after a newer one.
   useEffect(() => {
@@ -121,7 +135,11 @@ const TransactionList = ({ accounts, load }: Props) => {
                 {items.map((t) => {
                   const trade = parseTrade(t.description)
                   return (
-                    <tr key={t.id}>
+                    <tr
+                      key={t.id}
+                      ref={t.id === focus?.id ? focused : undefined}
+                      className={t.id === focus?.id ? 'transactions__focused' : undefined}
+                    >
                       <td className="transactions__date">
                         <span className="private">{dayText(t.booked_at)}</span>
                       </td>
@@ -193,7 +211,7 @@ const TransactionList = ({ accounts, load }: Props) => {
                 }}
               >
                 <label htmlFor="transactions-jump">Go to</label>
-                <input id="transactions-jump" name="page" type="number" min={1} max={pageCount} placeholder={`1–${pageCount}`} />
+                <input id="transactions-jump" aria-label="Go to page" name="page" type="number" min={1} max={pageCount} placeholder={`1–${pageCount}`} />
               </form>
             </nav>
           ) : null}

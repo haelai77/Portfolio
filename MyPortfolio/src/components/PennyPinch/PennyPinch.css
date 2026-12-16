@@ -510,6 +510,10 @@
   width: 100%;
 }
 
+.transactions__focused {
+  background: color-mix(in srgb, var(--violet) 22%, transparent);
+}
+
 /* The notice that a bank refuses more syncs for now: bottom right, with a line along its bottom edge
  * that shrinks as its time runs out. The line ending is what closes it, so it waits while hovered. */
 .snackbar {

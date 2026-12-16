@@ -17,6 +17,7 @@ import {
 import type { Forecast, ForecastDay } from '@utils/pennypinch/api'
 import { money } from '@utils/pennypinch/money'
 import { paymentMarkers, signedMoney, type PaymentMarker } from './payments'
+import ChartTable from './ChartTable'
 import './ForecastChart.css'
 
 // Validated (dataviz validate_palette.js, dark, on --bg): lightness, chroma, CVD, contrast.
@@ -30,7 +31,7 @@ const HEIGHT = 340
 const DAY_MS = 86_400_000
 
 /** One point on the x axis: days from the last sync (negative is the past). */
-type Row = {
+export type Row = {
   x: number
   actual?: number
   rules?: number
@@ -215,12 +216,15 @@ function endLabel(color: string, lastIndex: number, text: (v: number) => string,
   }
 }
 
+type Dates = { from: string; to: string }
+type Props = { forecast: Forecast; focus: Dates | null }
+
 /** The balance chart: the actual balance (up to a year back), then the rules and Chronos-2
  *  forecasts with their 80% ranges. Signed in, the big payments and the lowest point are named on
  *  the chart. It opens on the last 30 days and the forecast. As in most charting tools, scrolling
  *  or pinching over the plot zooms around the pointer, dragging or swiping sideways pans, and
- *  double-click or the Reset button goes back to the opening view. */
-const ForecastChart = ({ forecast }: { forecast: Forecast }) => {
+ *  double-click or the Reset button goes back to the opening view. `focus` moves it to given dates. */
+const ForecastChart = ({ forecast, focus }: Props) => {
   const allRows = useMemo(() => fullRows(forecast), [forecast])
   const rowsByX = useMemo(() => new Map(allRows.map((r) => [r.x, r])), [allRows])
   const first = allRows[0].x
@@ -264,6 +268,12 @@ const ForecastChart = ({ forecast }: { forecast: Forecast }) => {
     return true
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), []) // unmounted: drop a pending move
+
+  useEffect(() => {
+    if (focus) moveTo([daysBetween(forecast.as_of, focus.from), daysBetween(forecast.as_of, focus.to)])
+    // Only a new request moves the chart, not every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
 
   useEffect(() => {
     const el = plot.current
@@ -345,6 +355,14 @@ const ForecastChart = ({ forecast }: { forecast: Forecast }) => {
           </button>
         ) : null}
       </figcaption>
+
+      <ChartTable
+        rows={allRows}
+        asOf={forecast.as_of}
+        currency={forecast.currency}
+        from={Math.round(view[0])}
+        to={Math.round(view[1])}
+      />
 
       <div
         ref={plot}

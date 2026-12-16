@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { PAGES } from '@utils/pages'
 import { LogoFont, BrandName } from '../index'
 import './Navbar.css'
 
@@ -64,24 +65,11 @@ const Navbar = ({ chineseMode, onToggleName }: NavbarProps) => {
       </div>
 
       <div className="navbar--menu" ref={menuRef}>
-        <NavLink to="/" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-          <LogoFont root="Home" />
-        </NavLink>
-        <NavLink to="/projects" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-          <LogoFont root="Projects" />
-        </NavLink>
-        <NavLink to="/pennypinch" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-          <LogoFont root="PennyPinch" />
-        </NavLink>
-        <NavLink to="/recipies" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-          <LogoFont root="Recipies" />
-        </NavLink>
-        <NavLink to="/cv" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-          <LogoFont root="CV" />
-        </NavLink>
-        <NavLink to="/settings" onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
-          <LogoFont root="Settings" />
-        </NavLink>
+        {PAGES.map(({ path, name }) => (
+          <NavLink key={path} to={path} aria-label={name} onClick={handleNavClick} className={({ isActive }) => `navbar--link ${isActive ? 'navbar--linkActive' : ''}`}>
+            <LogoFont root={name} />
+          </NavLink>
+        ))}
       </div>
 
       <button

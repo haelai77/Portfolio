@@ -13,6 +13,7 @@ import {
   type Preview,
   type SyncResult,
 } from '@utils/pennypinch/api'
+import type { PageAction } from '@utils/chat'
 import { standIns } from '@utils/pennypinch/standIns'
 import { accountStyles } from '@utils/pennypinch/accounts'
 import { maskAmounts, money as formatMoney } from '@utils/pennypinch/money'
@@ -101,7 +102,14 @@ function Headline({ forecast, stale }: { forecast: Forecast; stale: boolean }) {
  *  Signed out, the same panels are drawn from the public preview's shapes with made-up, blurred
  *  numbers. Signed in, "Hide amounts" swaps to those same stand-ins (for screen sharing), so no
  *  real figure is left in the page to un-blur. */
-const PennyPinch = () => {
+type Props = {
+  unlocked: boolean // the PIN was given; shared with the chat, and lasts until a reload or "Hide amounts"
+  setUnlocked: (unlocked: boolean) => void
+  onSignedIn: (signedIn: boolean) => void
+  action: PageAction | null // what the chat last asked to show
+}
+
+const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
   const [data, setData] = useState<Loaded | null>(null)
   const [realAccounts, setRealAccounts] = useState<Account[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -109,7 +117,7 @@ const PennyPinch = () => {
   const [syncNote, setSyncNote] = useState<string | null>(null)
   const [limited, setLimited] = useState<string[]>([]) // banks refusing more syncs for now
   const [version, setVersion] = useState(0) // bumped after a sync so every panel loads afresh
-  const [hidden, setHidden] = useState(true) // amounts start hidden on every visit; a PIN shows them
+  const hidden = !unlocked
   const [askingPin, setAskingPin] = useState(false)
   const [hiddenPreview, setHiddenPreview] = useState<Preview | null>(null)
 
@@ -118,12 +126,13 @@ const PennyPinch = () => {
     try {
       const loaded = await loadForecast()
       setData(loaded)
+      onSignedIn(loaded.kind === 'full')
       if (loaded.kind === 'full') setRealAccounts(await loadAccounts())
       return loaded
     } catch (e) {
       setError((e as Error).message)
     }
-  }, [])
+  }, [onSignedIn])
 
   /** Sync now, then reload every panel with the new data. */
   const sync = useCallback(async () => {
@@ -145,16 +154,18 @@ const PennyPinch = () => {
   }, [load])
 
   // On opening the page, show what's there, then sync if it's over an hour old. Only on the live
-  // site: a development copy would sync the same banks a second time.
+  // site: a development copy would sync the same banks a second time. And only when it's the page
+  // in the address bar: the chat also draws it out of sight to read it.
   useEffect(() => {
     load().then((loaded) => {
       const syncedAt = loaded?.kind === 'full' ? loaded.forecast.synced_at : null
-      if (import.meta.env.PROD && syncedAt && Date.now() - Date.parse(syncedAt) > SYNC_AFTER_MS) sync()
+      const onScreen = window.location.pathname === '/pennypinch'
+      if (import.meta.env.PROD && onScreen && syncedAt && Date.now() - Date.parse(syncedAt) > SYNC_AFTER_MS) sync()
     })
   }, [load, sync])
 
   /** Hiding is instant; showing asks for the PIN first. */
-  const toggleHidden = () => (hidden ? setAskingPin(true) : setHidden(true))
+  const toggleHidden = () => (hidden ? setAskingPin(true) : setUnlocked(false))
 
   const signedIn = data?.kind === 'full'
 
@@ -176,6 +187,15 @@ const PennyPinch = () => {
   const accounts = useMemo(() => accountStyles(view?.accounts ?? []), [view])
   const forecast = view?.forecast ?? null
   const blurred = !signedIn || hidden
+  const focus = blurred ? null : action
+
+  // Scroll to the dates the chat asked for, once they're there. The transaction list scrolls to its own row.
+  const ready = forecast !== null && accounts.length > 0
+  useEffect(() => {
+    if (!ready || focus?.show !== 'dates') return
+    document.querySelector('.forecast')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [focus, ready])
+
   maskAmounts(blurred) // before the panels below format their amounts
   const syncedAt = forecast?.synced_at ?? null
   // From the real forecast even while hidden (its date isn't secret; the stand-in's is always today).
@@ -197,13 +217,13 @@ const PennyPinch = () => {
         actions={
           !data ? null : signedIn ? (
             <>
-              <button type="button" role="switch" aria-checked={hidden} className="switch" onClick={toggleHidden}>
+              <button type="button" role="switch" aria-checked={hidden} className="switch" onClick={toggleHidden} data-agent-off>
                 <span className="switch__track" aria-hidden="true">
                   <span className="switch__thumb" />
                 </span>
                 Hide amounts
               </button>
-              <button type="button" className="btn btn--primary sync-button" onClick={sync} disabled={syncing}>
+              <button type="button" className="btn btn--primary sync-button" onClick={sync} disabled={syncing} data-agent-off>
                 {syncing ? (
                   <>
                     <SyncGem />
@@ -215,12 +235,14 @@ const PennyPinch = () => {
               </button>
             </>
           ) : (
-            <a className="btn btn--primary" href={loginUrl()}>
+            <a className="btn btn--primary" href={loginUrl()} data-agent-off>
               Log in
             </a>
           )
         }
       />
+
+      {blurred ? <p className="sr-only">Amounts are hidden: the figures on this page are made up.</p> : null}
 
       <section className="card fade-up pennypinch">
         {error ? <p className="prose">Couldn't load the forecast ({error}).</p> : null}
@@ -233,7 +255,7 @@ const PennyPinch = () => {
         <p className="pennypinch__note" aria-live="polite">
           {syncNote}
         </p>
-        {forecast ? <ForecastChart forecast={forecast} /> : null}
+        {forecast ? <ForecastChart forecast={forecast} focus={focus?.show === 'dates' ? focus : null} /> : null}
       </section>
 
       {/* No fade-up here: these arrive after the page's fade-in observer has looked for it. */}
@@ -244,7 +266,12 @@ const PennyPinch = () => {
             <PaymentList markers={paymentMarkers(forecast)} accounts={accounts} />
           </section>
           <section className="card pennypinch">
-            <TransactionList key={`${version}-${hidden}`} accounts={accounts} load={view.loadTransactions} />
+            <TransactionList
+              key={`${version}-${hidden}`}
+              accounts={accounts}
+              load={view.loadTransactions}
+              focus={focus?.show === 'transaction' ? focus : null}
+            />
           </section>
         </>
       ) : null}
@@ -253,7 +280,7 @@ const PennyPinch = () => {
         <PinDialog
           onUnlock={() => {
             setAskingPin(false)
-            setHidden(false)
+            setUnlocked(true)
           }}
           onClose={() => setAskingPin(false)}
         />
