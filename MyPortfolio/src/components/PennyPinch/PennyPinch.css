@@ -16,8 +16,66 @@
 }
 
 /* Where it sits: a ring with the total in the middle, beside the list of accounts. */
+.breakdown__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* Day, week or month: how far back the changes look. */
+.periods {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.periods__button {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.periods__button:hover {
+  color: var(--text);
+}
+
+.periods__button:focus-visible {
+  outline-offset: -2px; /* inside, as the group clips its corners */
+}
+
+.periods__button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.change {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.change--up {
+  color: var(--good);
+}
+
+.change--down {
+  color: var(--bad);
+}
+
 .breakdown__title {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--fs-body);
   font-weight: 600;
 }
@@ -76,12 +134,28 @@
 
 .breakdown__row {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto 7em;
+  grid-template-columns: 8px minmax(0, 1fr) auto 5em 7em;
   align-items: center;
   gap: var(--space-3);
   padding-block: 8px;
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-small);
+}
+
+/* On a phone the change goes under the amount. */
+@media (max-width: 640px) {
+  .breakdown__row {
+    grid-template-columns: 8px minmax(0, 1fr) auto auto;
+    row-gap: 2px;
+  }
+
+  .breakdown__row .change {
+    grid-area: 2 / 4;
+  }
+
+  .breakdown__row .breakdown__amount {
+    grid-area: 1 / 4;
+  }
 }
 
 .breakdown__row {

@@ -57,15 +57,24 @@ function standInForecast(preview: Preview, shape: NonNullable<Preview['forecast'
 /** Stand-in accounts: each bank and type with its real share of a made-up total. Ids are the
  *  preview's positions + 1, which is what the stand-in payments and transactions point at. */
 function standInAccounts(preview: Preview): Account[] {
-  return preview.accounts.map((a, i) => ({
-    id: i + 1,
-    bank: a.bank,
-    display_name: a.bank, // the real names stay private; the page shows the type instead
-    kind: a.kind,
-    account_type: a.account_type ?? '',
-    currency: 'GBP',
-    balance: { current: ((a.share / 100) * STAND_IN_TOTAL).toFixed(2) },
-  }))
+  return preview.accounts.map((a, i) => {
+    const balance = (a.share / 100) * STAND_IN_TOTAL
+    return {
+      id: i + 1,
+      bank: a.bank,
+      display_name: a.bank, // the real names stay private; the page shows the type instead
+      kind: a.kind,
+      account_type: a.account_type ?? '',
+      currency: 'GBP',
+      balance: { current: balance.toFixed(2) },
+      past: {
+        day: (balance * 0.99).toFixed(2),
+        week: (balance * 0.97).toFixed(2),
+        month: (balance * 0.94).toFixed(2),
+        year: (balance * 0.8).toFixed(2),
+      },
+    }
+  })
 }
 
 /** A made-up page of transactions, the same every time for the same page. The real count is

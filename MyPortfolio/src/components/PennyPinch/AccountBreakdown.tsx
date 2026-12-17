@@ -1,15 +1,26 @@
 import { useState } from 'react'
 import { Cell, Pie, PieChart } from 'recharts'
-import type { AccountStyle } from '@utils/pennypinch/accounts'
+import { totalBalance, type AccountStyle } from '@utils/pennypinch/accounts'
+import type { Period } from '@utils/pennypinch/api'
 import { money as formatMoney } from '@utils/pennypinch/money'
+import Change from './Change'
+
+type Props = {
+  accounts: AccountStyle[]
+  currency: string
+  period: Period // how far back the changes look
+  onPeriod: (period: Period) => void
+}
 
 const SIZE = 200
+const PERIODS: Period[] = ['day', 'week', 'month', 'year']
 
 /** Where the money sits: a ring split by account, with the total in the middle, beside a list of
- *  each account's balance and share. Hovering a slice or a row puts that account in the middle. */
-const AccountBreakdown = ({ accounts, currency }: { accounts: AccountStyle[]; currency: string }) => {
+ *  each account's balance, share and change over the chosen period. Hovering a slice or a row puts that
+ *  account in the middle. */
+const AccountBreakdown = ({ accounts, currency, period, onPeriod }: Props) => {
   const [active, setActive] = useState<number | null>(null) // index into accounts
-  const total = accounts.reduce((sum, a) => sum + Math.max(a.balance, 0), 0)
+  const { now: total, before: pastTotal } = totalBalance(accounts, period)
   const money = (v: number) => formatMoney(v, currency)
   const share = (v: number) =>
     total ? `${((Math.max(v, 0) / total) * 100).toFixed(v / total < 0.1 ? 1 : 0)}%` : '–'
@@ -18,7 +29,16 @@ const AccountBreakdown = ({ accounts, currency }: { accounts: AccountStyle[]; cu
 
   return (
     <section className="breakdown" aria-label="Balance by account">
-      <h3 className="breakdown__title">Where it sits</h3>
+      <div className="breakdown__head">
+        <h3 className="breakdown__title">Where it sits</h3>
+        <div className="periods" role="group" aria-label="Show the change over">
+          {PERIODS.map((p) => (
+            <button key={p} type="button" className="periods__button" aria-pressed={p === period} onClick={() => onPeriod(p)}>
+              {p[0].toUpperCase() + p.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="breakdown__body">
         <div className="breakdown__ring">
           <PieChart width={SIZE} height={SIZE} accessibilityLayer={false}>
@@ -45,9 +65,12 @@ const AccountBreakdown = ({ accounts, currency }: { accounts: AccountStyle[]; cu
           <div className="breakdown__centre" aria-live="polite">
             <span className="breakdown__centre-label">{shown ? shown.name : 'Total'}</span>
             <span className="breakdown__centre-value private">{money(shown ? shown.balance : total)}</span>
-            <span className={`breakdown__centre-label ${shown ? 'private' : ''}`}>
-              {shown ? share(shown.balance) : `${accounts.length} accounts`}
-            </span>
+            <Change
+              now={shown ? shown.balance : total}
+              before={shown ? shown.past[period] : pastTotal}
+              currency={currency}
+              period={period}
+            />
           </div>
         </div>
         <ul className="breakdown__rows">
@@ -66,13 +89,14 @@ const AccountBreakdown = ({ accounts, currency }: { accounts: AccountStyle[]; cu
                 {a.name} <span className="breakdown__bank">{a.bank}</span>
               </span>
               <span className="breakdown__share private">{share(a.balance)}</span>
+              <Change now={a.balance} before={a.past[period]} currency={currency} period={period} />
               <span className="breakdown__amount private">{money(a.balance)}</span>
             </li>
           ))}
         </ul>
       </div>
       <p className="breakdown__note">
-        Trading 212 is at market value, here and in the forecast, which holds today's prices steady.
+        Changes count money moved in and out, not just gains. Trading 212 is at market value, here and in the forecast, which holds today's prices steady.
       </p>
     </section>
   )

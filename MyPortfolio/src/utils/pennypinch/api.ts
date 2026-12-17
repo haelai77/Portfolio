@@ -109,7 +109,10 @@ export async function revealAmounts(pin: string): Promise<RevealAnswer> {
 export const loginUrl = (next = window.location.href) =>
   `${API}/api/login?next=${encodeURIComponent(next)}`
 
-/** One synced account from GET /api/accounts. */
+/** How far back a change is measured. */
+export type Period = 'day' | 'week' | 'month' | 'year'
+
+/** One synced account from GET /api/accounts. `past` is its balance that long before the last sync. */
 export type Account = {
   id: number
   bank: string
@@ -118,6 +121,7 @@ export type Account = {
   account_type: string
   currency: string
   balance: { current: string } | null
+  past?: Record<Period, string | null> // missing from an older API
 }
 
 /** One transaction from GET /api/transactions; amount is signed (negative is money out). */

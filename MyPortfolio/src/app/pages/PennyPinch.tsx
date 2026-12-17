@@ -12,14 +12,16 @@ import {
   type Account,
   type Forecast,
   type Loaded,
+  type Period,
   type Preview,
   type SyncResult,
 } from '@utils/pennypinch/api'
 import type { PageAction } from '@utils/chat'
 import { standIns } from '@utils/pennypinch/standIns'
-import { accountStyles } from '@utils/pennypinch/accounts'
+import { accountStyles, totalBalance, type AccountStyle } from '@utils/pennypinch/accounts'
 import { maskAmounts, money as formatMoney } from '@utils/pennypinch/money'
 import AccountBreakdown from '@components/PennyPinch/AccountBreakdown'
+import Change from '@components/PennyPinch/Change'
 import PaymentList from '@components/PennyPinch/PaymentList'
 import { paymentMarkers } from '@components/ForecastChart/payments'
 import TransactionList from '@components/PennyPinch/TransactionList'
@@ -58,9 +60,9 @@ function syncSummary(results: SyncResult[]): string {
 const longDate = (day: string) =>
   new Date(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-/** Today's balance big, then in small where it's heading: the balance in 30 days and the change,
+/** Today's balance big with its recent change, then in small where it's heading: the balance in 30 days and the change,
  *  and the lowest point on the way. Chronos-2's view is on the chart. */
-function Headline({ forecast, stale }: { forecast: Forecast; stale: boolean }) {
+function Headline({ forecast, stale, accounts, period }: { forecast: Forecast; stale: boolean; accounts: AccountStyle[]; period: Period }) {
   const money = (v: number) => formatMoney(v, forecast.currency)
   const start = Number(forecast.starting_balance)
   const end = forecast.days.at(-1)
@@ -82,10 +84,17 @@ function Headline({ forecast, stale }: { forecast: Forecast; stale: boolean }) {
           'Balance today'
         )}
       </p>
-      <p className="headline__value private">
-        {pounds}
-        <span className="headline__pence">.{pence}</span>
-      </p>
+      <div className="headline__now">
+        <p className="headline__value private">
+          {pounds}
+          <span className="headline__pence">.{pence}</span>
+        </p>
+        {accounts.length ? (
+          <p className="headline__recent">
+            <Change {...totalBalance(accounts, period)} currency={forecast.currency} period={period} /> past {period}
+          </p>
+        ) : null}
+      </div>
       <p className="headline__facts">
         <span className={`headline__pill ${change < 0 ? 'headline__pill--down' : ''}`}>
           In {forecast.days.length} days <span className="private">{money(endValue)}</span>
@@ -124,6 +133,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
   const [limited, setLimited] = useState<string[]>([]) // banks refusing more syncs for now
   const [version, setVersion] = useState(0) // bumped after a sync so every panel loads afresh
   const hidden = !unlocked
+  const [period, setPeriod] = useState<Period>('day') // how far back the balance changes look
   const [askingPin, setAskingPin] = useState(false)
   const [hiddenPreview, setHiddenPreview] = useState<Preview | null>(null)
 
@@ -271,7 +281,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
         {!error && !data ? <p className="prose">Loading the forecast…</p> : null}
         {data ? (
           <div className="pennypinch__top">
-            {forecast ? <Headline forecast={forecast} stale={stale} /> : view ? <p className="prose">No data synced yet.</p> : null}
+            {forecast ? <Headline forecast={forecast} stale={stale} accounts={accounts} period={period} /> : view ? <p className="prose">No data synced yet.</p> : null}
           </div>
         ) : null}
         <p className="pennypinch__note" aria-live="polite">
@@ -283,7 +293,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
       {view && forecast && accounts.length ? (
         <>
           <section className="card pennypinch">
-            <AccountBreakdown accounts={accounts} currency={forecast.currency} />
+            <AccountBreakdown accounts={accounts} currency={forecast.currency} period={period} onPeriod={setPeriod} />
             <PaymentList markers={paymentMarkers(forecast)} accounts={accounts} />
           </section>
           <section className="card pennypinch">

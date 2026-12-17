@@ -1,7 +1,9 @@
 /* The near side of the Moon as it really looks: its dark seas, and the bright craters that splashed pale dust over them.
-   Places are worked out from their latitude and longitude, in radii from the middle with north up. */
+   Places are worked out from their latitude and longitude, in radii from the middle with north up, then the whole face is tilted. */
 
 import { ease } from './materials.js'
+
+const TILT = (40 * Math.PI) / 180 // how far it leans anticlockwise, as it does on its way down
 
 /* Latitude and longitude of each sea's middle, then how wide and tall it looks from here. */
 const SEAS = [
@@ -37,23 +39,22 @@ function place(lat, lon) {
 
 /* How dark the Moon is at (u, v), from 0, bright, to 1. `n` roughens the shores and mottles the ground. */
 export function moonlit(n, u, v) {
-  const du = (n.fbm(u * 4, v * 4, 71, 3) - 0.5) * 0.22,
-    dv = (n.fbm(u * 4, v * 4, 72, 3) - 0.5) * 0.22
+  const x = u * Math.cos(TILT) - v * Math.sin(TILT),
+    y = u * Math.sin(TILT) + v * Math.cos(TILT), // the same place with north up
+    dx = (n.fbm(x * 5, y * 5, 71, 3) - 0.5) * 0.2,
+    dy = (n.fbm(x * 5, y * 5, 72, 3) - 0.5) * 0.2
   let sea = 0,
     dust = 0
-  for (const [x, y, w, h] of SEAS) sea += 1 - ease(0.55, 1.5, Math.hypot((u + du - x) / w, (v + dv - y) / h))
-  sea = ease(0.1, 1.1, sea) // where two meet they run together
-  for (const [x, y, size, reach] of CRATERS) {
-    const far = Math.hypot(u - x, v - y),
-      ray = ease(0.5, 0.72, n.n(Math.atan2(v - y, u - x) * 3.2 + 9, reach * 40, 73)) // a streak in some directions, not others
-    dust = Math.max(
-      dust,
-      far < size ? 1 : Math.max(0, 1 - far / (size * 3)) * 0.8,
-      ray * Math.max(0, 1 - far / reach) * 0.6,
-    )
+  for (const [a, b, w, h] of SEAS) sea += 1 - ease(0.7, 1.35, Math.hypot((x + dx - a) / w, (y + dy - b) / h))
+  sea = ease(0.15, 0.85, sea) // where two meet they run together
+  for (const [a, b, size, reach] of CRATERS) {
+    const far = Math.hypot(x - a, y - b),
+      ray = ease(0.45, 0.75, n.n(Math.atan2(y - b, x - a) * 3.2 + 9, reach * 40, 73)), // a streak in some directions, not others
+      fade = Math.max(0, 1 - far / reach)
+    dust = Math.max(dust, far < size ? 1 : fade * fade * 0.6 + ray * fade * 0.6)
   }
-  const ground = 0.1 + (n.fbm(u * 7, v * 7, 74, 3) - 0.5) * 0.3,
-    floor = 0.62 + (n.fbm(u * 3, v * 3, 75, 3) - 0.5) * 0.5,
-    round = ease(0.3, 1.3, Math.hypot(u + 0.35, v + 0.35)) * 0.6 // lit from the upper left, so it looks like a ball
-  return (ground + (floor - ground) * sea) * (1 - dust * 0.85) + round
+  const ground = 0.44 + (n.fbm(x * 9, y * 9, 74, 3) - 0.5) * 0.5,
+    floor = 0.86 + (n.fbm(x * 6, y * 6, 75, 3) - 0.5) * 0.5,
+    edge = ease(0.8, 1.05, Math.hypot(u, v)) * 0.2 // it darkens only at the very rim, as a full moon is lit from the front
+  return (ground + (floor - ground) * sea) * (1 - dust * 0.85) + edge
 }

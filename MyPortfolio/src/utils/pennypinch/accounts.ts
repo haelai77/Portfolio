@@ -1,5 +1,5 @@
 /** How each account is named and coloured, the same everywhere on the PennyPinch page. */
-import type { Account } from './api'
+import type { Account, Period } from './api'
 
 /** Account colours in a fixed order, validated together on light and dark paper (dataviz
  *  validate_palette.js: lightness, chroma, colour-blind and normal-vision separation, contrast).
@@ -12,7 +12,17 @@ const TYPE_NAMES: Record<string, string> = {
   INVEST: 'Investments',
 }
 
-export type AccountStyle = { id: number; bank: string; name: string; color: string; balance: number }
+export type AccountStyle = {
+  id: number
+  bank: string
+  name: string
+  color: string
+  balance: number
+  past: Record<Period, number | null>
+}
+
+/** An amount from the API as a number, keeping "not known" as null. */
+const known = (amount?: string | null) => (amount == null ? null : Number(amount))
 
 /** The account's own name, unless that is just the bank or the holder's name ("LAI L"). */
 function accountName(a: Account): string {
@@ -32,5 +42,19 @@ export function accountStyles(accounts: Account[]): AccountStyle[] {
       name: accountName(a),
       color: ACCOUNT_COLORS[i] ?? OTHER_COLOR,
       balance: Number(a.balance?.current ?? 0),
+      past: {
+        day: known(a.past?.day),
+        week: known(a.past?.week),
+        month: known(a.past?.month),
+        year: known(a.past?.year),
+      },
     }))
+}
+
+/** All accounts together, now and a period ago (overdrawn ones count as nothing). `before` is known only when every
+ *  account's is: a missing one would look like money gained. */
+export function totalBalance(accounts: AccountStyle[], period: Period): { now: number; before: number | null } {
+  const sum = (values: number[]) => values.reduce((total, v) => total + Math.max(v, 0), 0)
+  const past = accounts.map((a) => a.past[period]).filter((v) => v !== null)
+  return { now: sum(accounts.map((a) => a.balance)), before: past.length === accounts.length ? sum(past) : null }
 }
