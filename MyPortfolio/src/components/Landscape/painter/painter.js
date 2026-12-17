@@ -11,6 +11,7 @@ import { JOBS, clouds, compose } from './land.js'
 import { GAPS, SPEED, clamp, ease } from './materials.js'
 import { page } from './page.js'
 import { bayer, noise, rng } from './random.js'
+import { play, tackle } from './tackle.js'
 import { boatNow, bob, lap, reflect, ripples, sparkle, wake } from './water.js'
 
 let makers = [] // a line to each of the workers that paint land, one for each job in JOBS
@@ -237,6 +238,7 @@ function frame() {
     slide(boat.art, boat.x, boat.y + bob(s))
     page.g.restore()
     wake(s)
+    tackle(s)
     ripples(s)
   }) // the water hides the bottom of the hull, so the boat floats rather than hovers
   flat(pads.edge, 0)
@@ -295,7 +297,8 @@ function show(s) {
   colourAll(s)
   sparkle(s)
   frame()
-  postMessage({ id: s.ready ? id : 0, ms: Math.round(performance.now() - start) })
+  const float = s.ready && [(s.boats[0].float * big) / wide, (s.bases[5] * big) / high] // as fractions of the canvas
+  postMessage({ id: s.ready ? id : 0, ms: Math.round(performance.now() - start), float })
 }
 
 onmessage = ({ data }) => {
@@ -317,6 +320,11 @@ onmessage = ({ data }) => {
     Object.assign(scene, { ink: 0, late: 0, brush: undefined })
     past = null
     return frame()
+  }
+  if (data.play) {
+    play(data.play)
+    if (still && scene?.ready) frame()
+    return
   }
   if (data.tune) {
     const more = data.tune.birds !== tune.birds

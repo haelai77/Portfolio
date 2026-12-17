@@ -4,6 +4,7 @@ import { painted } from './brush.js'
 import { DIP, css } from './colour.js'
 import { CLEAR, SPEED, clamp } from './materials.js'
 import { page } from './page.js'
+import { floatAt } from './tackle.js'
 
 const COS = Float32Array.from({ length: 4096 }, (_, i) => Math.cos((i / 4096) * Math.PI * 2)),
   cos = (a) => COS[((a * 651.8986) | 0) & 4095] // quick cosine for the waves
@@ -129,7 +130,7 @@ export function reflect(s) {
 /* Rings on the water round the fishing float. They widen, fade and fall behind as the boat pulls it along. */
 export function ripples(s) {
   const { big } = s,
-    x = boatNow(s).float + 1,
+    x = floatAt(s) + 1,
     y = s.bases[5],
     size = s.H / 460,
     dash = (from, to, row) =>

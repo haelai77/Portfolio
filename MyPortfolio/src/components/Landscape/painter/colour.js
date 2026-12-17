@@ -6,6 +6,7 @@ import { BARK, CLEAR, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease, sprea
 import { moonlit } from './moon.js'
 import { bayer, noise } from './random.js'
 import { stars } from './stars.js'
+import { unrig } from './tackle.js'
 import { SPILL } from './water.js'
 
 const KINDS_MAX = SHELL + 12 // one more than the largest material number
@@ -279,7 +280,10 @@ export function colourAll(s) {
   const { W, H, shore, big, quiet, fade } = s,
     deep = H - shore
   s.layers.forEach((list, k) => list.forEach((p) => colour(s, p, k)))
-  s.boats.forEach((b) => colour(s, b, 5))
+  s.boats.forEach((b) => {
+    colour(s, b, 5)
+    unrig(b, s.big)
+  })
   s.pads = {
     sky: pad(W, shore, (px) => px.set(s.look.sky)),
     hush: pad(W, shore, (px) => {

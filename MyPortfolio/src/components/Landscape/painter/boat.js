@@ -133,7 +133,7 @@ const WAVES = 8 // pictures in one ripple of the flags
 
 /* Draw the boat for a W x H view, its middle at x and the waterline at `water`. Its size s is a little under half the height
    of the great sail. Returns one picture for each step of the ripple,
-   with the points where the `float`, the `stern` and the `bow` meet the water. */
+   with the points where the `float`, the `stern` and the `bow` meet the water, and the fishing `tackle`, for drawing it live. */
 export function launch(n, W, H, x, water, s) {
   const t = new Uint8Array(W * H).fill(CLEAR),
     deck = water - Math.round(s * 0.12),
@@ -214,22 +214,24 @@ export function launch(n, W, H, x, water, s) {
     hand = top + (small ? 8 : 12),
     reach = small ? 14 : 22,
     lift = small ? 9 : 14,
-    tip = hand - lift
-  for (let i = 0; i <= reach; i++) dot(left - i, hand - lift * Math.sin(((i / reach) * Math.PI) / 2), 14)
+    tip = hand - lift,
+    gear = [] // the pixels of the rod, line and float
+  const tie = (a, b, v) => {
+    dot(a, b, v)
+    gear.push([Math.round(a), Math.round(b), v])
+  }
+  for (let i = 0; i <= reach; i++) tie(left - i, hand - lift * Math.sin(((i / reach) * Math.PI) / 2), 14)
   const drop = water - tip,
     trail = (b) => left - reach - drop * 0.2 * Math.max(0, (b - tip) / drop) ** 1.4,
-    float = Math.round(trail(water))
-  for (let b = tip + 1; b <= water; b++) dot(trail(b), b, 12)
-  for (const [b, v] of [
-    [-3, HUES.w],
-    [-2, HUES.r],
-    [-1, HUES.r],
-    [0, HUES.d],
-  ]) {
-    dot(float, water + b, v)
-    dot(float + 1, water + b, v)
-  }
+    float = Math.round(trail(water)),
+    bobber = [HUES.w, HUES.r, HUES.r, HUES.d]
+  for (let b = tip + 1; b <= water; b++) tie(trail(b), b, 12)
+  bobber.forEach((v, i) => {
+    tie(float, water + i - 3, v)
+    tie(float + 1, water + i - 3, v)
+  })
   sprite(robot, left - 1, top)
+  const tackle = { hand: [left, hand], reach, lift, float: bobber, pixels: gear.filter(([a, b, v]) => t[b * W + a] === v) }
   return Array.from({ length: WAVES }, (_, i) => {
     const p = t.slice(),
       phase = (i / WAVES) * Math.PI * 2
@@ -251,7 +253,7 @@ export function launch(n, W, H, x, water, s) {
       ...(small ? [11, 7, china] : [13, 9, china]),
       phase + 2,
     )
-    return { ...cut(p, W, H, 0, false), float, stern: X(-1.2), bow: X(1.5) }
+    return { ...cut(p, W, H, 0, false), float, tackle, stern: X(-1.2), bow: X(1.5) }
   })
 }
 

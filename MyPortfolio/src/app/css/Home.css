@@ -18,7 +18,11 @@
   height: 100%;
 }
 
-.hero-scene canvas {
+.hero-picture {
+  height: 100%;
+}
+
+.hero-picture canvas {
   display: block;
   width: 100%;
   height: 100%;

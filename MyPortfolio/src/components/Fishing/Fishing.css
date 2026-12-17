@@ -1,0 +1,126 @@
+/* The fishing game's controls, hung below the float in the picture. */
+
+.fishing {
+  position: absolute;
+  top: var(--y);
+  left: clamp(84px, var(--x), calc(100% - 84px));
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  translate: -50%;
+}
+
+/* The button covers the float as well as its own label, so either can be pressed. */
+.fishing__rod {
+  width: max-content;
+  margin-top: -24px;
+  padding: 40px 12px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fishing__rod span {
+  display: grid;
+  place-items: center;
+  min-width: 112px;
+  height: 36px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+}
+
+.fishing__rod:hover span {
+  border-color: var(--accent);
+}
+
+.fishing__rod:is(.bite, .reeling) span {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.fishing__rod:active span {
+  translate: 0 1px;
+}
+
+.fishing__side {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.2em;
+  text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fishing__panel {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 168px;
+  margin-top: var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg);
+}
+
+.fishing__bar {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: left;
+}
+
+.fishing__bar i {
+  height: 8px;
+  border: 1px solid var(--text);
+  background: linear-gradient(var(--fill, var(--text)) 0 0) 0 0 / calc(var(--full) * 100%) 100% no-repeat var(--bg);
+}
+
+.fishing__bar.warn {
+  --fill: var(--bad);
+}
+
+/* Phones: there's no room under the float, so what's happening goes beside the button, in place of the link down the page. */
+@media (max-width: 600px) {
+  .fishing {
+    left: max(68px, var(--x));
+  }
+
+  .fishing__rod {
+    padding-inline: 0;
+  }
+
+  .fishing__rod span {
+    padding-inline: var(--space-3);
+  }
+
+  .fishing__panel {
+    position: absolute;
+    bottom: -40px;
+    left: calc(100% + var(--space-3));
+    width: 160px;
+  }
+
+  :has(> .fishing .fishing__panel) ~ .hero-more {
+    visibility: hidden;
+  }
+}

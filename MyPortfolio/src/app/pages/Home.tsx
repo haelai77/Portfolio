@@ -1,5 +1,6 @@
 import '@css/Home.css'
 import { Link } from 'react-router-dom'
+import Fishing from '@components/Fishing/Fishing'
 import Landscape from '@components/Landscape/Landscape'
 import LandscapePicker from '@components/Landscape/LandscapePicker'
 import LandscapeStory from '@components/Landscape/LandscapeStory'
@@ -25,7 +26,10 @@ const Home = ({ landscape }: { landscape: LandscapeChoice }) => {
   return (
     <main>
       <header className="hero">
-        <Landscape landscape={landscape} className="hero-scene" />
+        <div className="hero-scene">
+          <Landscape landscape={landscape} className="hero-picture" />
+          <Fishing landscape={landscape} />
+        </div>
         <LandscapePicker landscape={landscape} />
         <div className="hero-words">
           <div className="hero-title">

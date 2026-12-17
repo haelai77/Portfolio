@@ -7,6 +7,11 @@ import { THEMES, type ThemeName } from './themes'
 export type Look = { seed: string; theme: ThemeName }
 /** How many birds, and how fast they and the boat go: 1 is the usual. */
 export type Tune = { birds: number; flight: number; sail: number }
+/** Where the fishing float is, as fractions of the canvas from its top left. */
+export type Float = [number, number]
+/** The rod and float during a game, each 0 to 1: float under, line pulled, fish brought in, fish near the surface. */
+export type Play = { dip: number; pull: number; near: number; shade: number }
+type OnBusy = (busy: boolean, float?: Float) => void
 
 const MAKERS = 4 // one for each entry of JOBS in painter/land.js
 const WIDE = 600 // from this width, the sky behind the words is kept clear and the flock is bigger
@@ -14,16 +19,22 @@ const SETTLE_MS = 250 // a window being resized is only painted for once it stop
 const SLACK = 6 // pixels of resizing not worth a new painting
 
 /** `blank` goes back to bare paper, to be painted in again the next time it's on screen. */
-type Landscape = { canvas: HTMLCanvasElement; show: (look: Look) => void; blank: () => void; tune: (tune: Tune) => void }
+type Landscape = {
+  canvas: HTMLCanvasElement
+  show: (look: Look) => void
+  blank: () => void
+  tune: (tune: Tune) => void
+  play: (play: Play) => void
+}
 let made: Landscape | null = null
 
-/** The landscape, made on first use. `onBusy` hears when a painting starts and ends. */
-export function getLandscape(onBusy: (busy: boolean) => void): Landscape {
+/** The landscape, made on first use. `onBusy` hears when a painting starts and ends, and then where the float is. */
+export function getLandscape(onBusy: OnBusy): Landscape {
   return (made ??= makeLandscape(onBusy))
 }
 
 /** Start the workers and wire them to a new canvas. */
-function makeLandscape(onBusy: (busy: boolean) => void): Landscape {
+function makeLandscape(onBusy: OnBusy): Landscape {
   const canvas = document.createElement('canvas')
   const painter = new Worker(new URL('./painter/painter.js', import.meta.url), { type: 'module' })
   // Each maker paints part of the land, and talks to the painter directly.
@@ -67,7 +78,7 @@ function makeLandscape(onBusy: (busy: boolean) => void): Landscape {
       colours: { ...paint, paper: page.paper, dark },
     })
   }
-  painter.onmessage = ({ data }) => data.id === id && onBusy(false)
+  painter.onmessage = ({ data }) => data.id === id && onBusy(false, data.float)
 
   new IntersectionObserver(([entry]) => painter.postMessage({ awake: entry.isIntersecting })).observe(canvas)
   let wait: number | undefined
@@ -86,5 +97,6 @@ function makeLandscape(onBusy: (busy: boolean) => void): Landscape {
     },
     blank: () => painter.postMessage({ blank: true }),
     tune: (tune) => painter.postMessage({ tune }),
+    play: (play) => painter.postMessage({ play }),
   }
 }
