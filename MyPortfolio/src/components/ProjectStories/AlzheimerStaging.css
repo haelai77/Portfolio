@@ -1,0 +1,160 @@
+/* The Alzheimer's staging page: its formula, its figure of synthetic patients and its tables. */
+
+/* The stage formula, on two lines so that it fits a phone. */
+.staging__stage mtable { math-style: normal; }
+.staging__stage mtd { text-align: left; }
+
+/* One strip for each biomarker. They touch, so the onset lines run down to the stages. */
+.patients__row {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: center;
+}
+
+/* Room for the scale. The stages and the axis line up with the plots. */
+.patients__row > :last-child {
+  position: relative;
+  margin-left: var(--space-4);
+}
+
+.patients__row:has(.patients__stages) {
+  margin-bottom: var(--space-3);
+}
+
+.patients__row p {
+  display: grid;
+  color: var(--text);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+.patients__row strong {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.patients svg {
+  display: block;
+  width: 100%;
+  height: 92px;
+  border-top: 1px solid var(--border);
+}
+
+.patients path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.patients__scale {
+  position: absolute;
+  right: calc(100% + 5px);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.patients__level { stroke: var(--border); stroke-width: 1; }
+.patients__onset { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 3 4; }
+.patients__others { stroke: var(--text-faint); stroke-width: 4; opacity: 0.5; }
+.patients__curve { stroke: var(--text); stroke-width: 2; }
+.patients__picked { stroke: var(--accent); stroke-width: 1.5; }
+.patients__reading { stroke: var(--accent); stroke-width: 11; }
+
+.patients__stages {
+  display: flex;
+  border-block: 1px solid var(--border-strong);
+}
+
+.patients__stages span {
+  padding-block: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
+.patients__stages span + span {
+  border-left: 1px dashed var(--text-faint);
+}
+
+.patients__stages [data-picked] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.patients__axis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
+.patients__axis :first-child { text-align: left; }
+.patients__axis :last-child { text-align: right; }
+
+.patients__row .patients__axis-name {
+  color: var(--text-muted);
+}
+
+/* The share of patients given the right stage, with the share within one stage of it underneath. */
+.staging__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.staging__table tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.staging__table :is(th, td) {
+  padding: 10px 0;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  vertical-align: top;
+}
+
+.staging__table thead th {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  vertical-align: bottom;
+}
+
+.staging__table :is(th, td):not(:first-child) {
+  width: 27%;
+  padding-left: var(--space-3);
+  text-align: right;
+}
+
+.staging__table small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-eyebrow);
+}
+
+.staging__table caption {
+  max-width: 62ch;
+  padding-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-align: left;
+  text-wrap: pretty;
+  caption-side: bottom;
+}
+
+.staging__table [data-best] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .patients__row { grid-template-columns: 1fr; }
+  .patients__row p { display: flex; gap: var(--space-2); padding-top: var(--space-2); }
+  .patients svg { height: 76px; }
+  .patients__row:has(.patients__stages) p { padding-bottom: var(--space-1); }
+  .patients__row .patients__axis-name { order: 1; padding-top: 0; }
+}

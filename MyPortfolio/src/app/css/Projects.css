@@ -1,18 +1,51 @@
-/* PennyPinch, at the top of the projects: wider than the rest, with a sketch of its chart. */
-
-.project-pennypinch {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  align-items: center;
-  gap: var(--space-5) 4.5rem;
+/* What a project was made with. */
+p.project__facts {
+  color: var(--text-faint);
+  font-size: var(--fs-small);
 }
 
-.project-pennypinch p {
-  margin-block: var(--space-3);
-  color: var(--text-muted);
+/* A project's own page. Once its title is in the bar, what it was made with gives way. */
+.project .sticky-bar--titled .sticky-bar__status {
+  display: none;
 }
 
-.forecast-sketch {
-  display: block;
-  width: 100%;
+/* The write-up. Its index runs beside it, in the room the page leaves on the right, and so starts below the bar. */
+.project__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.project__body .section-index {
+  right: calc(-1 * var(--index));
+}
+
+/* Phones: no toolbar. What it was made with and the link follow the summary, as part of the header. */
+@media (max-width: 600px) {
+  .page--indexed > .sticky-bar .sticky-bar__inner,
+  .project > .sticky-bar:not(.sticky-bar--titled) .sticky-bar__inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    min-height: 0;
+    margin-top: calc(-1 * var(--space-4));
+    padding: 0;
+  }
+
+  .page--indexed > .sticky-bar .sticky-bar__inner::before,
+  .project > .sticky-bar:not(.sticky-bar--titled) .sticky-bar__inner::before,
+  .page--indexed > .sticky-bar .sticky-bar__actions:not(:has(.btn)) {
+    display: none;
+  }
+
+  .page--indexed > .sticky-bar :is(.sticky-bar__back, .sticky-bar__title) {
+    display: none;
+  }
+
+  .page--indexed > .sticky-bar .sticky-bar__status,
+  .project .sticky-bar__status {
+    display: block;
+    white-space: normal;
+  }
 }

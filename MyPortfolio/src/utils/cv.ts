@@ -8,7 +8,7 @@ export const links = {
 }
 
 /** A job or a project. Its points run from what a recruiter looks for first to what they look for last. */
-export type Role = { dates: string; role: string; promoted?: boolean; points: string[]; stack: string[]; link?: string }
+export type Role = { dates: string; role: string; promoted?: boolean; points: string[]; stack: string[]; link?: string; /** On the page only, to keep the PDF to one sheet. */ siteOnly?: boolean }
 
 export const experience: { org: string; about?: string; roles: Role[] }[] = [
   {
@@ -57,6 +57,16 @@ export const experience: { org: string; about?: string; roles: Role[] }[] = [
           'Automated performance benchmarks, so slowdowns show up before a feature is released.',
         ],
         stack: ['GitHub Actions', 'Docker', 'Jenkins', 'Linux'],
+      },
+      {
+        dates: 'Sep 2023 — May 2024',
+        role: 'Software Engineering Teaching Assistant',
+        siteOnly: true,
+        points: [
+          'Mentored a student team building software for a real client, covering CI/CD, Docker, agile and code review.',
+          'Ran weekly stand-ups and code reviews.',
+        ],
+        stack: [],
       },
     ],
   },

@@ -9,6 +9,7 @@ import { DAWN, brushed, inkOn, over, repaint, risen, spreading, sunOf, sunrise }
 import { closeUp, look, move, spots } from './camera.js'
 import { addShare, askCoat, wear } from './coat.js'
 import { colour, css, sunAlone } from './colour.js'
+import { falling } from './falls.js'
 import { makeFlock } from './flock.js'
 import { JOBS, compose } from './land.js'
 import { keep, recall } from './shelf.js'
@@ -245,6 +246,7 @@ function paint(s) {
       for (const p of list) {
         for (const v of p.veils) slide(v.art, v.x - gone, v.y)
         slide(p.art, p.x - gone, p.y)
+        if (p.flow) slide(falling(p.flow, s.t), p.x - gone + p.flow.x, p.y + p.flow.y)
       }
       if (pads.mists[k]) flat(pads.mists[k], s.tops[k])
       if (k > 2) for (const p of list) lap(s, p, k)

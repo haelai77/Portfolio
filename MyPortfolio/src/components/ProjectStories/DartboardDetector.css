@@ -1,0 +1,131 @@
+/* The dartboard detector's charts. */
+
+/* The peak votes in each region. The dashed line is the threshold. */
+.peaks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.story .peaks p {
+  margin-bottom: var(--space-2);
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.peaks ol {
+  list-style: none;
+}
+
+.peaks li {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.peaks li > span {
+  text-align: right;
+}
+
+.peaks strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.peaks i {
+  position: relative;
+  align-self: stretch;
+}
+
+.peaks i::after {
+  position: absolute;
+  inset-block: 0;
+  left: var(--keep);
+  border-left: 1.5px dashed var(--text);
+  content: '';
+}
+
+.peaks b {
+  position: absolute;
+  inset-block: 5px;
+  left: 0;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.peaks [data-kept] b {
+  background: var(--accent);
+}
+
+/* Every photo's score: a ring without the Hough filter, a dot with it. */
+.scores {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.scores :is(th, td) {
+  padding: 5px var(--space-3) 5px 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.scores :is(th, td):last-child {
+  width: 50%;
+  padding-inline: 6px; /* half a dot, for the ones at 0 and 1 */
+}
+
+.scores tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.scores tfoot :is(th, td) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.scores__scale {
+  display: flex;
+  justify-content: space-between;
+}
+
+.scores__track {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+
+.scores__track i {
+  position: absolute;
+  top: 5px;
+  height: 2px;
+  background: var(--border-strong);
+}
+
+.scores__track b {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border: 2px solid var(--text-faint);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.scores__track [data-after] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .peaks { grid-template-columns: 1fr; }
+  .scores :is(th, td):last-child { width: 40%; }
+}

@@ -1,10 +1,8 @@
-/** How PennyPinch works, for anyone curious: a diagram of its parts, and the routes through them to pick from. On phones,
- *  where the diagram would be too small to read, each route is a list of its parts instead. */
+/** PennyPinch's architecture: a diagram of its components, and the routes through them to select from. */
 
 import { useState } from 'react'
-import { PARTS, ROUTES, SECTION_ID } from '@utils/pennypinch/howItsBuilt'
-import ArchitectureDiagram from './ArchitectureDiagram'
-import PartIcon from './PartIcon'
+import Diagram from '@components/Diagram/Diagram'
+import { PLAN, ROUTES, SECTION_ID } from '@utils/pennypinch/howItsBuilt'
 import './HowItsBuilt.css'
 
 const HowItsBuilt = () => {
@@ -15,7 +13,8 @@ const HowItsBuilt = () => {
     <section id={SECTION_ID} className="section how">
       <h2 className="section-title">How it's built</h2>
       <p className="prose">
-        A React page, a FastAPI server and a Postgres database. Pick a route to see what happens along it. The code is{' '}
+        PennyPinch has a React front end, a FastAPI server and a Postgres database. Select a route to highlight the components it
+        uses. The code is{' '}
         <a className="link" href="https://github.com/haelai77/PennyPinchForecast" target="_blank" rel="noreferrer">
           on GitHub
         </a>
@@ -28,19 +27,12 @@ const HowItsBuilt = () => {
           </button>
         ))}
       </div>
-      <ArchitectureDiagram route={route} />
-      <ol className="how__steps">
-        {route.parts.map((id) => {
-          const { name, note, icon } = PARTS[id]
-          return (
-            <li key={id}>
-              <PartIcon icon={icon} />
-              <strong>{name}</strong>
-              <span>{note}</span>
-            </li>
-          )
-        })}
-      </ol>
+      <Diagram
+        plan={PLAN}
+        route={route}
+        steps={route.parts}
+        alt="Diagram: this page reaches the API on an Oracle Cloud VM through Cloudflare, and the API uses a Postgres database on Neon. The parts of each route are listed below."
+      />
       <ul className="how__points">
         {route.points.map((point) => (
           <li key={point}>{point}</li>

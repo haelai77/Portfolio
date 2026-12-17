@@ -24,6 +24,8 @@ type Paint = Record<'sky' | 'sun' | 'cloud' | 'leaf' | 'bark' | 'sail', string[]
     /** The sun is a moon, with stars out, or has a pale ring round it. */
     moon?: boolean
     halo?: boolean
+    /** A softer sun or moon, with a wider glow. The sun's foot fades into the mist, with thin clouds across it. */
+    misty?: boolean
     /** Paper lanterns float on the water. */
     lanterns?: boolean
   }
@@ -42,8 +44,9 @@ export const THEMES: Record<ThemeName, Theme> = {
       bark: ['#1a1a16', '#5f5140', '#b59b76'],
       leaf: ['#12301f', '#2f6238', '#8fae4e'],
       sky: ['#e3d3ac', '#ecdfbf', '#f3e9d0', '#f7eed8'],
-      sun: ['#d4492f', '#e2683f', '#f0935a'],
-      glow: '#f6cf98',
+      sun: ['#cf3f2c', '#de5535', '#ee7d47', '#f8ac66'],
+      misty: true,
+      glow: '#f8c890',
       cloud: ['#ede2c6', '#f6efdc', '#fbf6e8', '#fdf9ee'],
       haze: '#efe6cb',
       far: '#a9c7a6',
@@ -90,8 +93,9 @@ export const THEMES: Record<ThemeName, Theme> = {
       bark: ['#04060b', '#182033', '#46547a'],
       leaf: ['#05070d', '#121d2d', '#3d5878'],
       sky: ['#0f1320', '#1a2136', '#2b3654', '#46557a'],
-      sun: ['#fdfaee', '#ece6d3', '#beb8a8', '#918d83'],
+      sun: ['#fffbea', '#f1ecdc', '#cdcdd0', '#9aa2ba'],
       moon: true,
+      misty: true,
       halo: true,
       lanterns: true,
       glow: '#7482a4',

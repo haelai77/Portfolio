@@ -6,12 +6,15 @@
  *  empty row. PageHeader renders it; it must sit directly in the page's column to stick there. */
 
 import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { Link } from 'react-router-dom'
 import './StickyBar.css'
 
 type StickyBarProps = {
   title: string
   /** The element whose scrolling away brings the small title in: the page's header. */
   watch: RefObject<HTMLElement | null>
+  /** Where the arrow before the title goes. */
+  back?: { to: string; label: string }
   /** Quiet text after the title, e.g. "Synced 5 minutes ago". */
   status?: ReactNode
   /** Controls on the right. */
@@ -21,7 +24,7 @@ type StickyBarProps = {
 const BAR_HEIGHT = 56
 
 /** The sticky bar; see the module docstring. */
-const StickyBar = ({ title, watch, status, actions }: StickyBarProps) => {
+const StickyBar = ({ title, back, watch, status, actions }: StickyBarProps) => {
   const [titled, setTitled] = useState(false)
 
   useEffect(() => {
@@ -40,6 +43,7 @@ const StickyBar = ({ title, watch, status, actions }: StickyBarProps) => {
     <div className={`sticky-bar ${bare ? 'sticky-bar--bare' : ''} ${titled ? 'sticky-bar--titled' : ''}`}>
       <div className="sticky-bar__inner">
         <div className="sticky-bar__lead">
+          {back ? <Link className="sticky-bar__back" to={back.to} aria-label={`Back to ${back.label}`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H3M7.5 3L2.5 8l5 5" /></svg></Link> : null}
           <span className="sticky-bar__title" aria-hidden="true">
             {title}
           </span>

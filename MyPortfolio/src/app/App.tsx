@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import type { PageAction } from '@utils/chat'
-import { PAGES } from '@utils/pages'
+import { ALL_PAGES } from '@utils/pages'
 import { usePageChange } from '@utils/usePageChange'
 import { later } from '@utils/later'
 import { CV, Home, Projects, Recipies } from './pages'
@@ -12,6 +12,7 @@ import ChatButton from '../components/Chat/ChatButton'
 // Loaded when it's first opened.
 const Chat = lazy(() => import('../components/Chat/Chat'))
 const PennyPinch = later(() => import('./pages/PennyPinch')) // its charts are most of the site's code
+const Project = later(() => import('./pages/Project'))
 const OWNER_KEY = 'pennypinch-owner' // set once this browser has been signed in to PennyPinch
 
 const App = () => {
@@ -39,7 +40,7 @@ const App = () => {
   /** Do what the chat asks: open one of the site's pages, or show something on PennyPinch. */
   const onPage = (wanted: PageAction) => {
     if (wanted.show === 'page') {
-      if (PAGES.some((p) => p.path === wanted.path)) navigate(wanted.path)
+      if (ALL_PAGES.some((p) => p.path === wanted.path)) navigate(wanted.path)
       return
     }
     setAction(wanted)
@@ -47,7 +48,7 @@ const App = () => {
   }
 
   useEffect(() => {
-    const wait = setTimeout(PennyPinch.ready, 3000) // once the first page has settled
+    const wait = setTimeout(() => [PennyPinch, Project].forEach((page) => page.ready()), 3000) // once the first page has settled
     return () => clearTimeout(wait)
   }, [])
 
@@ -65,6 +66,7 @@ const App = () => {
     <>
       <Route path="/" element={<Home landscape={landscape} />} />
       <Route path="/projects" element={<Projects />} />
+      <Route path="/projects/:slug" element={<Project />} />
       <Route path="/recipies" element={<Recipies />} />
       <Route path="/cv" element={<CV />} />
       <Route
@@ -80,11 +82,11 @@ const App = () => {
   )
 
   // While the chat is open, the other pages are drawn out of sight so it can read them. Any page in
-  // the menu is picked up, with whatever is on it.
+  // the list is picked up, with whatever is on it.
   const unseenPages = useMemo(
     () =>
       reading &&
-      PAGES.filter((p) => p.path !== pathname).map(({ path }) => (
+      ALL_PAGES.filter((p) => p.path !== pathname).map(({ path }) => (
         <div key={path} data-page={path} className="unseen-page" inert>
           <Routes location={path}>{routes}</Routes>
         </div>

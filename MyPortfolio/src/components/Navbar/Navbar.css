@@ -140,27 +140,48 @@
     translate: none;
   }
 
+  /* It opens by growing its one row from nothing, and the links settle in after it. */
   .navbar__drawer {
+    display: grid;
+    grid-template-rows: 1fr;
     width: auto;
     height: auto;
     margin-top: 64px;
-    padding: 4px 20px 20px;
-    interpolate-size: allow-keywords; /* so the height can ease to auto */
+    padding: 0 20px;
     transition:
-      height 0.32s,
-      padding 0.32s,
-      opacity 0.2s,
-      visibility 0.32s;
+      grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0.35s;
   }
 
   .navbar--folded .navbar__drawer {
-    height: 0;
-    padding-block: 0;
+    grid-template-rows: 0fr;
+    opacity: 1;
     translate: none;
   }
 
   .navbar nav {
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .navbar nav a {
+    transition:
+      opacity 0.25s 0.08s,
+      translate 0.35s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Room under the links, inside what folds away. */
+  .navbar nav::after {
+    grid-column: 1 / -1;
+    height: 16px;
+    content: '';
+  }
+
+  .navbar--folded nav a {
+    opacity: 0;
+    translate: 0 -10px;
+    transition-delay: 0s;
   }
 
   .navbar__fold {
@@ -173,7 +194,19 @@
     display: none;
   }
 
+  /* Two lines, which cross when the menu is open. */
   .navbar__burger {
     display: block;
+    transform-origin: center;
+    transform-box: view-box;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .navbar:not(.navbar--folded) .navbar__burger {
+    transform: translateY(4px) rotate(45deg);
+  }
+
+  .navbar:not(.navbar--folded) .navbar__burger + .navbar__burger {
+    transform: translateY(-4px) rotate(-45deg);
   }
 }

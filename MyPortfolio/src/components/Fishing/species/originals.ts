@@ -1,6 +1,6 @@
-/** The fish there are to catch: how each is built and coloured, and what its card says. */
+/** The first four fish, and the ones the others were modelled on. */
 
-import type { Species } from './fish'
+import type { Species } from '../fish'
 
 const gwyniad: Species = {
   name: 'Gwyniad',
@@ -111,4 +111,4 @@ const coelacanth: Species = {
   ],
 }
 
-export const SPECIES = [gwyniad, mandarin, arapaima, coelacanth]
+export const originals: Species[] = [gwyniad, mandarin, arapaima, coelacanth]

@@ -37,13 +37,14 @@ const Navbar = () => {
       >
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <path className="navbar__chevron" d="M14.5 6l-6 6 6 6" strokeLinejoin="round" />
-          <path className="navbar__burger" d="M4 8h16M4 16h16" />
+          <path className="navbar__burger" d="M4 8h16" />
+          <path className="navbar__burger" d="M4 16h16" />
         </svg>
       </button>
       <div className="navbar__drawer" id="navbar-drawer" inert={folded}>
         <nav aria-label="Main">
           {PAGES.map(({ path, name }) => (
-            <NavLink key={path} to={path} end onClick={onPick}>
+            <NavLink key={path} to={path} onClick={onPick}>
               {name}
             </NavLink>
           ))}

@@ -1,0 +1,58 @@
+/* The Scotland Yard page's search tree and scores (ScotlandYard.tsx). */
+
+/* Drawn at its real size, so on a small screen it scrolls on its own instead of shrinking. */
+.tree {
+  overflow-x: auto;
+}
+
+.tree svg {
+  display: block;
+  width: 100%;
+  min-width: 832px;
+  fill: none;
+}
+
+.tree text {
+  fill: var(--text);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.tree .tree__side { font-weight: 600; text-anchor: start; }
+.tree .tree__left text { text-anchor: end; }
+.tree .tree__note { fill: var(--text-muted); font-size: 13.5px; font-weight: 400; }
+
+.tree__branch { stroke: var(--text-faint); stroke-width: 1.5; }
+.tree__branch--best { stroke: var(--accent); stroke-width: 3; }
+.tree__skipped,
+.tree__unsafe { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.tree__cut { stroke: var(--accent); stroke-width: 4; }
+
+.tree__node circle { fill: var(--bg); stroke: var(--text-faint); stroke-width: 1.5; }
+.tree__node text { font-weight: 600; }
+.tree__node--best circle { fill: var(--accent); stroke: var(--accent); }
+.tree .tree__node--best text { fill: var(--on-accent); }
+
+.yard-scores {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.yard-scores :is(th, td) {
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  text-align: right;
+}
+
+.yard-scores :is(th, td):first-child { padding-left: 0; text-align: left; }
+.yard-scores thead th { color: var(--text-muted); font-size: var(--fs-small); vertical-align: bottom; }
+.yard-scores [data-best] { color: var(--accent); font-weight: 600; }
+
+@media (max-width: 600px) {
+  .yard-scores { font-size: var(--fs-small); }
+  .yard-scores thead th { font-size: 0.8125rem; }
+  .yard-scores :is(th, td) { padding-left: var(--space-2); }
+}

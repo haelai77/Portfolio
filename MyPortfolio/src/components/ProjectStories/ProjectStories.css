@@ -1,0 +1,309 @@
+/* The projects' own pages: text in a narrow column, pictures across the page, and no boxes. */
+
+.story {
+  margin-top: var(--space-5);
+}
+
+.story p,
+.story li,
+.story__about {
+  max-width: 62ch;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.story > p,
+.story > :is(ul, ol) {
+  margin-top: var(--space-3);
+}
+
+.story > :is(ul, ol) {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+}
+
+.story > ul { list-style: disc; }
+.story > ol { list-style: decimal; }
+
+.story li::marker {
+  color: var(--accent);
+}
+
+.story > :is(.story__figure, .pictures, table) {
+  margin-block: var(--space-5);
+}
+
+.story__figure > figcaption {
+  max-width: 62ch;
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-wrap: pretty;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-sm);
+}
+
+.story h3 {
+  margin-top: var(--space-5);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* What a program printed. Long lines scroll on their own. */
+.output {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+/* A project's drawing, on its own page. */
+.playable {
+  position: relative;
+}
+
+.playable .sketch {
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+}
+
+.playable button {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  min-width: 64px;
+  min-height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.playable button:hover {
+  border-color: var(--accent);
+}
+
+/* Pictures side by side, small enough on a phone to still be compared at a glance. */
+.pictures {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pictures--parts {
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+.pictures img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-sm);
+}
+
+.pictures--parts img {
+  image-rendering: pixelated;
+}
+
+.pictures--parts figure:is(:nth-child(2), :nth-child(3)) img {
+  filter: grayscale(1); /* their colours mean nothing */
+}
+
+.pictures figcaption {
+  display: grid;
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+.pictures strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The colours are the pictures' own, so they don't follow the theme. */
+.story__key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.story__key span::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-2);
+  background: var(--kind);
+  content: '';
+}
+
+.story__key [data-kind='crack'] { --kind: #db1d26; }
+.story__key [data-kind='pore'] { --kind: #02ade7; }
+
+/* The model: what is trained in the accent colour, what is frozen in an outline. */
+.net {
+  display: block;
+  width: 100%;
+}
+
+.net text {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.net .net__note { fill: var(--text-muted); font-size: 13.5px; font-weight: 400; }
+.net .net__start { text-anchor: start; }
+.net__edge { fill: none; stroke: var(--text); stroke-width: 2.5; }
+.net__edge[data-trained] { stroke: var(--accent); }
+.net__link,
+.net__copied { fill: none; stroke: var(--text-faint); stroke-width: 2; marker-end: url(#net-arrow); }
+.net__copied { stroke-width: 1.5; stroke-dasharray: 5 4; }
+.net marker path { fill: context-stroke; }
+
+/* On a small screen the diagram would be too small to read, so four pictures tell it instead. */
+.story > .pictures--parts { display: none; }
+
+/* Results. */
+.story__results {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.story__results tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.story__results :is(th, td) {
+  padding: 12px 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.story__results thead th {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.story__results :is(th, td):not(:first-child) {
+  width: 26%;
+  text-align: right;
+}
+
+.story__results tbody td {
+  color: var(--text-muted);
+  font-size: 1.35rem;
+}
+
+.story__results tbody td:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.story__results tbody tr:first-child td:last-child {
+  color: var(--accent);
+}
+
+/* The two pictures with a handle between them. The range input on top does the dragging, and works from the keyboard. */
+.compare {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1400 / 788;
+  border-radius: var(--r-sm);
+}
+
+.compare > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.compare img {
+  object-fit: cover;
+}
+
+.compare img + img {
+  clip-path: inset(0 0 0 var(--at));
+}
+
+.compare input {
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.compare i {
+  left: calc(var(--at) - 1px);
+  width: 2px;
+  background: #f1e7cf;
+  pointer-events: none;
+}
+
+.compare i::after {
+  position: absolute;
+  top: calc(50% - 18px);
+  left: -5px;
+  width: 12px;
+  height: 36px;
+  border-radius: 4px;
+  background: #f1e7cf;
+  content: '';
+}
+
+.compare input:focus-visible + i::after {
+  outline: 3px solid var(--accent);
+}
+
+/* The Scotland Yard board. */
+.board {
+  display: block;
+  width: 100%;
+  max-width: 44rem;
+  fill: none;
+}
+
+.board__roads { stroke: var(--border-strong); stroke-width: 1.5; }
+.board__stations { stroke: var(--text-faint); stroke-width: 6; stroke-linecap: round; }
+.board__way { stroke: var(--accent); stroke-width: 2.5; }
+.board__safe,
+.board__risky { fill: var(--bg); stroke: var(--accent); stroke-width: 3; }
+.board__risky { stroke-dasharray: 4 4; }
+.board__mrx { fill: var(--accent); }
+.board__detective { fill: var(--text); }
+
+@media (max-width: 1000px) {
+  .story__net { display: none; }
+  .story > .pictures--parts { display: grid; }
+}
+
+@media (max-width: 600px) {
+  .pictures { gap: var(--space-1); }
+  /* Three across leaves no room for the notes. */
+  .pictures:not(.pictures--parts):has(figure:nth-child(3)) figcaption span { display: none; }
+  .story > .pictures--parts { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .compare { aspect-ratio: 4 / 5; }
+  .story__results tbody td { font-size: var(--fs-body); }
+}

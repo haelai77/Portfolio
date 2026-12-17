@@ -15,21 +15,17 @@
   border-radius: var(--r-lg); /* the focus ring's own corners would show */
 }
 
-/* A bar along the top, like the sticky bar (StickyBar.css), whose place it takes. */
-.section-index {
-  position: sticky;
-  top: calc(-1 * var(--page-pad));
-  z-index: 20;
+/* The page's own bar scrolls away with its header, and this index's bar takes its place. */
+.page--indexed > .sticky-bar {
+  position: static;
 }
 
-.page--indexed > .sticky-bar,
+.page--indexed > .sticky-bar--bare,
 .section-index ul ul {
   display: none;
 }
 
 .section-index ul {
-  display: flex;
-  gap: clamp(var(--space-3), 5vw, var(--space-5));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -57,51 +53,130 @@
   font-weight: 600;
 }
 
-/* Phones: the whole index on one line. */
-@media (max-width: 600px) {
-  .section-index > ul {
-    justify-content: space-between;
-    gap: var(--space-1);
+/* No room beside the page: a bar that takes no space (the margin cancels the page's gap) and floats in at the top. */
+@media (max-width: 1239px) {
+  .section-index {
+    position: sticky;
+    top: calc(-1 * var(--page-pad));
+    z-index: 20;
+    height: 0;
+    margin-bottom: calc(-1 * var(--space-6));
   }
 
-  .section-index button {
-    font-size: 0.8rem;
+  .section-index__bar,
+  .section-index > ul {
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      translate 0.25s ease-out,
+      visibility 0.25s;
+  }
+
+  .section-index__bar {
+    display: flex;
+    align-items: center;
+    z-index: 1;
+    translate: 0 -8px;
+  }
+
+  .section-index > ul {
+    top: 48px;
+    right: calc(-1 * var(--page-pad));
+    left: calc(-1 * var(--page-pad));
+    max-height: 60vh;
+    padding: var(--space-2) var(--page-pad) var(--space-3);
+    overflow-y: auto;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg);
+    box-shadow: 0 12px 20px -10px rgb(0 0 0 / 0.25);
+    translate: 0 -12px;
+  }
+
+  .section-index[data-stuck='true'] .section-index__bar,
+  .section-index[data-open='true'] > ul {
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+  }
+
+  .section-index li button {
+    width: 100%;
+    font-size: 1rem;
   }
 }
 
-/* Beside the page, in a column as tall as the page. The list starts where it sticks, so it never moves. */
+.section-index__back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 48px;
+  margin-left: calc(-1 * var(--space-3));
+  color: var(--accent);
+}
+
+.section-index .section-index__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+}
+
+.section-index__toggle strong {
+  flex: 1;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.section-index__toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  transition: rotate 0.25s;
+}
+
+.section-index__toggle[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+/* Beside the page, in a column as tall as what it indexes. It stays clear of the bar along the top. */
 @media (min-width: 1240px) {
   .page--indexed {
     --index: 13rem;
     position: relative;
   }
 
-  .page--indexed > .sticky-bar,
-  .section-index ul ul {
+  .page--indexed > .sticky-bar {
     display: block;
+    position: sticky;
+  }
+
+  .section-index__bar {
+    display: none;
   }
 
   .section-index {
     position: absolute;
     inset: 0 0 0 auto;
     width: calc(var(--index) - var(--space-6));
-    padding-top: var(--space-6);
-  }
-
-  nav.section-index::before {
-    content: none;
   }
 
   .section-index > ul {
     position: sticky;
-    top: var(--space-6);
-    flex-direction: column;
-    gap: 0;
+    top: calc(64px + var(--space-5) - var(--page-pad)); /* the bar's height, and a gap */
     padding-left: var(--space-4);
     border-left: 1px solid var(--border-strong);
   }
 
   .section-index ul ul {
+    display: block;
     padding-left: var(--space-4);
   }
 

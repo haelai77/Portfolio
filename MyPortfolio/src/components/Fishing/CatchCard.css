@@ -74,31 +74,26 @@
 }
 
 .catch__log {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
   gap: var(--space-1);
 }
 
-.catch__log p {
-  width: 100%;
+.catch__count {
+  align-self: end;
   color: var(--text-muted);
   font-size: 0.875rem;
 }
 
-.catch__log > :not(p) {
+.catch__log button {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 44px;
+  height: 48px;
   padding: 3px;
   border: 1px solid transparent;
   border-radius: var(--r-md);
   background: var(--surface-1);
-  color: var(--text-faint);
-}
-
-.catch__log button {
   cursor: pointer;
 }
 
@@ -107,6 +102,9 @@
 }
 
 .catch__log canvas {
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
   image-rendering: auto;
 }
 
@@ -121,8 +119,7 @@
   }
 
   .catch__about,
-  .catch figure,
-  .catch__log {
+  .catch figure {
     grid-column: 1 / -1;
   }
 

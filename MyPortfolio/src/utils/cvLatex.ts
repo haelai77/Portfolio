@@ -69,7 +69,7 @@ export function cvLatex() {
     '\\section*{Experience}',
     ...experience.flatMap(({ org, about, roles }) => [
       `{\\normalsize\\textbf{${tex(org)}}}\\hfill\\textit{${tex(about ?? '')}}\\par\\nopagebreak`,
-      ...roles.flatMap((role, i) => [...(i ? ['\\gap'] : []), ...job(role, i ? '\\tldot\\tlline' : '\\tldot')]),
+      ...roles.filter(({ siteOnly }) => !siteOnly).flatMap((role, i) => [...(i ? ['\\gap'] : []), ...job(role, i ? '\\tldot\\tlline' : '\\tldot')]),
       '\\jobgap',
     ]),
     '',

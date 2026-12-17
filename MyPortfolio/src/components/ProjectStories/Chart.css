@@ -1,0 +1,105 @@
+/* A small line chart (Chart.tsx). */
+
+.chart {
+  max-width: 44rem;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.story .chart__title {
+  margin: 0 0 var(--space-3);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.story .chart__title--x {
+  margin: var(--space-6) 0 0 3rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.chart__plot {
+  position: relative;
+  height: 220px;
+  margin-left: 3rem;
+}
+
+.chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart .chart__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart .chart__dots {
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.chart__plot span {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chart__y {
+  right: calc(100% + var(--space-2));
+  transform: translateY(50%);
+}
+
+.chart__x {
+  top: calc(100% + var(--space-2));
+  transform: translateX(-50%);
+}
+
+.chart__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: 500;
+  transform: translateY(50%);
+}
+
+.chart__name i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* On a phone the lines are too close together for names between them, so they go above. */
+.story .chart__key {
+  display: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-4);
+  color: var(--text);
+}
+
+.chart__key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart__key i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+@media (max-width: 600px) {
+  .story .chart__key { display: flex; }
+  .chart__key ~ .chart__plot .chart__name { display: none; }
+}

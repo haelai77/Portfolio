@@ -290,6 +290,27 @@ function relief(n, c, v, id, lit) {
   return lump(c - lit * 3) - lump(c + lit * 3)
 }
 
+/* Rock breaks into blocks: uneven columns, each snapped across at its own heights, on a slant. Returns how far the face of the
+   block at (c, v) is turned toward the sun, -0.5 to 0.5, how much ink lies in the joint round it, and how much light its edge
+   catches, 0 to 1. */
+function blocks(n, c, v, id, lit) {
+  const wander = (n(c * 0.05 + id, v * 0.035, 71) - 0.5) * 2.6 + (n(c * 0.2, v * 0.16 + id, 72) - 0.5) * 0.5,
+    across = c * 0.085 + wander + id,
+    column = Math.floor(across),
+    x = across - column,
+    own = n(column * 7.7 + id, 3, 73), // each column breaks in its own way
+    down = v * (0.034 + own * 0.04) + (x - 0.5) * (own - 0.5) * 1.6 + (n(c * 0.16 + id, v * 0.05, 74) - 0.5) * 0.35 + own * 9,
+    row = Math.floor(down),
+    y = down - row,
+    face = n(column * 5.3 + id, row * 3.9, 75) - 0.5,
+    side = Math.min(x, 1 - x) / 0.085, // how far the nearest joint is, down the side and along the break
+    ledge = Math.min(y, 1 - y) / (0.034 + own * 0.04),
+    held = ease(0.3, 0.42, n(c * 0.045 + id, v * 0.03, 76)), // joints close up in places
+    ink = held * Math.max(clamp(1.5 - side, 0, 1), clamp(1.3 - ledge, 0, 1) * ease(0.3, 0.55, n(across * 1.7, row * 4.1, 77))),
+    rim = held * Math.max((x < 0.5) === lit < 0 ? clamp(2.8 - side, 0, 1) : 0, y < 0.5 ? clamp(2.6 - ledge, 0, 1) * 0.8 : 0)
+  return [face, ink, ink ? 0 : rim]
+}
+
 /* The depth at column X below which the rock in front blocks the sun: its outline, slid away from the sun and down. */
 const shadowLine = (front, X, lit, U) => {
   let y = Infinity
@@ -351,7 +372,8 @@ export function* bushes(n, rock, lit, U, wild = 1, bare = null) {
    On a `fine` grid rows share a tone with the one above, which saves half the sums: rock changes slowly on the way down. */
 export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front = []) {
   const { x0, base, w, h, top, id, deep, form, fine = 1 } = rock,
-    { half, fold } = FORMS[form]
+    { half, fold } = FORMS[form],
+    size = 0.45 + deep * 0.45 // blocks look smaller further away
   for (let i = 0; i < top.length; i++) {
     const X = x0 + i
     if (X < 0 || X >= W) continue
@@ -377,12 +399,16 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
       const rim = deep > 0.9 && y - top[i] < (1 + n(c * 0.2, id, 53) * 2) * U ? 0.16 * (1 - shade) : 0 // the top edge catches the sky
       const edge = deep > 0.15 && deep < 0.9 && y - top[i] < (0.8 + n(c * 0.2, id, 53)) * U ? 0.2 : 0, // a brushed line along far skylines
         gap = deep < 0.9 && end < base ? 0.26 * Math.exp((y - end) / (9 * U)) : 0 // air between a far block and the one in front of it
+      const [face, joint, glance] = deep > 0.15 && deep < 1 ? blocks(n, c / size, v / size, id, lit) : [0, 0, 0]
       const [side, crease] = fold ? folds(n, u / half(d), d, id, w * half(d), U, lit) : [0, 0]
       const wash =
           0.13 +
           shade * 0.48 +
           pool +
           slab * 0.16 -
+          face * 0.75 * (1 - shade * 0.4) -
+          glance * 0.2 +
+          joint * (0.5 + shade * 0.15) -
           relief(n, c, v, id, lit) * (0.44 + deep * 0.31) * (1 - shade * 0.5) -
           rim +
           edge -

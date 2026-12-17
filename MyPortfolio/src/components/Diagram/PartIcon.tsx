@@ -12,6 +12,10 @@ const DRAWN: Record<string, string> = {
   bank: 'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',
   chart: 'M4 4v16h16M7 15l4-5 3 3 5-7',
   spark: 'M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z',
+  picture: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.500 9.500h.010',
+  queue: 'M4 6h16M4 12h16M4 18h10',
+  gauge: 'M4 17a8.500 8.500 0 1 1 16 0M12 15l4-5',
+  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
   save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
 }
 

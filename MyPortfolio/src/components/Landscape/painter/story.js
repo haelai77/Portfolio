@@ -5,7 +5,7 @@ import { perches, sizeAt, spread } from './birds.js'
 import { colour, css, dye, pad } from './colour.js'
 import { makeFlock } from './flock.js'
 import { JOBS, clouds, compose } from './land.js'
-import { BARK, CLEAR, LEAF, SAIL, SCRUB, SPEED, clamp, cut, ease } from './materials.js'
+import { BARK, CLEAR, FALL, LEAF, SAIL, SCRUB, SPEED, clamp, cut, ease } from './materials.js'
 import { HABIT_NAMES, pine, pixelled } from './pine.js'
 import { hash, noise, rng } from './random.js'
 import { bushes, crown, massif, paintRock } from './rock.js'
@@ -680,7 +680,7 @@ const STEPS = {
           ? tone(1, kinds.Sail)
           : v >= BARK && v < SAIL
             ? tone(0.6 + (v - BARK) / 40, kinds.Bark)
-            : v >= LEAF
+            : v >= LEAF && v !== FALL
               ? tone(0.6 + ((v - LEAF) % 16) / 40, kinds.Leaf)
               : tone(1 - (v % 16) / 26, kinds.Rock)
     const raw = kept((to) => {

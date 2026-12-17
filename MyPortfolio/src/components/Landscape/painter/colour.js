@@ -2,13 +2,14 @@
 
 import { sitting } from './birds.js'
 import { SHELL } from './boat.js'
-import { BARK, CLEAR, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease, spread } from './materials.js'
+import { flow } from './falls.js'
+import { BARK, CLEAR, FALL, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease, spread } from './materials.js'
 import { moonlit } from './moon.js'
 import { reeds } from './plants.js'
 import { bayer, noise, rng } from './random.js'
 import { stars } from './stars.js'
 
-const KINDS_MAX = SHELL + 12 // one more than the largest material number
+const KINDS_MAX = FALL + 1 // one more than the largest material number
 
 /* Mix two packed colours. */
 const blend = (a, b, t) => {
@@ -40,6 +41,25 @@ function face(n, u, v, moon) {
   return [v * 0.5 + 0.5 + soft, v > -0.25 && n.fbm(u * 1.1, v * 9, 62, 2) > 0.74 - v * 0.24 ? 0.5 : 0]
 }
 
+/* The same for a sun in the mist: even colour from top to bottom, its foot fading into the air, and a few thin level clouds
+   across it, each tapering to its ends: how far down, how far across, half its length and half its thickness. */
+const WISPS = [
+  [0.12, 0.5, 0.42, 0.026],
+  [0.36, -0.3, 0.62, 0.042],
+  [0.66, 0.25, 0.6, 0.05],
+]
+function misty(n, u, v) {
+  const tone = v * 0.5 + 0.5 + (n.fbm(u * 1.2, v * 2.4, 61, 3) - 0.5) * 0.12
+  let veil = ease(0.15, 1.05, v) * 0.62
+  for (const [down, across, long, thick] of WISPS) {
+    const middle = across + (n.n(down * 40, 5, 63) - 0.5) * 0.5,
+      level = down + (n.fbm(u * 1.6, down * 30, 66, 2) - 0.5) * 0.1,
+      ragged = 0.5 + n.fbm(u * 5, down * 40, 65, 2)
+    if (Math.abs(v - level) < thick * (1 - ((u - middle) / long) ** 2) * ragged) veil = Math.max(veil, 0.45 + down * 0.4)
+  }
+  return [tone, veil]
+}
+
 /* A theme's colours, and from them the steps from the top of the sky to the bottom, from there to the glow, and across the sun.
    `sunAt(x, y, i)` is the sun at a point, where the sky is at step i. */
 function light({ seed, shore, sun }, c) {
@@ -60,8 +80,10 @@ function light({ seed, shore, sun }, c) {
   /* Which step of the sun a point shows, and its colour. */
   const sunAt = (x, y, i = at(y / shore, bayer(x, y))) => {
     const b = bayer(x, y),
-      [tone, streak] = face(look, (x - sun.x) / sun.r, (y - sun.y) / sun.r, c.moon),
-      j = at(Math.round(tone * 7) / 7, b * 0.6) // a few flat bands, dithered where they meet
+      [tone, veil] = (c.misty && !c.moon ? misty : face)(look, (x - sun.x) / sun.r, (y - sun.y) / sun.r, c.moon),
+      bands = c.misty ? 12 : 7,
+      streak = c.misty ? clamp(Math.round(veil * 12 + b * 0.6) / 12, 0, 1) : veil,
+      j = at(Math.round(tone * bands) / bands, b * 0.6) // flat bands, dithered where they meet
     return [j, streak ? blend(disk[j], inked[i][at(0.55, b)], streak) : disk[j]]
   }
   return { k, glow, inked, disc, disk, sunAt }
@@ -113,8 +135,9 @@ export function dye(s, c) {
         plain[y * wide + x] = colour
         sky[y * wide + x] = puff === 2 ? shine[j] : colour
       } else {
-        const ring = c.halo ? 0.2 * Math.exp(-(((d - 2.2) / 0.06) ** 2)) : 0, // ice in thin cloud bends light into a ring
-          j = at(0.5 * Math.exp(-(d - 1) * 0.9) + 0.4 * Math.exp(-(d - 1) * 7) + ring, b)
+        const ring = c.halo ? (c.misty ? 0.11 : 0.2) * Math.exp(-(((d - 2.2) / 0.06) ** 2)) : 0, // ice in thin cloud bends light into a ring
+          warm = c.misty ? 0.62 * Math.exp(-(d - 1) * 0.55) + 0.36 * Math.exp(-(d - 1) * 4) : 0.5 * Math.exp(-(d - 1) * 0.9) + 0.4 * Math.exp(-(d - 1) * 7),
+          j = at(warm + ring, b)
         plain[y * wide + x] = inked[i][j]
         sky[y * wide + x] =
           kind === 3
@@ -133,6 +156,8 @@ export function dye(s, c) {
         for (const px of [sky, plain]) px[o] = blend(px[o], disk[0], cloud[o] ? t * 0.3 : t)
       })
     : []
+  /* Falling water at a distance, from bright to a little of the rock's own colour. */
+  const water = (deep, rock) => mix(k.haze, mix(k.glint, k.far, rock), 0.3 + deep * 0.7)
   const ramps = RANGES.map(({ deep }) => {
     const night = mix(k.ink, k.sky[1], k.dusk),
       ramp = [
@@ -185,6 +210,7 @@ export function dye(s, c) {
     ].forEach((c, i) => {
       ramp[SHELL + i] = pack(c)
     })
+    ramp[FALL] = pack(water(deep, 0.42))
     return Uint32Array.from({ length: KINDS_MAX }, (_, v) => ramp[v] ?? 0)
   })
   const deepest = H - shore,
@@ -221,6 +247,7 @@ export function dye(s, c) {
     stars: shown,
     star: disk[0],
     ramps,
+    falls: RANGES.map(({ deep }) => [pack(water(deep, 0.12)), pack(water(deep, 0.68))]),
     pool,
     tints,
     damp,
@@ -402,6 +429,7 @@ export function colour(s, p, k) {
     },
     big / fine,
   )
+  if (k === 3) p.flow = flow(p, s.look.falls[k], (H / 300) * fine, (w, h, paint) => pad(w, h, paint, big / fine))
   for (const v of p.veils ?? [])
     v.art = pad(
       v.w,

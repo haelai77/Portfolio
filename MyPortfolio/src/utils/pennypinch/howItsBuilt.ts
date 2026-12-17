@@ -1,90 +1,86 @@
 /** What "How it's built" says: the parts of PennyPinch, how they connect, and the routes through them. The facts come from
- *  the PennyPinchForecast repo, so change them when that changes. Positions are for the 1200 x 700 diagram. */
+ *  the PennyPinchForecast repo, so change them when that changes. */
 
-type Point = [number, number]
+import type { Plan } from '@utils/diagram'
 
-/** Who runs a group of parts. */
-export type Zone = { name: string; logo?: string; at: [x: number, y: number, w: number, h: number] }
-/** `icon` is a logo in assets/techIcons, or one of the drawn ones in ArchitectureDiagram. */
-export type Part = { name: string; note: string; icon: string; at: [x: number, y: number, w: number, h?: number] }
-export type Link = { along: Point[]; bothWays?: boolean }
 export type Route = { name: string; points: string[]; parts: string[]; links: string[] }
 
-export const ZONES: Zone[] = [
-  { name: 'On GitHub Pages', logo: 'react', at: [0, 100, 186, 240] },
-  { name: 'Cloudflare', logo: 'cloudflare', at: [216, 100, 340, 240] },
-  { name: 'Docker on Oracle Cloud', logo: 'docker', at: [600, 100, 280, 360] },
-  { name: 'Postgres on Neon', logo: 'neon', at: [960, 100, 240, 360] },
-  { name: 'GitHub', logo: 'github-actions', at: [0, 550, 480, 140] },
-  { name: 'My accounts', at: [570, 550, 310, 140] },
-  { name: 'Oracle storage', at: [960, 550, 240, 140] },
-]
-
-export const PARTS: Record<string, Part> = {
-  me: { name: 'Me', note: 'Logged in', icon: 'person', at: [14, 146, 158] },
-  you: { name: 'You', note: 'Just visiting', icon: 'eye', at: [14, 246, 158] },
-  access: { name: 'Access', note: 'Checks the login', icon: 'lock', at: [230, 146, 172] },
-  open: { name: 'Public path', note: 'No login needed', icon: 'unlocked', at: [230, 246, 172] },
-  tunnel: { name: 'Tunnel', note: 'No open ports', icon: 'cloudflare', at: [438, 146, 106, 176] },
-  gemini: { name: 'Gemini', note: 'Answers questions', icon: 'spark', at: [650, 0, 206] },
-  api: { name: 'Private API', note: 'Checks the login too', icon: 'fastapi', at: [614, 146, 252] },
-  preview: { name: 'Public API', note: 'Hides amounts and names', icon: 'fastapi', at: [614, 246, 252] },
-  sync: { name: 'Sync and forecast', note: 'Rules and a forecast model', icon: 'python', at: [614, 366, 252] },
-  views: { name: 'Safe views', note: 'Read-only, no tokens', icon: 'shield', at: [976, 146, 208] },
-  tables: { name: 'Main tables', note: 'Tokens encrypted', icon: 'neon', at: [976, 306, 208] },
-  actions: { name: 'Actions', note: 'Lint and test', icon: 'github-actions', at: [16, 596, 200] },
-  image: { name: 'Image', note: 'The packaged app', icon: 'docker', at: [264, 596, 200] },
-  banks: { name: 'Banks', note: 'TrueLayer', icon: 'bank', at: [580, 596, 140] },
-  stocks: { name: 'Stocks', note: 'Trading 212', icon: 'chart', at: [728, 596, 144] },
-  backup: { name: 'Nightly backup', note: 'Encrypted', icon: 'save', at: [976, 596, 208] },
+export const PLAN: Plan = {
+  size: [1200, 440],
+  zones: [
+    { name: 'Browser', logo: 'react', at: [1, 1, 186, 190] },
+    { name: 'Cloudflare', logo: 'cloudflare', at: [216, 1, 340, 190] },
+    { name: 'Docker on Oracle Cloud', logo: 'docker', at: [600, 1, 280, 284] },
+    { name: 'Postgres on Neon', logo: 'neon', at: [959, 1, 240, 190] },
+    { name: 'GitHub', logo: 'github-actions', at: [1, 330, 480, 108] },
+    { name: 'Linked accounts', at: [570, 330, 310, 108] },
+    { name: 'Oracle storage', at: [959, 330, 240, 108] },
+  ],
+  parts: {
+    me: { name: 'Owner', note: 'Logged in', icon: 'person', at: [14, 42, 158] },
+    you: { name: 'Visitor', note: 'Not logged in', icon: 'eye', at: [14, 116, 158] },
+    access: { name: 'Access', note: 'Checks the login', icon: 'lock', at: [230, 42, 172] },
+    open: { name: 'Public path', note: 'No login needed', icon: 'unlocked', at: [230, 116, 172] },
+    tunnel: { name: 'Tunnel', note: 'No open ports', icon: 'cloudflare', at: [438, 42, 106, 134] },
+    gemini: { name: 'Gemini', note: 'LLM for the chat', icon: 'spark', at: [300, 214, 206] },
+    api: { name: 'Private API', note: 'Verifies the login token', icon: 'fastapi', at: [614, 42, 252] },
+    preview: { name: 'Public API', note: 'No amounts or payees', icon: 'fastapi', at: [614, 116, 252] },
+    sync: { name: 'Sync and forecast', note: 'Rules engine, Chronos-2', icon: 'python', at: [614, 210, 252] },
+    views: { name: 'Read-only views', note: 'Exclude bank tokens', icon: 'shield', at: [975, 42, 208] },
+    tables: { name: 'Main tables', note: 'Tokens encrypted', icon: 'neon', at: [975, 116, 208] },
+    actions: { name: 'Actions', note: 'Lint and test', icon: 'github-actions', at: [16, 364, 200] },
+    image: { name: 'Docker image', note: 'App and model', icon: 'docker', at: [264, 364, 200] },
+    banks: { name: 'Banks', note: 'TrueLayer', icon: 'bank', at: [580, 364, 140] },
+    stocks: { name: 'Stocks', note: 'Trading 212', icon: 'chart', at: [728, 364, 144] },
+    backup: { name: 'Nightly backup', note: 'Encrypted', icon: 'save', at: [975, 364, 208] },
+  },
+  links: {
+    'me-access': { along: [[172, 72], [228, 72]] },
+    'you-open': { along: [[172, 146], [228, 146]] },
+    'access-tunnel': { along: [[402, 72], [436, 72]] },
+    'open-tunnel': { along: [[402, 146], [436, 146]] },
+    'tunnel-api': { along: [[544, 66], [612, 66]] },
+    'tunnel-preview': { along: [[544, 138], [612, 138]] },
+    'api-gemini': { along: [[612, 86], [572, 86], [572, 234], [508, 234]], bothWays: true },
+    'preview-gemini': { along: [[612, 160], [588, 160], [588, 254], [508, 254]], bothWays: true },
+    'api-views': { along: [[866, 62], [973, 62]] },
+    'api-tables': { along: [[866, 84], [920, 84], [920, 130], [973, 130]] },
+    'preview-tables': { along: [[866, 146], [973, 146]] },
+    'sync-tables': { along: [[866, 240], [920, 240], [920, 162], [973, 162]] },
+    'accounts-sync': { along: [[740, 330], [740, 272]] },
+    'actions-image': { along: [[216, 394], [262, 394]] },
+    'image-vm': { along: [[464, 394], [525, 394], [525, 274], [598, 274]] },
+    'tables-backup': { along: [[1080, 176], [1080, 362]] },
+  },
+  labels: [
+    { text: 'Chat SQL', at: [920, 53], anchor: 'middle', links: ['api-views'] },
+    { text: 'Deploys from main', at: [513, 314], anchor: 'end', links: ['image-vm'] },
+    { text: 'Every 6 hours', at: [730, 313], anchor: 'end', links: ['accounts-sync'] },
+    { text: 'Every night', at: [1070, 264], anchor: 'end', links: ['tables-backup'] },
+  ],
 }
-
-export const LINKS: Record<string, Link> = {
-  'me-access': { along: [[172, 184], [228, 184]] },
-  'you-open': { along: [[172, 284], [228, 284]] },
-  'access-tunnel': { along: [[402, 184], [436, 184]] },
-  'open-tunnel': { along: [[402, 284], [436, 284]] },
-  'tunnel-api': { along: [[544, 184], [612, 184]] },
-  'tunnel-preview': { along: [[544, 284], [612, 284]] },
-  'api-gemini': { along: [[835, 146], [835, 78]], bothWays: true },
-  'preview-gemini': { along: [[612, 306], [578, 306], [578, 38], [648, 38]], bothWays: true },
-  'api-views': { along: [[866, 170], [974, 170]] },
-  'api-tables': { along: [[866, 200], [915, 200], [915, 330], [974, 330]] },
-  'preview-tables': { along: [[866, 284], [895, 284], [895, 350], [974, 350]] },
-  'sync-tables': { along: [[866, 404], [915, 404], [915, 368], [974, 368]] },
-  'accounts-sync': { along: [[740, 550], [740, 444]] },
-  'actions-image': { along: [[216, 634], [262, 634]] },
-  'image-vm': { along: [[464, 634], [525, 634], [525, 430], [598, 430]] },
-  'tables-backup': { along: [[1080, 382], [1080, 594]] },
-}
-
-/** Words beside the links they describe: where each ends or is centred. */
-export const LABELS: { text: string; at: Point; anchor: 'middle' | 'end'; links: string[] }[] = [
-  { text: 'AI’s SQL', at: [922, 160], anchor: 'middle', links: ['api-views'] },
-  { text: 'Deploys from main', at: [513, 510], anchor: 'end', links: ['image-vm'] },
-  { text: 'Every 6 hours', at: [730, 510], anchor: 'end', links: ['accounts-sync'] },
-  { text: 'Every night', at: [1070, 510], anchor: 'end', links: ['tables-backup'] },
-]
 
 export const ROUTES: Route[] = [
   {
-    name: 'When I use it',
+    name: 'Owner access',
     points: [
-      'Cloudflare Access handles the login. Only my email is allowed.',
-      'The server connects out to Cloudflare through a tunnel, so it needs no open ports.',
-      'The API also checks Cloudflare’s signature on each request.',
-      'The AI’s SQL runs on a read-only database login that can’t see bank tokens, limited to five seconds and 1,000 rows.',
-      'The PIN only hides amounts on screen. The login is what protects the data.',
+      'The front end is a static React site hosted on GitHub Pages.',
+      'Cloudflare Access handles the login and only admits my account.',
+      'The server opens an outbound tunnel to Cloudflare, so it has no open inbound ports.',
+      'The API verifies the signature on Cloudflare’s login token for each request.',
+      'SQL written by the chat model runs under a read-only database role that cannot read bank tokens, with a limit of five seconds and 1,000 rows per query.',
+      'The PIN hides amounts on screen but does not control access, which is handled by the login.',
     ],
     parts: ['me', 'access', 'tunnel', 'api', 'gemini', 'views', 'tables'],
     links: ['me-access', 'access-tunnel', 'tunnel-api', 'api-gemini', 'api-views', 'api-tables'],
   },
   {
-    name: 'When you use it',
+    name: 'Visitor access',
     points: [
       'Visitors can only reach the public API, through the same tunnel.',
-      'It removes amounts, names and dates, and the page fills the gaps with made-up numbers.',
-      'The visitors’ AI chat answers questions about me and the site. It can’t reach the database.',
+      'It sends no amounts, payees or transactions. Balances are rescaled from 0 to 1, and recurring payments are given as a number of days ahead.',
+      'The page fills in placeholder names and amounts, and blurs the amounts.',
+      'The visitor chat answers questions about me and the site, and has no access to the database.',
     ],
     parts: ['you', 'open', 'tunnel', 'preview', 'gemini', 'tables'],
     links: ['you-open', 'open-tunnel', 'tunnel-preview', 'preview-gemini', 'preview-tables'],
@@ -93,8 +89,8 @@ export const ROUTES: Route[] = [
     name: 'Bank sync',
     points: [
       'Every six hours the server fetches new transactions from my banks through open banking (TrueLayer), and from Trading 212.',
-      'Bank tokens are encrypted before they’re saved.',
-      'A rules engine and Chronos-2, a time series model from Amazon, both forecast the next 30 days on the same server.',
+      'Bank tokens are encrypted before they are stored.',
+      'After each sync, a rules engine and Chronos-2, Amazon’s time series model, each forecast the next 30 days on the same server.',
     ],
     parts: ['banks', 'stocks', 'sync', 'tables'],
     links: ['accounts-sync', 'sync-tables'],

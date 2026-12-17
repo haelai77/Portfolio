@@ -1,0 +1,33 @@
+/* Formulas in the write-ups, written in MathML. */
+
+.formula {
+  width: fit-content;
+  max-width: calc(100% - var(--space-5));
+  margin: var(--space-5) 0 var(--space-5) var(--space-5);
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: var(--text);
+  font-size: 1.2rem;
+}
+
+/* A symbol from a formula, in the text: in the formula's own lettering. */
+:is(.story, .prose) i,
+.where dt {
+  color: var(--text);
+  font-family: 'Cambria', 'STIX Two Text', Georgia, serif;
+  font-style: italic;
+}
+
+/* What each symbol in a formula means. */
+.where {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  max-width: 62ch;
+  margin: 0 0 var(--space-4) var(--space-5);
+  color: var(--text-muted);
+}
+
+.where dd {
+  margin: 0;
+}

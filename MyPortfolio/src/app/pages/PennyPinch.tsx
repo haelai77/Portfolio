@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@components/index'
+import ProjectNav from '@components/ProjectNav/ProjectNav'
 import ForecastChart from '@components/ForecastChart/ForecastChart'
 import {
   loadAccounts,
@@ -27,6 +28,7 @@ import SyncLimitSnackbar from '@components/PennyPinch/SyncLimitSnackbar'
 import PinDialog from '@components/PennyPinch/PinDialog'
 import VisitorNote from '@components/PennyPinch/VisitorNote'
 import HowItsBuilt from '@components/PennyPinch/HowItsBuilt'
+import WriteUp from '@components/PennyPinch/WriteUp'
 import { showHowItsBuilt } from '@utils/pennypinch/howItsBuilt'
 import './PennyPinch.css'
 
@@ -208,7 +210,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
   return (
     <main className={`page ${blurred ? 'pennypinch-blurred' : ''}`}>
       <PageHeader
-        eyebrow="Project"
+        back={{ to: '/projects', label: 'Projects' }}
         title="PennyPinch"
         subtitle={
           <>
@@ -227,8 +229,11 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
               : 'Amounts are private'
         }
         actions={
-          !data ? null : signedIn ? (
+          !data ? (
+            <ProjectNav at="/pennypinch" />
+          ) : signedIn ? (
             <>
+              <ProjectNav at="/pennypinch" />
               <button type="button" role="switch" aria-checked={hidden} className="switch" aria-label="Hide amounts" onClick={toggleHidden} data-agent-off>
                 <span className="switch__track" aria-hidden="true">
                   <span className="switch__thumb" />
@@ -249,9 +254,12 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
               </button>
             </>
           ) : (
-            <a className="btn btn--primary" href={loginUrl()} data-agent-off>
-              Log in
-            </a>
+            <>
+              <ProjectNav at="/pennypinch" />
+              <a className="btn btn--primary" href={loginUrl()} data-agent-off>
+                Log in
+              </a>
+            </>
           )
         }
       />
@@ -289,6 +297,8 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
         </>
       ) : null}
       <HowItsBuilt />
+      <WriteUp />
+      <ProjectNav at="/pennypinch" />
       {limited.length ? <SyncLimitSnackbar banks={limited} onDismiss={() => setLimited([])} /> : null}
       {data?.kind === 'preview' ? <VisitorNote /> : null}
       {askingPin ? (

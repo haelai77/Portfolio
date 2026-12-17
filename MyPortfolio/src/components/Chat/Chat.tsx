@@ -11,7 +11,7 @@ import 'streamdown/styles.css'
 import PinDialog from '@components/PennyPinch/PinDialog'
 import { loginUrl } from '@utils/pennypinch/api'
 import { addToTurn, ask, modelName, wordByWord, type ChatPart, type ChatTurn, type PageAction } from '@utils/chat'
-import { PAGES } from '@utils/pages'
+import { ALL_PAGES } from '@utils/pages'
 import { readPage } from '@utils/readPage'
 import AgentIcon from './AgentIcon'
 import ChatPlot from './ChatPlot'
@@ -29,7 +29,7 @@ const SAFE: Components = { a: ({ children }) => <>{children}</>, img: () => null
 const moved = (action: PageAction) => {
   switch (action.show) {
     case 'page':
-      return `Opened ${PAGES.find((p) => p.path === action.path)?.name ?? 'a page'}`
+      return `Opened ${ALL_PAGES.find((p) => p.path === action.path)?.name ?? 'a page'}`
     case 'dates':
       return 'Moved the chart'
     case 'transaction':
@@ -125,7 +125,7 @@ const Chat = ({ open, onClose, onAway, busy, setBusy, owner, unlocked, onUnlock,
   const describePages = () =>
     [...document.querySelectorAll<HTMLElement>('[data-page]')]
       .map((el) => ({ path: el.dataset.page!, text: readPage(el).slice(0, PAGE_TEXT_MAX) }))
-      .map((page) => ({ ...page, name: PAGES.find((p) => p.path === page.path)?.name, open: page.path === pathname }))
+      .map((page) => ({ ...page, name: ALL_PAGES.find((p) => p.path === page.path)?.name, open: page.path === pathname }))
 
   /** Send a question and add the answer to the conversation as it arrives. */
   const send = async (question: string, withData = unlocked) => {

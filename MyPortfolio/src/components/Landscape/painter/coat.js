@@ -9,7 +9,7 @@ import { unrig } from './tackle.js'
 /* ---- In the painter ---- */
 
 /* A piece without its colours, to send to a maker. */
-const bare = ({ art, echo, close, feet, veils, ...p }) => ({ ...p, veils: veils?.map(({ art, ...v }) => v) }) // eslint-disable-line no-unused-vars
+const bare = ({ art, echo, close, feet, flow, veils, ...p }) => ({ ...p, veils: veils?.map(({ art, ...v }) => v) }) // eslint-disable-line no-unused-vars
 
 /* Send picture `s` to the makers to be coloured as `view` says. Until its land is there, that is only the sky and the water.
    Returns what to `wear` once `left` is 0. */
@@ -73,6 +73,7 @@ function pack(v, out) {
     return out.at(-1)
   }
   if (Array.isArray(v)) return v.map((w) => pack(w, out))
+  if (typeof v !== 'object') return v
   return v && Object.fromEntries(Object.entries(v).map(([k, w]) => [k, pack(w, out)]))
 }
 
@@ -85,7 +86,7 @@ export function coat({ coat: id, share, colours, items, s }) {
     if (k === 5) unrig(p)
     colour(s, p, k)
     const { t, x, w, h, dips, loose } = p
-    return { ...pack({ art: p.art, echo: p.echo, veils: (p.veils ?? []).map((v) => v.art) }, given), ...(fresh && { t, x, w, h, dips, loose }) }
+    return { ...pack({ art: p.art, echo: p.echo, flow: p.flow, veils: (p.veils ?? []).map((v) => v.art) }, given), ...(fresh && { t, x, w, h, dips, loose }) }
   })
   if (s.land) {
     const key = [s.seed, s.long, s.tall].join()

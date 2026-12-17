@@ -1,4 +1,6 @@
-/** The site's pages, in menu order: for the navbar, and for the chat, which reads and opens them. */
+import { PROJECTS } from './projects'
+
+/** The pages in the menu, in order. */
 export const PAGES = [
   { path: '/', name: 'Home' },
   { path: '/cv', name: 'CV' },
@@ -6,3 +8,6 @@ export const PAGES = [
   { path: '/pennypinch', name: 'PennyPinch' },
   { path: '/recipies', name: 'Recipes' },
 ]
+
+/** Every page, for the chat, which reads and opens them. */
+export const ALL_PAGES = [...PAGES, ...PROJECTS.map(({ slug, title }) => ({ path: `/projects/${slug}`, name: title }))]

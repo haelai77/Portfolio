@@ -26,8 +26,7 @@ const ABOUT = (
   <p className="sr-only">
     “Go fishing” starts a fishing game with the robot on the boat. When the float goes under, click and hold (or hold space) to reel. Let go when
     the line turns red, or it snaps. When a ring appears, let go as the red mark crosses the gold. Each catch shows a card about the fish, then
-    goes back in the water. There are {SPECIES.length} real fish to find: {SPECIES.map(({ name }) => name).join(', ')}. “My catches” shows the
-    ones found so far. Escape stops.
+    goes back in the water. There are {SPECIES.length} real fish to find. “My catches” shows the ones found so far. Escape stops.
   </p>
 )
 

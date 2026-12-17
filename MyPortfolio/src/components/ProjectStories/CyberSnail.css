@@ -1,0 +1,55 @@
+/* The Cyber Snail page: a level as text and as squares, and its two tables. */
+
+.snail-level {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.snail-level svg {
+  display: block;
+  width: 100%;
+}
+
+.snail-level text {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.snail-level svg:first-child text {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.snail-level svg:first-child .snail-level__plain { fill: var(--text-faint); font-weight: 400; }
+.snail-level .snail-level__label { font-size: 15px; font-weight: 400; }
+.snail-level__wall { fill: var(--border); }
+.snail-level__route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.snail-level__coin { fill: var(--bg); stroke: var(--text); stroke-width: 2.5; }
+.snail-level__start { fill: var(--text); }
+.snail-level__exit { fill: var(--accent); }
+.snail-level__stop circle { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
+.snail-level__last circle { fill: none; }
+.snail-level .snail-level__last text { fill: var(--on-accent); }
+
+.snail-table {
+  width: 100%;
+  max-width: 34rem;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.snail-table tr { border-bottom: 1px solid var(--border); }
+.snail-table :is(th, td) { padding: var(--space-1) 0; color: var(--text-muted); font-weight: 400; text-align: left; }
+.snail-table tbody th { width: 9rem; color: var(--text); font-weight: 600; }
+
+/* The reds are the game's own, so they don't follow the theme. */
+.snail-reds { table-layout: fixed; }
+.snail-reds tr { border: 0; }
+.snail-reds tbody th { width: auto; }
+.snail-reds :is(th, td):not(:first-child) { text-align: center; }
+.snail-reds td { height: 2.5rem; }

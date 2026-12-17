@@ -30,14 +30,23 @@ function pool(theme: ThemeName, time: number, out: Uint8ClampedArray) {
     }
 }
 
-/** One fish, standing still, for the log. */
-const Portrait = ({ fish }: { fish: Fish }) => {
+const portraits = new Map<string, ImageData>() // the ones drawn so far, by fish and seed
+
+/** One fish, standing still, for the log. A new one is drawn after the `turn` before it, so a long log doesn't hold up the card. */
+const Portrait = ({ fish, turn }: { fish: Fish; turn: number }) => {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const frame = new ImageData(WIDE, TALL)
-    painter(fish).paint(0.4, frame.data)
-    canvas.current?.getContext('2d')?.putImageData(frame, 0, 0)
-  }, [fish])
+    const key = `${fish.name}/${fish.seed}`
+    const show = () => {
+      const frame = portraits.get(key) ?? new ImageData(WIDE, TALL)
+      if (!portraits.has(key)) painter(fish).paint(0.4, frame.data)
+      portraits.set(key, frame)
+      canvas.current?.getContext('2d')?.putImageData(frame, 0, 0)
+    }
+    if (portraits.has(key)) return show()
+    const wait = setTimeout(show, turn * 50)
+    return () => clearTimeout(wait)
+  }, [fish, turn])
   return <canvas ref={canvas} width={WIDE} height={TALL} aria-hidden="true" />
 }
 
@@ -100,8 +109,12 @@ const CatchCard = ({ fish, fresh, theme, catches, onPick, onClose }: Props) => {
     return () => cancelAnimationFrame(id)
   }, [fish, theme])
 
-  const log = biggest(catches)
-  const found = log.filter(Boolean).length
+  /** Show another catch, from the top of the card. */
+  const pick = (best: Fish) => {
+    dialog.current?.scrollTo({ top: 0 })
+    onPick(best)
+  }
+  const log = biggest(catches).filter((best) => best !== undefined)
 
   return (
     <dialog ref={dialog} className="dialog catch" aria-labelledby="catch-name" onClose={onClose} onClick={closeOutside}>
@@ -129,22 +142,17 @@ const CatchCard = ({ fish, fresh, theme, catches, onPick, onClose }: Props) => {
             <span>{fish.status}</span>
           </figcaption>
         </figure>
-        <div className="catch__log">
-          <p>{found} of {SPECIES.length} found</p>
-          {SPECIES.map((species, i) => {
-            const best = log[i]
-            return best ? (
-              <button key={species.name} type="button" aria-label={`${species.name}, your biggest`} aria-pressed={species.name === fish.name} onClick={() => onPick(best)}>
-                <Portrait fish={best} />
-              </button>
-            ) : (
-              <span key={species.name} title="Not caught yet">?</span>
-            )
-          })}
-        </div>
+        <p className="catch__count">{log.length} of {SPECIES.length} found</p>
         <button ref={done} type="button" className="btn btn--primary" onClick={() => dialog.current?.close()}>
           {fresh ? 'Put it back' : 'Close'}
         </button>
+        <div className="catch__log">
+          {log.map((best, i) => (
+            <button key={best.name} type="button" title={best.name} aria-label={`${best.name}, your biggest`} aria-pressed={best.name === fish.name} onClick={() => pick(best)}>
+              <Portrait fish={best} turn={i} />
+            </button>
+          ))}
+        </div>
       </div>
     </dialog>
   )

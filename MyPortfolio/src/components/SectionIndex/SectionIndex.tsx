@@ -1,20 +1,30 @@
 /** A page's index: jumps to its sections and marks the one being read. It stays beside the page as it scrolls where there is
- *  room (the page leaves some with the `page--indexed` class), and is a bar along the top where there isn't. */
+ *  room (the page leaves some with the `page--indexed` class). Where there isn't, a slim bar takes its place once the page has
+ *  scrolled that far: the section being read, which opens the list. */
 
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import './SectionIndex.css'
 
 /** Where a line of the index leads: the id of the element, and what to call it. */
 type Place = { id: string; title: string }
 
+type Props = {
+  sections: (Place & { parts?: Place[] })[]
+  /** Where the arrow goes when this is the bar along the top; beside the page, the sticky bar has it. */
+  back?: { to: string; label: string }
+}
+
 const READING = 120 // a section counts as being read once its top is this far down the page
 const JUMP_MS = 1000 // longer than any jump takes
 
 /** The index; see the module docstring. */
-const SectionIndex = ({ sections }: { sections: (Place & { parts?: Place[] })[] }) => {
+const SectionIndex = ({ sections, back }: Props) => {
   const nav = useRef<HTMLElement>(null)
   const jumped = useRef(-JUMP_MS)
   const [at, setAt] = useState(sections[0].id)
+  const [stuck, setStuck] = useState(false) // at the top of the page, so the bar shows
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     const page = nav.current!.closest('[data-page]')!
@@ -22,6 +32,9 @@ const SectionIndex = ({ sections }: { sections: (Place & { parts?: Place[] })[] 
     /** Mark the last section to have passed the reading line. Over the end of the page the line slides to the bottom, so the
      *  last sections, which can't scroll up to it, get their turn. */
     const follow = () => {
+      const reached = nav.current!.getBoundingClientRect().top <= page.getBoundingClientRect().top + 1
+      setStuck(reached)
+      if (!reached) setOpen(false)
       if (performance.now() - jumped.current < JUMP_MS) return // a jump marks where it is going, not what it passes
       const { scrollTop, clientHeight, scrollHeight } = page
       const left = scrollHeight - clientHeight - scrollTop
@@ -41,11 +54,26 @@ const SectionIndex = ({ sections }: { sections: (Place & { parts?: Place[] })[] 
     }
   }, [sections])
 
+  // An open list closes on Escape, or on a press anywhere else.
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !nav.current!.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', close)
+    document.addEventListener('pointerdown', close)
+    return () => {
+      document.removeEventListener('keydown', close)
+      document.removeEventListener('pointerdown', close)
+    }
+  }, [open])
+
   /** Go to a section, taking the keyboard along. */
   const jump = (id: string) => {
     const target = document.getElementById(id)!
     jumped.current = performance.now()
     setAt(id)
+    setOpen(false)
     target.focus({ preventScroll: true })
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
@@ -57,8 +85,22 @@ const SectionIndex = ({ sections }: { sections: (Place & { parts?: Place[] })[] 
     </button>
   )
 
+  const now = sections.findIndex(({ id, parts = [] }) => [id, ...parts.map((part) => part.id)].includes(at))
+
   return (
-    <nav ref={nav} className="section-index" aria-label="On this page">
+    <nav ref={nav} className="section-index" data-stuck={stuck} data-open={open} aria-label="On this page">
+      <div className="section-index__bar">
+        {back ? (
+          <Link className="section-index__back" to={back.to} aria-label={`Back to ${back.label}`}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H3M7.5 3L2.5 8l5 5" /></svg>
+          </Link>
+        ) : null}
+        <button type="button" className="section-index__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <strong>{sections[now].title}</strong>
+          <span>{now + 1} of {sections.length}</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" /></svg>
+        </button>
+      </div>
       <ul>
         {sections.map(({ parts = [], ...section }) => (
           <li key={section.id}>

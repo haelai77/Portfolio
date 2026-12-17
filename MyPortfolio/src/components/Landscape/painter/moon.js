@@ -42,7 +42,7 @@ export function moonlit(n, u, v) {
   let sea = 0,
     dust = 0
   for (const [x, y, w, h] of SEAS) sea += 1 - ease(0.55, 1.5, Math.hypot((u + du - x) / w, (v + dv - y) / h))
-  sea = ease(0.3, 0.85, sea) // where two meet they run together
+  sea = ease(0.1, 1.1, sea) // where two meet they run together
   for (const [x, y, size, reach] of CRATERS) {
     const far = Math.hypot(u - x, v - y),
       ray = ease(0.5, 0.72, n.n(Math.atan2(v - y, u - x) * 3.2 + 9, reach * 40, 73)) // a streak in some directions, not others
@@ -52,7 +52,8 @@ export function moonlit(n, u, v) {
       ray * Math.max(0, 1 - far / reach) * 0.6,
     )
   }
-  const ground = 0.2 + (n.fbm(u * 7, v * 7, 74, 3) - 0.5) * 0.5,
-    floor = 0.72 + (n.fbm(u * 3, v * 3, 75, 3) - 0.5) * 0.9
-  return (ground + (floor - ground) * sea) * (1 - dust * 0.85) + Math.hypot(u, v) ** 6 * 0.22
+  const ground = 0.1 + (n.fbm(u * 7, v * 7, 74, 3) - 0.5) * 0.3,
+    floor = 0.62 + (n.fbm(u * 3, v * 3, 75, 3) - 0.5) * 0.5,
+    round = ease(0.3, 1.3, Math.hypot(u + 0.35, v + 0.35)) * 0.6 // lit from the upper left, so it looks like a ball
+  return (ground + (floor - ground) * sea) * (1 - dust * 0.85) + round
 }

@@ -1,6 +1,7 @@
 /* Karst mountains over still water, all from a seed. A few broad massifs, each a pile of buttresses: pale fluted cliffs facing
    the sun, dark growth spilling over the top and down the shoulders. Every pixel gets a material and a tone; colours come later. */
 
+import { pour, spring } from './falls.js'
 import { launch } from './boat.js'
 import { CLEAR, MIST, RANGES, clamp, cut, ease, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
@@ -116,15 +117,21 @@ function crop(seed, name) {
 function studio(seed, r, n, P, W, H, shore, fine = 1) {
   ;[P, W, H] = [P, W, H].map((v) => v * fine)
   const U = H / 300
+  const wet = new Set() // layers with a waterfall: one is enough
+
   /* One massif on range k, centred on x; w and h are parts of the view. Returns its buttresses. */
   const place = (t, k, x, w, h, lit) => {
     const { deep, drop } = RANGES[k],
       tall = H * h,
       base = (waterline(shore, drop, U / fine) + 1) * fine - 1, // the last row of the painted pixel at the water
-      parts = massif(n, r, x * fine, base, Math.max(W * w, tall * 0.75), tall, deep, U)
+      parts = massif(n, r, x * fine, base, Math.max(W * w, tall * 0.75), tall, deep, U),
+      fall = t && k === 3 && !wet.has(t) && spring(seed, parts, U)
+    if (fall) wet.add(t)
     parts.forEach((p, i) => {
       const wild = 0.8 + r() * 0.5
-      if (t) paintRock(t, P, H, n, { ...p, fine }, lit, U, wild, null, parts.slice(i + 1))
+      if (!t) return
+      paintRock(t, P, H, n, { ...p, fine }, lit, U, wild, null, parts.slice(i + 1))
+      if (fall?.part === i) pour(t, P, n, p, fall.i, U)
     })
     return parts
   }

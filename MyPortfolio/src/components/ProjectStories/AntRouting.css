@@ -1,0 +1,81 @@
+/* The car routing page's tables (AntRouting.tsx). */
+
+.genes {
+  overflow-x: auto;
+}
+
+.genes table {
+  width: 100%;
+  min-width: 34rem;
+  table-layout: fixed;
+  border-spacing: 3px;
+  border-collapse: separate;
+  font-size: var(--fs-small);
+}
+
+.genes :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.genes th {
+  padding-left: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.genes thead th {
+  vertical-align: bottom;
+  white-space: normal;
+  padding-left: var(--space-3);
+}
+
+/* Which parent a setting came from. */
+.genes [data-from] {
+  border-radius: var(--r-sm);
+  color: var(--text);
+}
+
+.genes [data-from='a'] {
+  background: var(--surface-2);
+}
+
+.genes [data-from='b'] {
+  background: color-mix(in srgb, var(--accent) 28%, var(--bg));
+}
+
+.genes [data-changed] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.genes__list {
+  width: min(100%, 36rem);
+  border-collapse: collapse;
+}
+
+.genes__list :is(th, td) {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.genes__list thead th {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.genes__list tbody th {
+  font-weight: 500;
+}
+
+.genes__list span {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}

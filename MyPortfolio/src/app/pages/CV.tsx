@@ -30,11 +30,13 @@ const CVRole = ({ dates, role, promoted, points, stack, link }: Role) => (
         <li key={point}>{point}</li>
       ))}
     </ul>
-    <div className="tag-row">
-      {stack.map((item) => (
-        <span key={item} className="tag">{item}</span>
-      ))}
-    </div>
+    {stack.length ? (
+      <div className="tag-row">
+        {stack.map((item) => (
+          <span key={item} className="tag">{item}</span>
+        ))}
+      </div>
+    ) : null}
   </>
 )
 

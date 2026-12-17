@@ -1,0 +1,61 @@
+/* When each instruction runs (TimingChart.tsx): a thin line from fetch to commit, thick while it runs. */
+
+.cycles {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cycles > div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: center;
+}
+
+.cycles dt {
+  white-space: nowrap;
+}
+
+.cycles dd {
+  position: relative;
+  height: 20px;
+  margin: 0;
+}
+
+.cycles :is(i, b) {
+  position: absolute;
+}
+
+.cycles i {
+  top: 9px;
+  height: 2px;
+  background: var(--border-strong);
+}
+
+.cycles b {
+  inset-block: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.cycles__scale {
+  color: var(--text-faint);
+}
+
+.cycles__scale span {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+}
+
+/* On its project card. */
+.project-card__picture .cycles {
+  align-content: center;
+  height: 100%;
+  padding: 0 var(--space-4);
+  gap: 0;
+}

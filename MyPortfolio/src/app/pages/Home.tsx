@@ -1,13 +1,15 @@
 import '@css/Home.css'
 import { Link } from 'react-router-dom'
-import Fishing from '@components/Fishing/Fishing'
 import Landscape from '@components/Landscape/Landscape'
 import LandscapePicker from '@components/Landscape/LandscapePicker'
 import LandscapeStory from '@components/Landscape/LandscapeStory'
 import type { LandscapeChoice } from '@components/Landscape/useLandscape'
 import Seal from '@components/Seal/Seal'
 import TechIcon from '@components/LabelledTechIcons/techIcon'
+import { later } from '@utils/later'
 import { work } from '@utils/work'
+
+const Fishing = later(() => import('@components/Fishing/Fishing')) // the fish are a lot of data, and can come after the picture
 
 const history = [
   { when: '2025 – now', what: 'Software and ML engineer', where: 'Alloyed, Oxford' },
@@ -36,7 +38,7 @@ const Home = ({ landscape }: { landscape: LandscapeChoice }) => {
             <h1 className="hero-name">Leo Lai</h1>
             <Seal />
           </div>
-          <p>Welsh Chinese engineer working across <span className="whitespace-nowrap">full-stack</span> software, machine learning and AI.</p>
+          <p>Software engineer working across <span className="whitespace-nowrap">full-stack</span> development, machine learning and AI engineering.</p>
           <div className="btn-row">
             <Link className="btn btn--primary" to="/cv">View CV</Link>
             <Link className="hero-link" to="/projects">See projects</Link>

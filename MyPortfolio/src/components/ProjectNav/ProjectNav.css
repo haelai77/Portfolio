@@ -1,0 +1,61 @@
+/* Previous and next project (ProjectNav.tsx), in the bar and at the end of the page. */
+
+.project-nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.project-nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-md);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.project-nav a:hover {
+  background: var(--surface-1);
+  color: var(--accent);
+}
+
+.project-nav svg,
+.sticky-bar__back svg,
+.section-index__back svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+/* At the end of a page: one at each side. */
+.page > .project-nav {
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.page > .project-nav a {
+  padding: 0;
+  white-space: normal;
+}
+
+.page > .project-nav a[aria-label^='Next'] {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Phones have no room for them in the bar, so they are only at the end. */
+@media (max-width: 600px) {
+  .sticky-bar .project-nav {
+    display: none;
+  }
+}

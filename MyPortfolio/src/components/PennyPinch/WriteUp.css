@@ -1,0 +1,204 @@
+/* PennyPinch's write-up: its two worked examples and its table of scores. */
+
+.writeup__figure,
+.writeup__scores {
+  width: 100%;
+  max-width: 52rem;
+  margin-block: var(--space-2);
+}
+
+.writeup__figure figcaption {
+  max-width: 62ch;
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-wrap: pretty;
+}
+
+.writeup__limits {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 62ch;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+  list-style: disc;
+}
+
+.writeup__limits li::marker {
+  color: var(--accent);
+}
+
+/* The payments: what was found on the left, when they happened on the right. */
+.streams__row {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  column-gap: var(--space-5);
+}
+
+.streams__row p {
+  display: grid;
+  padding-block: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+.streams__row strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.streams__line {
+  position: relative;
+}
+
+.streams__line::before {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  border-top: 1px solid var(--border-strong);
+  content: '';
+}
+
+.streams__line :is(i, b) {
+  position: absolute;
+}
+
+.streams__line b {
+  inset-block: 0;
+  border-left: 1px dashed var(--text-faint); /* where the forecast starts */
+}
+
+.streams__line i {
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.streams__line i[data-used='true'] {
+  background: var(--chart-rules);
+}
+
+.streams__line i[data-next] {
+  border: 2px solid var(--chart-rules);
+  background: var(--bg);
+}
+
+.streams__months {
+  position: relative;
+  grid-column: 2;
+  height: 1.5rem;
+}
+
+.streams__months span {
+  position: absolute;
+  color: var(--text-muted);
+  font-size: var(--fs-eyebrow);
+}
+
+.streams__months [data-today] {
+  color: var(--text);
+  transform: translateX(-50%);
+}
+
+/* The forecast. The drawing stretches to fit, so its words are HTML on top and keep their size. */
+.example {
+  position: relative;
+  height: 17rem;
+  margin: var(--space-2) 0 2rem 3.25rem; /* room for the pounds and the dates */
+}
+
+.example svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.example :is(path, polyline) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.example__grid { stroke: var(--border); }
+.example__grid[data-zero='true'] { stroke: var(--text-faint); }
+.example__range { fill: var(--chart-rules); opacity: 0.2; }
+.example__leader { stroke: var(--text-muted); }
+.example__line { stroke: var(--chart-rules); stroke-width: 2; stroke-linejoin: round; }
+
+.example span {
+  color: var(--text-muted);
+  font-size: var(--fs-eyebrow);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.example__pounds {
+  position: absolute;
+  right: calc(100% + var(--space-2));
+  transform: translateY(-50%);
+}
+
+.example .example__note {
+  position: absolute;
+  padding-inline: 4px;
+  background: var(--bg); /* so no line runs through the words */
+  color: var(--text);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.example .example__note[data-side='right'] { transform: translateY(-50%); }
+.example .example__note[data-side='left'] { transform: translate(-100%, -50%); }
+.example .example__note[data-side='below'] { transform: translate(calc(-100% + 8px), -50%); } /* clear of the range */
+
+.example__days {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+/* The scores. */
+.writeup__scores {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.writeup__scores tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.writeup__scores :is(th, td) {
+  padding: 10px 0;
+  color: var(--text-muted);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.writeup__scores thead th {
+  font-size: var(--fs-small);
+  vertical-align: bottom;
+}
+
+.writeup__scores :is(th, td):not(:first-child) {
+  width: 29%;
+  padding-left: var(--space-3);
+  text-align: right;
+}
+
+.writeup__scores tbody tr:first-child > * {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .streams__row { grid-template-columns: 1fr; }
+  .streams__row p { padding-bottom: 0; }
+  .streams__line { height: 2rem; }
+  .streams__months { grid-column: 1; }
+  .example { height: 15rem; }
+}

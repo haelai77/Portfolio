@@ -1,0 +1,88 @@
+/* The two drawings of how tiles are combined (TileBlending.tsx). */
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: var(--space-6);
+  align-items: end;
+}
+
+.tiles svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tiles figcaption {
+  min-height: 4.5em; /* so the drawings line up above captions of different lengths */
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-wrap: pretty;
+}
+
+.tiles text {
+  fill: var(--text);
+  font-size: 14px;
+}
+
+.tiles .tiles__note {
+  fill: var(--text-muted);
+}
+
+.tiles__count,
+.tiles__middle {
+  text-anchor: middle;
+}
+
+.tiles .tiles__count {
+  font-weight: 600;
+}
+
+.tiles .tiles__end {
+  text-anchor: end;
+}
+
+/* See-through, so overlaps come out darker. */
+.tiles__done {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+}
+
+.tiles__next {
+  fill: color-mix(in srgb, var(--text) 8%, transparent);
+  stroke: var(--text-faint);
+  stroke-dasharray: 4 3;
+}
+
+.tiles__shared {
+  fill: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.tiles path {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.tiles .tiles__line {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+}
+
+.tiles__a {
+  stroke: var(--accent);
+}
+
+.tiles__b {
+  stroke: var(--text);
+}
+
+@media (max-width: 800px) {
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .tiles figcaption {
+    min-height: 0;
+  }
+}

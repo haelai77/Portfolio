@@ -1,0 +1,51 @@
+/* The Game of Life page's own figures. */
+
+/* The halo exchange: two phases side by side, or one above the other on a phone. */
+.halo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.halo svg {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  margin-top: var(--space-2);
+}
+
+.story .halo__title {
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* Holds the arrowhead both phases use. */
+.halo .halo__defs { position: absolute; width: 0; height: 0; }
+
+.halo text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.halo .halo__note { fill: var(--text-muted); font-size: 13px; font-weight: 400; }
+.halo__strip { fill: var(--surface-2); }
+.halo__row { fill: var(--accent); }
+.halo__send { fill: none; stroke: var(--text-faint); stroke-width: 2; marker-end: url(#halo-arrow); }
+.halo marker path { fill: var(--text-faint); }
+
+/* What each version sends in a turn. */
+.sent {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.sent tr { border-bottom: 1px solid var(--border); }
+.sent :is(th, td) { padding: var(--space-2) 0 var(--space-2) var(--space-3); font-weight: 400; text-align: right; vertical-align: top; }
+.sent :is(th, td):first-child { padding-left: 0; text-align: left; }
+.sent :is(thead, tbody) th { color: var(--text-muted); }
+.sent tbody tr:last-child > * { color: var(--text); font-weight: 600; }

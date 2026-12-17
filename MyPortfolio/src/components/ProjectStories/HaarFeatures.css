@@ -1,0 +1,78 @@
+/* The colours sit on a grey picture, so they don't follow the theme. */
+.haar,
+.haar__key {
+  --bright: #f5c542;
+  --dark: #2b6fd6;
+}
+
+.haar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4) var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.story .haar li {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+.haar :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--space-2);
+  border-radius: var(--r-sm);
+  image-rendering: pixelated;
+}
+
+.haar image {
+  image-rendering: pixelated;
+  opacity: 0.75;
+}
+
+.haar svg {
+  background: #777;
+}
+
+.haar rect {
+  fill: var(--dark);
+}
+
+.haar rect[data-bright='true'] {
+  fill: var(--bright);
+}
+
+.haar strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.haar__key {
+  white-space: nowrap;
+}
+
+.haar__key::before {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.3em;
+  background: var(--dark);
+  content: '';
+}
+
+.haar__key[data-bright='true']::before {
+  background: var(--bright);
+}
+
+@media (max-width: 600px) {
+  .haar {
+    grid-template-columns: 1fr 1fr;
+  }
+}
