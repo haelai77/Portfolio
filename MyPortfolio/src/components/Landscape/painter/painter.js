@@ -5,10 +5,12 @@
    while both the old and the new one keep moving. */
 
 import { birds, spread } from './birds.js'
+import { HUES } from './boat.js'
 import { DAWN, brushed, inkOn, over, repaint, risen, spreading, sunOf, sunrise } from './brush.js'
+import { climb, route, suit } from './climber.js'
 import { closeUp, look, move, spots } from './camera.js'
 import { addShare, askCoat, wear } from './coat.js'
-import { colour, css, sunAlone } from './colour.js'
+import { colour, css, pad, sunAlone } from './colour.js'
 import { falling } from './falls.js'
 import { makeFlock } from './flock.js'
 import { JOBS, compose } from './land.js'
@@ -214,6 +216,55 @@ function sail(s, scale) {
   page.g.drawImage(art, boat.x * big, (boat.y + bob(s)) * big, width, height)
 }
 
+/* The light a head lamp throws on the rock, `R` painted pixels across its half, in a few flat steps. */
+function beam(R, big) {
+  const art = new OffscreenCanvas((R * 2 + 1) * big, (R * 2 + 1) * big),
+    g = art.getContext('2d')
+  g.fillStyle = '#ffe2a0'
+  for (let y = -R; y <= R; y++)
+    for (let x = -R; x <= R; x++) {
+      g.globalAlpha = Math.round(Math.max(0, 1 - Math.hypot(x, y) / R) * 5) * 0.11
+      g.fillRect((x + R) * big, (y + R) * big, big, big)
+    }
+  return art
+}
+
+/* Draw the climbers, on a route that is looked for again now and then once the last one is out of view. */
+function climbers(s, gone, slide) {
+  const { big, look, pads } = s,
+    inks = look.ramps[3]
+  if (s.route && s.route.p.x + s.route.i - gone < -20) s.route = null
+  if (!s.route) {
+    if (s.t < s.scout) return
+    s.route = route(s, s.scout === undefined)
+    s.scout = s.t + 5
+    if (!s.route) return
+  }
+  const R = Math.round((s.H / 300) * 11),
+    dark = look.lanterns
+  if (dark) pads.beam ??= beam(R, big)
+  pads.climbers ??= suit(inks, (w, h, paint) => pad(w, h, paint, big))
+  /* Fill a column of `tall` pixels, up to whole screen pixels so that no gaps show between them. */
+  const block = (x, y, tall, hue) => {
+    const left = Math.round(x * big),
+      top = Math.round(y * big)
+    page.g.fillStyle = css(inks[HUES[hue]])
+    page.g.fillRect(left, top, Math.round((x + 1) * big) - left, Math.round((y + tall) * big) - top)
+  }
+  climb(s.route, pads.climbers, s.t, gone, s.H / 300, {
+    slide,
+    block,
+    glow(x, y) {
+      if (dark) slide(pads.beam, x - R - 0.5, y - R - 0.5)
+    },
+    bulb(x, y) {
+      if (!dark) return
+      page.g.fillStyle = '#fffbe6'
+      page.g.fillRect((x - 1) * big, (y - 1) * big, 2 * big, 2 * big)
+    },
+  })
+}
+
 /* Draw picture `s` from back to front. Land lies between whole pixels, so its edges are smoothed by at most one screen pixel. */
 function paint(s) {
   const { big, shore, pads } = s,
@@ -248,6 +299,7 @@ function paint(s) {
         slide(p.art, p.x - gone, p.y)
         if (p.flow) slide(falling(p.flow, s.t), p.x - gone + p.flow.x, p.y + p.flow.y)
       }
+      if (k === 3) climbers(s, gone, slide)
       if (pads.mists[k]) flat(pads.mists[k], s.tops[k])
       if (k > 2) for (const p of list) lap(s, p, k)
       if (k === 1) {

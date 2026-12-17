@@ -14,12 +14,13 @@ const PAPER = ['#fff6cf', '#ffe08a', '#fdbb52', '#ee8f35'], // from the flame ou
   ROUND = 1.3 // how far they drift before coming round again, in widths of the view
 
 /* Put the lanterns on the water: some far off behind the rocks, some close by. None starts beside the boat or its line. */
-function scatter({ seed, W, H, shore, boats: [boat] }) {
+function scatter({ seed, W, H, shore, bases, boats: [boat] }) {
   const r = rng(seed, 'lanterns'),
     U = H / 300,
+    near = (bases[5] - shore) / U + 2, // just in front of the boat
     found = []
   for (let i = 0; i < 200 && found.length < (W / H) * 11; i++) {
-    const down = r() < 0.5 ? 11 + r() * 15 : 44 + r() * 22, // between the two, rocks and reeds meet the water
+    const down = r() < 0.5 ? 11 + r() * 15 : near + r() * 18, // none in between, where its light would cross the boat's reflection
       x = (r() * ROUND - 0.15) * W,
       w = Math.max(3, Math.round((2.2 + down * 0.076) * U)),
       y = shore + down * U

@@ -207,6 +207,12 @@ export function dye(s, c) {
       mix([246, 200, 78], k.far, 0.05),
       lit(bright),
       lit(body),
+      lit(mix(k.red ?? [196, 34, 38], [0, 0, 0], 0.33)),
+      lit([98, 106, 118]),
+      lit([242, 207, 74]),
+      lit([176, 143, 38]),
+      lit([232, 112, 154]),
+      lit([168, 68, 106]),
     ].forEach((c, i) => {
       ramp[SHELL + i] = pack(c)
     })

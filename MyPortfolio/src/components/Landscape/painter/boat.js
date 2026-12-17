@@ -16,7 +16,13 @@ export const SHELL = SCRUB + 16,
     d: SHELL + 8,
     g: SHELL + 9,
     b: SHELL + 10,
+    f: SHELL + 12, // the red of the flags, in a fold
     R: SHELL + 11, // the dragon at the bow, apart from the red of the flags and the scarf
+    charcoal: SHELL + 13, // what the climbers wear
+    yellow: SHELL + 14,
+    yellowShade: SHELL + 15,
+    pink: SHELL + 16,
+    pinkShade: SHELL + 17,
     k: 15,
     v: 15,
     m: SAIL + 2,
@@ -536,7 +542,7 @@ function rig(t, W, H, n, x, foot, tall, wide, ribs, spar) {
   }
 }
 
-const SHADED = { [HUES.r]: HUES.d, [HUES.w]: HUES.o }
+const SHADED = { [HUES.r]: HUES.f, [HUES.w]: HUES.o }
 
 /* Fly a flag aft from the masthead at (x, y). `phase` moves its ripple, which grows toward the loose end. The
    far side of each ripple is in shade. */

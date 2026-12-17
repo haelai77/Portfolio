@@ -98,7 +98,7 @@ export const sitting = (s) =>
   Object.fromEntries(Object.keys(PERCH).map((k) => [k, [-1, 1].map((way) => sitter(s, +k, way))]))
 
 /* Is this point clear of land? Only range `nearest` and those in front of it count. */
-const open = (s, x, y, nearest = 0) =>
+export const open = (s, x, y, nearest = 0) =>
   !s.layers.some(
     (list, k) =>
       k >= nearest &&

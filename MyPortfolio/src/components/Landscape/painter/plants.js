@@ -1,7 +1,7 @@
 /* Plants too fine for the tidy-up that land gets: grass, reeds and bamboo, drawn a blade and a leaf at a time. `U` is the size
    of the view, and `ground(x)` the row where the rock starts. */
 
-import { BARK, SCRUB, clamp } from './materials.js'
+import { BARK, CLEAR, SCRUB, clamp } from './materials.js'
 
 /* A pen that sets single pixels of a layer. */
 const pen = (t, W, H) => (x, y, v) => {
@@ -24,16 +24,29 @@ function blade(dot, x, y, tall, bend, tone, thick = false) {
   }
 }
 
-/* A tussock of grass, fanning out from (x, y). */
-export function tuft(t, W, H, r, x, y, size) {
+/* Finds where a root at column x holds, near row y, on the land as it is now: its top, or nothing where the land has fallen away. */
+export function footing(t, W, H, reach) {
+  const land = t.slice()
+  return (x, y) => {
+    x = Math.round(x)
+    if (x < 0 || x >= W) return null
+    for (let j = Math.max(0, Math.round(y - reach)); j <= y + reach && j < H; j++) if (land[j * W + x] !== CLEAR) return j
+    return null
+  }
+}
+
+/* A tussock of grass, fanning out from (x, y). Each blade stands on its own `foot`, so none hang past the edge of a rock. */
+export function tuft(t, W, H, r, x, y, size, foot) {
   const dot = pen(t, W, H),
     many = 8 + size * (0.6 + r() * 0.4)
   for (let i = 0; i < many; i++) {
     const u = (i / many) * 2 - 1 + (r() - 0.5) * 0.4
+    const at = x + u * size * 0.32,
+      root = foot(at, y)
     blade(
-      dot,
-      x + u * size * 0.32,
-      y + 1,
+      root === null ? () => {} : dot,
+      at,
+      root + 2,
       size * (1 - Math.abs(u) * 0.4) * (0.65 + r() * 0.5),
       u * 0.7 + (r() - 0.5) * 0.2,
       5 + (i / many) * 5 + r() * 3,
@@ -126,7 +139,7 @@ function stem(dot, r, x, foot, tall, u, near, lit, U) {
 }
 
 /* A grove of bamboo round x, about `size` high, with grass at its feet. `lit` is the side the sun is on. */
-export function bamboo(t, W, H, r, x, ground, size, lit, U) {
+export function bamboo(t, W, H, r, x, ground, size, lit, U, foot) {
   const dot = pen(t, W, H),
     many = 13
   for (let i = 0; i < many; i++) {
@@ -137,6 +150,6 @@ export function bamboo(t, W, H, r, x, ground, size, lit, U) {
   }
   for (let i = 0; i < 9; i++) {
     const at = x + (r() - 0.5) * size * 0.75
-    tuft(t, W, H, r, at, ground(at) + 2, size * (0.08 + r() * 0.07))
+    tuft(t, W, H, r, at, ground(at) + 2, size * (0.08 + r() * 0.07), foot)
   }
 }

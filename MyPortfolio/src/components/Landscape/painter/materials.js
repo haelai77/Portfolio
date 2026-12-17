@@ -8,7 +8,7 @@ export const CLEAR = 255,
   SAIL = 65,
   SCRUB = 81,
   RIM = 32,
-  FALL = SCRUB + 28, // falling water, after everything the boat is made of
+  FALL = SCRUB + 34, // falling water, after everything the boat and the climbers are made of
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   ease = (a, b, v) => {
     const t = clamp((v - a) / (b - a), 0, 1)

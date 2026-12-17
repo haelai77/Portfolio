@@ -2,7 +2,10 @@
    and colours now on the page. Lengths are in painted pixels, 320 x 180 of them. */
 
 import { perches, sizeAt, spread } from './birds.js'
+import { HUES } from './boat.js'
+import { climb, route, suit } from './climber.js'
 import { colour, css, dye, pad } from './colour.js'
+import { drops, falling, flow, pour, spring } from './falls.js'
 import { makeFlock } from './flock.js'
 import { JOBS, clouds, compose } from './land.js'
 import { BARK, CLEAR, FALL, LEAF, SAIL, SCRUB, SPEED, clamp, cut, ease } from './materials.js'
@@ -523,6 +526,94 @@ const STEPS = {
       words(colours.text, 'One bush', ONE.x, 136, { bold: true, align: 'center' })
       g.globalAlpha = 1
       caption(colours, now < 3 ? '1. Try spots in rows' : now < 6.5 ? '2. Keep the tops and some patches' : '3. Paint them from the top down')
+    }
+  },
+
+  /* A waterfall: how far water could drop in each column of a cliff, then the best of them poured, then flowing. */
+  falls(seed, colours) {
+    const { look } = planned(seed, colours),
+      { n } = noise(`${seed}/karst`),
+      ramp = look.ramps[3],
+      base = H - 10
+    let parts, best
+    for (let go = 0; go < 20 && !best; go++) {
+      parts = massif(n, rng(seed, `fall${go}`), W / 2, base, 190, 136, 0.8, 1)
+      best = spring(seed, parts, 1, -1, 1)
+    }
+    const [dry, wet] = [false, true].map((poured) => {
+      const t = new Uint8Array(W * H).fill(CLEAR)
+      parts.forEach((p, i) => {
+        paintRock(t, W, H, n, p, -1, 1, 0.8, null, parts.slice(i + 1))
+        if (poured && best?.part === i) pour(t, W, n, p, best.i, 1)
+      })
+      return t
+    })
+    const [dryArt, wetArt] = [dry, wet].map((t) => pad(W, H, (px) => t.forEach((v, o) => v !== CLEAR && (px[o] = ramp[v])), BIG)),
+      water = flow({ t: wet, w: W, fine: 1 }, look.falls[3], 1, (w, h, paint) => pad(w, h, paint, BIG)),
+      tried = drops(parts, -1).filter((d, at) => at % 4 === 0 && d.drop > 8),
+      mark = (d, c, wide) => {
+        const { x0, top } = parts[d.part]
+        box(c, x0 + d.i, top[d.i], wide, d.drop)
+      }
+    return (t) => {
+      const now = t % 16,
+        row = Math.round(H * clamp((now - 5.5) / 2.5, 0, 1)) // how far down the water has got
+      box(colours.sky.at(-1), 0, 0, W, H)
+      g.drawImage(dryArt, 0, 0)
+      if (row) g.drawImage(wetArt, 0, 0, W * BIG, row * BIG, 0, 0, W * BIG, row * BIG)
+      if (row === H && water) g.drawImage(falling(water, t), water.x * BIG, water.y * BIG)
+      if (now < 5.5) {
+        tried.slice(0, Math.ceil((tried.length * now) / 2.5)).forEach((d) => mark(d, colours.paper, 0.75))
+        if (best && now > 3) mark(best, colours.sun[0], 2)
+      }
+      caption(colours, now < 3 ? '1. Measure the drops' : now < 5.5 ? '2. Pick the best one' : now < 8 ? '3. Run the water down' : '4. Loop eight pictures')
+    }
+  },
+
+  /* The climbers: a line picked up a cliff, the climb, then the points their rope is made of. */
+  climbers(seed, colours) {
+    const { look } = planned(seed, colours),
+      { n } = noise(`${seed}/karst`),
+      ramp = look.ramps[3],
+      base = H - 4
+    let cliff, way
+    for (let go = 0; go < 20 && !(way?.tall > 85); go++) {
+      const parts = massif(n, rng(seed, `climb${go}`), W * 0.56, base, 200, 158, 0.8, 1),
+        t = new Uint8Array(W * H).fill(CLEAR)
+      parts.forEach((p, i) => paintRock(t, W, H, n, p, -1, 1, 0.7, null, parts.slice(i + 1)))
+      const piece = { x: 0, y: 0, w: W, h: H, fine: 1, t },
+        found = route({ seed, W, H: 300, sail: 0, bases: [0, 0, 0, H + 8], layers: [[], [], [], [piece], []] }, true) // as if in a full view
+      if (cliff && !(found?.tall > (way?.tall ?? 0))) continue
+      cliff = t
+      way = found
+    }
+    const art = pad(W, H, (px) => cliff.forEach((v, o) => v !== CLEAR && (px[o] = ramp[v])), BIG),
+      robots = suit(ramp, (w, h, paint) => pad(w, h, paint, BIG)),
+      tools = {
+        slide: (c, x, y) => g.drawImage(c, Math.round(x * BIG), Math.round(y * BIG)),
+        block: (x, y, tall, hue) => box(css(ramp[HUES[hue]]), Math.round(x), Math.round(y), 1, tall),
+      }
+    return (t) => {
+      const intro = t < 3 || !way,
+        bare = !intro && (t - 3) % 16 >= 8 // show what the rope is made of
+      box(colours.sky.at(-1), 0, 0, W, H)
+      g.save()
+      if (bare) {
+        g.imageSmoothingEnabled = false
+        g.translate((W / 2) * BIG, (H / 2) * BIG) // closer, with the belayer near the bottom
+        g.scale(2, 2)
+        g.translate(-way.i * BIG, (34 - way.foot) * BIG)
+      }
+      g.drawImage(art, 0, 0)
+      if (way && intro) {
+        const tall = way.tall * clamp(t / 1.5, 0, 1)
+        box(colours.sun[0], way.i, way.foot - tall, 2, tall)
+      }
+      if (!intro) climb(way, robots, t, 0, 1, tools)
+      if (bare)
+        for (const { x, y } of [...way.rope.chains.values()].flat()) box(colours.sun[0], way.i + x, way.foot - y, 1, 1)
+      g.restore()
+      caption(colours, intro ? '1. Find a line of bare rock' : bare ? '3. The rope is a chain of points' : '2. Climb, clip and repeat')
     }
   },
 

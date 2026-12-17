@@ -163,7 +163,8 @@ export const THEMES: Record<ThemeName, Theme> = {
     name: 'Porcelain',
     page: { rail: '#1f4b94', paper: '#f4f7fc', text: '#163469', accent: '#1f4b94', onAccent: '#ffffff' },
     paint: {
-      // One hue throughout, as on blue-and-white porcelain: a cobalt dragon, and red only in the small flags, softened.
+      // Cobalt throughout, dragon included, as on blue-and-white porcelain. The only red is in the sun and the small flags: the
+      // copper red that real pieces were painted with beside the blue.
       sail: ['#234a92', '#5b84c8', '#9dbbe6', '#e3edf9'],
       dragon: ['#12306e', '#2a58ab', '#6f9add'],
       red: '#b8505a',
@@ -171,9 +172,9 @@ export const THEMES: Record<ThemeName, Theme> = {
       bark: ['#0d2254', '#3a5fa0', '#9dbbe6'],
       leaf: ['#0d2254', '#234a92', '#6c97d8'],
       sky: ['#c9dbf3', '#dde9f8', '#eef4fc', '#fafcfe'],
-      sun: ['#ffffff', '#fffaf0', '#f9e9ca'],
-      halo: true,
-      glow: '#ffffff',
+      sun: ['#a83e48', '#bb545a', '#cf7f7e', '#e6b3ad'],
+      misty: true,
+      glow: '#fbe6e0',
       cloud: ['#e6effa', '#f4f8fd', '#ffffff', '#ffffff'],
       haze: '#eff5fc',
       far: '#b5cdee',
@@ -184,7 +185,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       rim: '#ffffff',
       tint: '#8fb0de',
       glint: '#ffffff',
-      warm: '#ffffff',
+      warm: '#e8b4b0',
     },
   },
   // Ink on pale paper, with washes of muted teal and a little ochre at the foot of the hills.

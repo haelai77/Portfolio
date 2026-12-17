@@ -78,6 +78,22 @@ const STEPS: Step[] = [
     ],
   },
   {
+    picture: 'falls',
+    title: 'Adding a waterfall',
+    text: [
+      'In the first view, a tall cliff has an 80% chance of a waterfall. The code measures how far water would drop in each column before a nearer block hides it, then picks a long drop on the side facing the sun, because trees tend to cover the other.',
+      'The water widens on the way down. Noise moves it sideways at the ledges and splits it into strands, and the rock beside it is darkened so it looks wet. The movement is a loop of eight pictures, with light and dark streaks sliding down.',
+    ],
+  },
+  {
+    picture: 'climbers',
+    title: 'Adding the climbers',
+    text: [
+      'The code looks for a tall line of mostly bare rock, away from the waterfall, and puts two robots on it. Each is drawn on a grid of 10 by 13 pixels. The climb is a list of timed moves: reach, clip, rest, one fall on longer routes, then lower off, take the clips back and start again.',
+      'The rope is a small physics simulation. Each length between two bolts is a chain of 11 points that fall under gravity, and neighbouring points are pulled back together if they drift too far apart. It can pull but not push, so slack droops and a fall pulls it tight.',
+    ],
+  },
+  {
     picture: 'tree',
     title: 'Drawing a pine',
     text: [

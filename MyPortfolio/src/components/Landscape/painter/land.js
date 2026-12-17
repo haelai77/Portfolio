@@ -5,7 +5,7 @@ import { pour, spring } from './falls.js'
 import { launch } from './boat.js'
 import { CLEAR, MIST, RANGES, clamp, cut, ease, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
-import { bamboo, tuft } from './plants.js'
+import { bamboo, footing, tuft } from './plants.js'
 import { noise, rng } from './random.js'
 import { bristle, buttress, massif, needle, paintRock, skirt, unhang } from './rock.js'
 
@@ -119,13 +119,14 @@ function studio(seed, r, n, P, W, H, shore, fine = 1) {
   const U = H / 300
   const wet = new Set() // layers with a waterfall: one is enough
 
-  /* One massif on range k, centred on x; w and h are parts of the view. Returns its buttresses. */
-  const place = (t, k, x, w, h, lit) => {
+  /* One massif on range k, centred on x; w and h are parts of the view. Returns its buttresses.
+     `odds` is the chance of a waterfall, if it is near enough for one. */
+  const place = (t, k, x, w, h, lit, odds = 0.8) => {
     const { deep, drop } = RANGES[k],
       tall = H * h,
       base = (waterline(shore, drop, U / fine) + 1) * fine - 1, // the last row of the painted pixel at the water
       parts = massif(n, r, x * fine, base, Math.max(W * w, tall * 0.75), tall, deep, U),
-      fall = t && k === 3 && !wet.has(t) && spring(seed, parts, U)
+      fall = t && k === 3 && !wet.has(t) && spring(seed, parts, U, lit, odds)
     if (fall) wet.add(t)
     parts.forEach((p, i) => {
       const wild = 0.8 + r() * 0.5
@@ -213,13 +214,14 @@ function studio(seed, r, n, P, W, H, shore, fine = 1) {
       .sort((a, b) => b.h - a.h)
       .forEach((b) => paintRock(t, P, H, n, { ...b, deep: 1 }, way, U, 0.55, { x: best, r: size * 0.3 })) // rock is kept bare where the roots will crawl
     if (grows !== 'pine') {
-      const own = rng(`${seed}/plants`, name)
+      const own = rng(`${seed}/plants`, name),
+        foot = footing(t, P, H, 5 * U)
       for (let i = 0; i < 14; i++) {
         const at = x + (own() - 0.5) * W * w * 1.1
-        if (ground(at) < base - 5 * U) tuft(t, P, H, own, at, ground(at) + 2, (7 + own() ** 2 * 12) * U)
+        if (ground(at) < base - 5 * U) tuft(t, P, H, own, at, ground(at) + 2, (7 + own() ** 2 * 12) * U, foot)
       }
       if (grows === 'grass') return { x, y: base - H * 0.1, r: H * 0.2 }
-      bamboo(t, P, H, own, best, ground, Math.min(size * (low ? 0.9 : 1.05), W * 0.42), way, U) // on a phone it leaves the sun in sight
+      bamboo(t, P, H, own, best, ground, Math.min(size * (low ? 0.9 : 1.05), W * 0.42), way, U, foot) // on a phone it leaves the sun in sight
       return { x: best, y: ground(best) - size * 0.4, r: size * 0.95 }
     }
     const under = t.slice()
@@ -369,7 +371,7 @@ export function ahead(seed, k, i, W, H, shore) {
     veils = []
   if (k === 4) veils.push(front(t, P / 2, w, h, size, r() < 0.7 ? -1 : 1, `ahead${i}`, [0, P]))
   else {
-    const parts = place(t, k, P / 2, w, h, -1)
+    const parts = place(t, k, P / 2, w, h, -1, 0.35) // fewer waterfalls here, as many more cliffs go by
     if (k > 1) perch(t, k, parts, () => true)
   }
   return { ...cut(t, P * fine, H * fine, -Math.round(P / 2), true, fine), veils: veils.map((v) => veil({ ...v, x: v.x - Math.round(P / 2) }, f)) }
