@@ -8,6 +8,7 @@ import type { LandscapeChoice } from '../Landscape/useLandscape'
 import CatchCard from './CatchCard'
 import { biggest, loadCatches, logCatch } from './catches'
 import { hatch, painter, TALL, WIDE, type Fish } from './fish'
+import Controls, { type Down } from './Controls'
 import { cast, press, release, SHADOW_SECONDS, step, type Game } from './game'
 import { SPECIES } from './species'
 import './Fishing.css'
@@ -19,13 +20,12 @@ const TIGHT = 0.7 // strain at which the line turns red and it's time to let go
 const FRAYING = 0.84 // and at which it's about to snap
 const REST: Play = { dip: 0, pull: 0, strain: 0, near: 0, shade: 0, ring: null, fish: null, bite: false, fraying: false, snapped: false }
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches // then there's no ring to chase
-const PRESS = window.matchMedia('(hover: none)').matches ? 'Tap and hold' : 'Click and hold'
 
 /** What the game is, for screen readers and the chat, which can't see it. */
 const ABOUT = (
   <p className="sr-only">
     “Go fishing” starts a fishing game with the robot on the boat. When the float goes under, click and hold (or hold space) to reel. Let go when
-    the line turns red, or it snaps. When a ring appears, let go as the red mark crosses the gold. Each catch shows a card about the fish, then
+    the line turns red, or it snaps, but not for long, or the fish gets away. When a ring appears, let go as the red mark crosses the gold. Each catch shows a card about the fish, then
     goes back in the water. There are {SPECIES.length} real fish to find. “My catches” shows the ones found so far. Escape stops.
   </p>
 )
@@ -41,21 +41,21 @@ function pose({ phase, left, strain, reeled, lunge, event }: Game): Play {
 }
 
 /** One line about what to do now. */
-function prompt({ phase, left, news, lunge, strain }: Game, hold: string): string {
+function prompt({ phase, left, news, lunge, strain, reeled }: Game): string {
   if (strain > TIGHT && phase === 'reeling' && !lunge) return strain > FRAYING ? 'About to snap!' : news ? 'Missed. Let the line rest' : 'Let go!'
   if (news) return news
   if (phase === 'waiting') return left < SHADOW_SECONDS ? 'Here comes one' : 'Wait for a bite'
-  if (phase === 'bite') return `${hold} now!`
+  if (phase === 'bite') return 'Hold now!'
   if (phase === 'caught') return 'Got it!'
   if (phase === 'freed') return 'Off it goes'
   if (lunge) return 'Let go on the gold'
-  return 'Hold to reel'
+  return reeled < 0.12 ? 'Hold! It’s getting away' : 'Hold to reel'
 }
 
 /** What to do now, for someone who hasn't played. */
-function lesson({ phase, lunge, strain, event, news }: Game, hold: string): string {
+function lesson({ phase, lunge, strain, event, news }: Game): string {
   if (phase === 'waiting') return 'Watch the float. Don’t press until it goes under'
-  if (phase === 'bite') return `A bite! ${hold} now`
+  if (phase === 'bite') return 'A bite! Hold now'
   if (lunge) return 'Keep holding. Let go when red meets gold'
   if (strain > TIGHT) return 'Let go! A red line is about to snap'
   if (event === 'miss' && news) return news
@@ -76,7 +76,7 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
   const [game, setGame] = useState<Game | null>(null)
   const [shown, setShown] = useState<{ fish: Fish; fresh: boolean } | null>(null)
   const [catches, setCatches] = useState(loadCatches)
-  const [keys, setKeys] = useState(false) // playing with the keyboard
+  const [down, setDown] = useState<Down>('')
   const holding = useRef(false)
   const scene = useRef<HTMLButtonElement>(null)
   const start = useRef<HTMLButtonElement>(null)
@@ -86,12 +86,14 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
 
   const stop = useCallback(() => {
     holding.current = false
+    setDown('')
     setGame(null)
     setTimeout(() => start.current?.focus({ preventScroll: true }))
   }, [])
   const letGo = useCallback(() => {
     if (holding.current) setGame((g) => g && release(g, night))
     holding.current = false
+    setDown('')
   }, [night])
 
   // Move in on the boat, and back out afterwards.
@@ -158,8 +160,9 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
   const at = ([x, y]: [number, number]) => ({ '--x': `${x * 100}%`, '--y': `${y * 100}%` }) as React.CSSProperties
   const begin = (learn = !localStorage.getItem(LEARNT)) => setGame(cast(night, 0, learn))
   /** The one button goes down. */
-  const push = () => {
+  const push = (by: Down) => {
     if (!game) return
+    setDown(by)
     holding.current = game.phase === 'bite' || game.phase === 'reeling'
     setGame(press(game, night))
   }
@@ -183,10 +186,7 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
     return (
       <div className="fishing" style={at(spots.float)}>
         {ABOUT}
-        <button ref={start} type="button" className="fishing__start" onClick={(e) => {
-          setKeys(e.detail === 0) // a click made with a key
-          begin()
-        }}>
+        <button ref={start} type="button" className="fishing__start" onClick={() => begin()}>
           <span>Go fishing</span>
         </button>
         {any && (
@@ -214,18 +214,14 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
         className="fishing-close__scene"
         aria-label="Fishing rod: press and hold when a fish bites, or hold the space bar"
         onPointerDown={(e) => {
-          if (e.button !== 0) return
-          setKeys(false)
-          push()
+          if (e.button === 0) push('pointer')
         }}
         onMouseDown={(e) => e.preventDefault()} // Safari would drop the focus, and with it the hold
         onContextMenu={(e) => e.preventDefault()} // a long press on a phone
         onKeyDown={(e) => {
           if (!isPush(e)) return
           e.preventDefault()
-          if (e.repeat) return
-          setKeys(true)
-          push()
+          if (!e.repeat) push('key')
         }}
         onKeyUp={(e) => isPush(e) && letGo()}
         onBlur={letGo}
@@ -240,7 +236,7 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
         {teaching ? 'Skip tutorial' : 'How to play'}
       </button>
       <div className={`fishing-close__say ${tight ? 'tight' : game.phase}`} style={at(spots.float)}>
-        <p aria-live="assertive">{(teaching ? lesson : prompt)(game, keys ? 'Hold space' : PRESS)}</p>
+        <p aria-live="assertive">{(teaching ? lesson : prompt)(game)}</p>
         {game.phase === 'reeling' && (
           <i
             role="progressbar"
@@ -249,6 +245,7 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
             style={{ '--full': game.reeled } as React.CSSProperties}
           />
         )}
+        {game.phase !== 'caught' && game.phase !== 'freed' && <Controls time={game.phase !== 'waiting' && !tight} down={down} />}
       </div>
       {card}
     </div>

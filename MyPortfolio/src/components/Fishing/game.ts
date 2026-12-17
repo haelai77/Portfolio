@@ -1,5 +1,5 @@
 /** The rules of the fishing game, all played with one button. Press when the float goes under, hold to reel, let go before the
- *  line snaps. Now and then the fish lunges and a mark runs round a ring: let go while it is on the gold. The first fish is a lesson. */
+ *  line snaps, but not for so long that the fish gets away. Now and then the fish lunges and a mark runs round a ring: let go while it is on the gold. The first fish is a lesson. */
 
 import type { Species } from './fish'
 import { SPECIES } from './species'
@@ -35,6 +35,7 @@ export type Game = {
 }
 
 const BITE_SECONDS = 0.8
+const HOOKED = 0.15 // how far in a fish is to begin with. At 0 it gets away
 const LAP_SECONDS = 1.25 // each ring on the same fish is quicker than the last
 const LESSON_LAP_SECONDS = 3
 const LAPS = 1 // how long the ring stays
@@ -64,12 +65,14 @@ export function cast(night: boolean, lost = 0, lesson = false): Game {
 
 /** The fish is gone, and the next one is on its way. */
 const lose = (game: Game, night: boolean, news: string, event: Game['event'] = 'lost'): Game => ({ ...cast(night, game.lost + 1), event, news })
+/** The fish pulls all the way out. */
+const flee = (game: Game, night: boolean) => lose(game, night, 'It got away')
 /** The line breaks. */
 const snap = (game: Game, night: boolean) => lose(game, night, 'The line snapped', 'snapped')
 
 /** The button goes down: in time it hooks the fish, too soon it scares it off. Before there is a fish it does nothing. */
 export function press(game: Game, night: boolean): Game {
-  if (game.phase === 'bite') return { ...game, phase: 'reeling', news: undefined, event: undefined, since: 0 }
+  if (game.phase === 'bite') return { ...game, phase: 'reeling', reeled: HOOKED, news: undefined, event: undefined, since: 0 }
   if (game.phase === 'waiting' && game.left < SHADOW_SECONDS && !game.lesson) return lose(game, night, 'Too early')
   return game
 }
@@ -95,7 +98,9 @@ function miss(game: Game, night: boolean): Game {
   if (game.lesson) return { ...game, lunge: undefined, calm: 0.4, event: 'miss', news: 'Missed. Hold to try again', since: 0 }
   const strain = game.strain + 0.65
   if (strain >= 1) return snap(game, night)
-  return { ...game, lunge: undefined, calm: calm(), strain, reeled: Math.max(0, game.reeled - 0.15), event: 'miss', news: 'Missed. Hold again', since: 0 }
+  const reeled = game.reeled - 0.15
+  if (reeled <= 0) return flee(game, night)
+  return { ...game, lunge: undefined, calm: calm(), strain, reeled, event: 'miss', news: 'Missed. Hold again', since: 0 }
 }
 
 /** The fish lunges. The harder it fights, the less of the ring is gold. */
@@ -113,7 +118,7 @@ export function step(before: Game, dt: number, holding: boolean, night: boolean,
     case 'waiting':
       return left > 0 ? { ...game, left } : { ...game, phase: 'bite', left: BITE_SECONDS, event: undefined, news: undefined, since: 0 }
     case 'bite':
-      return left > 0 || game.lesson ? { ...game, left } : lose(game, night, 'It got away')
+      return left > 0 || game.lesson ? { ...game, left } : flee(game, night)
     case 'reeling': {
       if (game.lunge) {
         const needle = game.lunge.needle + dt / (game.lesson ? LESSON_LAP_SECONDS : LAP_SECONDS * 0.93 ** (game.lunges - 1)) // nothing else moves until it's over
@@ -131,6 +136,7 @@ export function step(before: Game, dt: number, holding: boolean, night: boolean,
         if (reeled < 1 || landed < 1) return { ...game, fought, strain: Math.min(0.97, strain), reeled: Math.min(landed, reeled), calm }
       }
       if (strain >= 1) return snap(game, night)
+      if (reeled <= 0) return flee(game, night)
       if (reeled >= 1) return { ...game, phase: 'caught', reeled: 1, lost: 0, event: undefined, news: undefined, since: 0 }
       return { ...game, fought, strain, reeled, calm }
     }

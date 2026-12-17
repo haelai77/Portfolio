@@ -82,74 +82,80 @@ export function reeds(t, W, H, r, x, y, size, many, U) {
   }
 }
 
-/* A narrow pointed leaf from (x, y), hanging at `aim` (0 is straight down) and fattest a third of the way along. */
-function leaf(dot, x, y, long, aim, tone) {
-  for (let i = 0; i <= long; i += 0.6) {
+/* A pointed leaf from (x, y), `aim` away from straight down: widest a third of the way along, and light along its upper edge. */
+function leaf(dot, x, y, long, aim, tone, U) {
+  const [dx, dy] = [Math.sin(aim), Math.cos(aim)]
+  for (let i = 0; i <= long; i += 0.5) {
     const u = i / long,
-      a = aim * (1 - u * 0.35),
-      X = x + Math.sin(a) * i,
-      Y = y + Math.cos(a) * i
-    dot(X, Y, green(tone + (u < 0.15 ? -2 : 1)))
-    if (u > 0.12 && u < 0.62) dot(X, Y + 1, green(tone - 2))
+      half = 0.85 * U * Math.min(u / 0.3, (1 - u) / 0.7)
+    for (let j = -half; j <= half; j += 0.5) {
+      const up = (aim < 0 ? -j : j) * Math.abs(dx) // how far towards the sky this side of the leaf is
+      dot(x + dx * i + dy * j, y + dy * i - dx * j, green(tone + (up > 0.3 ? 1.5 : up < -0.3 ? -1.5 : 0)))
+    }
   }
 }
 
-/* A twig on one `side` of a stem at (x, y), with a fan of leaves at its end and another halfway. `lit` is the side the sun is on. */
-function spray(dot, r, x, y, side, lit, scale, tone) {
-  const out = (4 + r() * 8) * scale,
-    rise = 0.5 + r() * 0.4
-  for (let i = 0; i < out; i++) dot(x + side * i, y - i * rise + (i * i) / out / 2, green(tone))
-  for (const f of [1, 0.45]) {
-    const leaves = 3 + Math.round(r() * 2)
-    for (let l = 0; l < leaves; l++)
-      leaf(
-        dot,
-        x + side * out * f,
-        y - out * f * rise + (out * f * f) / 2,
-        (6 + r() * 5) * scale,
-        side * (l * 0.42 - 0.25) + (r() - 0.5) * 0.3,
-        tone + 1 + (l / leaves) * 4 + (side === lit ? 1.5 : -1) + r() * 2,
-      )
-  }
+/* A twig on one `side` of a stem, ending in a fan of leaves, with a smaller fan on the way. */
+function spray(dot, r, x, y, side, lit, size, tone, U) {
+  const out = size * (0.4 + r() * 1.1),
+    rise = 0.5 + r() * 0.9,
+    at = (f) => [x + side * out * f, y - out * (rise * f - 0.55 * f * f)]
+  for (let f = 0; f <= 1; f += 0.5 / out) dot(...at(f), green(tone - 1))
+  for (const [f, many] of [
+    [0.45, 2],
+    [0.75, 2],
+    [1, 4],
+  ])
+    for (let l = 0; l < many; l++) {
+      const aim = side * (1.05 - (l / (many - 1)) * 1.25) + (r() - 0.5) * 0.45 // from along the twig round to just past straight down
+      leaf(dot, ...at(f), size * (0.6 + r() * 0.5), aim, tone + 2 + Math.sin(aim) * lit * 2 + r() * 2.5, U)
+    }
 }
 
-/* One jointed stem of bamboo: bare below, bowing at the top under its leaves. `near` is 0 at the back of the grove, 1 at the
-   front, and `u` is where it stands across it. */
+/* One jointed stem of bamboo, with twigs at its upper joints. `near` is 0 at the back of the grove and 1 at the front, and `u` is
+   where it stands across it. */
 function stem(dot, r, x, foot, tall, u, near, lit, U) {
-  const lean = u * 0.2 + (r() - 0.5) * 0.07,
-    arch = u * 0.75 + lit * 0.1 + (r() - 0.5) * 0.15,
-    gap = Math.round((9 + r() * 4) * U),
-    thick = Math.max(1, Math.round((near > 0.66 ? 3 : near > 0.25 ? 2 : 1.2) * U)),
-    tone = 3 + near * 5,
-    at = (f) => [x + tall * (lean * f + arch * 0.5 * f ** 3), foot - tall * f * (1 - 0.13 * f ** 3 * (1 + Math.abs(arch)))]
+  const lean = u * 0.16 + (r() - 0.5) * 0.05,
+    arch = u * 0.8 + (r() - 0.5) * 0.3,
+    thick = (1 + near * 2.4) * U,
+    tone = 2.5 + near * 6,
+    at = (f) => [x + tall * (lean * f + arch * 0.5 * f ** 3), foot - tall * f * (1 - 0.12 * f ** 3 * Math.abs(arch) * 2)],
+    joints = []
+  for (let up = (3 + r() * 5) * U; up < tall; up += (8 + 7 * Math.sin((up / tall) * Math.PI)) * U) joints.push(Math.round(up)) // closest at both ends
   for (let up = 0; up <= tall; up++) {
     const f = up / tall,
       [a, b] = at(f),
-      joint = up % gap,
-      wide = Math.max(1, Math.round(thick * (f > 0.8 ? 0.4 : f > 0.6 ? 0.7 : 1)))
+      wide = Math.max(1, Math.round(thick * (1 - 0.75 * f ** 1.6))),
+      joint = joints.includes(up) ? -4.5 : joints.includes(up - 1) ? 3 : 0 // a dark ring with a pale one above it
     for (let i = 0; i < wide; i++) {
-      const across = wide === 1 ? 0.4 : (lit > 0 ? wide - 1 - i : i) / (wide - 1),
-        round = across < 0.3 ? 4 : across < 0.7 ? 1.5 : -2
-      dot(a + i, b, green(tone + (joint === 0 ? -3 : joint === 1 ? 6 : round)))
+      const across = wide === 1 ? 0.5 : (lit > 0 ? wide - 1 - i : i) / (wide - 1)
+      dot(a + i - wide / 2, b, green(tone + joint + (across < 0.3 ? 3.5 : across < 0.7 ? 1 : -2)))
     }
   }
-  for (let f = 0.42 + r() * 0.1; f < 0.98; f += 0.05 + r() * 0.035)
-    spray(dot, r, ...at(f), r() < 0.5 + u * 0.5 ? 1 : -1, lit, (1.05 - Math.abs(f - 0.75) * 0.5) * U, tone)
-  spray(dot, r, ...at(1), Math.sign(arch) || 1, lit, 0.8 * U, tone)
+  const bare = 0.36 + r() * 0.2 // of its height, below the first twig
+  let side = r() < 0.5 ? 1 : -1
+  for (const up of joints) {
+    const f = up / tall
+    if (f < bare) continue
+    side = -side
+    spray(dot, r, ...at(f), side, lit, (11 - Math.abs(f - 0.65) * 10) * (0.65 + r() * 0.6) * U, tone, U)
+    if (r() < 0.6) spray(dot, r, ...at(f), -side, lit, 7.5 * U, tone - 1, U)
+  }
+  for (const way of [1, -1]) spray(dot, r, ...at(1), way * (Math.sign(arch) || 1), lit, (way > 0 ? 8 : 5) * U, tone + 1, U)
 }
 
-/* A grove of bamboo round x, about `size` high, with grass at its feet. `lit` is the side the sun is on. */
+/* A grove of bamboo round x, about `size` high, in a few loose clumps, with grass at its feet. `lit` is the side the sun is on. */
 export function bamboo(t, W, H, r, x, ground, size, lit, U, foot) {
   const dot = pen(t, W, H),
-    many = 13
+    many = 11
   for (let i = 0; i < many; i++) {
-    const u = ((i * 5) % many) / (many - 1) - 0.5, // neighbours stand at different depths
-      at = x + u * size * 0.58 + (r() - 0.5) * 4 * U,
-      tall = size * (1.02 - Math.abs(u) * 0.35 + r() * 0.3)
-    stem(dot, r, at, ground(at) + 3 * U, tall, u, i / (many - 1), lit, U)
-  }
-  for (let i = 0; i < 9; i++) {
-    const at = x + (r() - 0.5) * size * 0.75
-    tuft(t, W, H, r, at, ground(at) + 2, size * (0.08 + r() * 0.07), foot)
+    const near = i / (many - 1),
+      clump = [-0.3, 0.12, 0.36, -0.08][i % 4],
+      u = clump + (r() - 0.5) * 0.2,
+      at = x + u * size * 0.72,
+      root = ground(at) + (1 + near * 2) * U,
+      tall = size * (1.12 - Math.abs(u) * 0.5 + (r() - 0.5) * 0.34)
+    stem(dot, r, at, root, tall, u, near, lit, U)
+    tuft(t, W, H, r, at, root, (7 + near * 5 + r() * 4) * U, foot)
   }
 }

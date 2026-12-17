@@ -188,6 +188,23 @@
   background: linear-gradient(var(--text) 0 0) 0 0 / calc(var(--full) * 100%) 100% no-repeat var(--bg);
 }
 
+/* What to press, under the words. */
+.fishing-keys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+}
+
+.fishing-keys svg {
+  width: calc(var(--wide) * 3px);
+}
+
+.fishing-keys:not(.time) svg {
+  filter: grayscale(1) brightness(0.9);
+}
+
 .hero > :not(.hero-scene) {
   transition: opacity 0.4s, visibility 0.4s;
 }
@@ -236,6 +253,14 @@ body:has(.fishing-close) .chat-button,
 
   .fishing-close__say i {
     margin-inline: 0;
+  }
+
+  .fishing-keys {
+    justify-content: start;
+  }
+
+  .fishing-keys svg {
+    width: calc(var(--wide) * 2px);
   }
 
   .hero-scene:has(.fishing-close) {

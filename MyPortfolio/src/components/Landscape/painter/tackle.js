@@ -193,22 +193,35 @@ function drops({ look, bases }, x, age, dot) {
   }
 }
 
-/* The timing ring, lying on the water round the fish: part of it is gold, and a red mark runs round it. */
+/* The timing ring, lying on the water round the fish: part of it is gold, and a red mark runs round it. Each painted pixel near it gets
+   one colour, so its edges climb in steps like the rest of the picture. */
 function ring({ look }, x, y, R, dot) {
   const { needle, from, to } = want.ring,
     inks = look.ramps[5],
-    band = (a, b, wide, ink) => {
-      for (let f = a; f < b; f += 0.004)
-        for (let q = -wide / 2; q <= wide / 2; q += 0.5)
-          dot(x + Math.sin(f * Math.PI * 2) * (R + q), y - Math.cos(f * Math.PI * 2) * (R + q) * 0.42, css(inks[ink]))
-    },
-    at = needle % 1
-  band(0, 1, 3, 15)
-  band(0, 1, 0.5, HUES.w)
-  band(from - 0.01, to + 0.01, 6, 15)
-  band(from, to, 4, HUES.g)
-  band(at - 0.03, at + 0.03, 9, 15)
-  band(at - 0.016, at + 0.016, 7, HUES.r)
+    flat = 0.42,
+    mark = [Math.round(Math.sin(needle * Math.PI * 2) * R), Math.round(-Math.cos(needle * Math.PI * 2) * R * flat)],
+    wide = Math.ceil(R + 5),
+    tall = Math.ceil(R * flat + 6)
+  for (let j = -tall; j <= tall; j++)
+    for (let i = -wide; i <= wide; i++) {
+      const v = j / flat,
+        far = Math.hypot(i, v) || 1,
+        off = Math.abs(far - R) / Math.hypot(i / far, v / flat / far), // pixels from the line of the ring
+        f = (Math.atan2(i, -v) / (Math.PI * 2) + 1) % 1, // how far round, clockwise from the top
+        [a, b] = [Math.abs(i - mark[0]), Math.abs(j - mark[1])]
+      if (a < 3 && b < 4) {
+        dot(x + i, y + j, RED)
+        continue
+      }
+      const ink =
+        a < 4 && b < 5 && a + b < 7 ? 15 // no corners
+        : f > from && f < to && off < 2 ? HUES.g
+        : f > from - 0.012 && f < to + 0.012 && off < 3 ? 15
+        : off < 0.6 ? HUES.w
+        : off < 1.6 ? 15
+        : null
+      if (ink !== null) dot(x + i, y + j, css(inks[ink]))
+    }
 }
 
 /* The caught fish hanging by its mouth from the tip of the rod, dripping. */
