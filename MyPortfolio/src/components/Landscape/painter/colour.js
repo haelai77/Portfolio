@@ -166,8 +166,9 @@ export function dye(s, c) {
       ].flatMap(([far, near]) => {
         const body = mix(far, near, deep),
           haze = mix(k.haze, body, (0.3 + deep * 0.7) * k.solid)
+        /* Shade fades with distance, as the air in between lightens it. */
         return Array.from({ length: TONES }, (_, t) =>
-          pack(t < 8 ? mix(haze, body, t / 8) : mix(body, mix(body, night, 0.52 + deep * 0.48), (t - 8) / 7)),
+          pack(t < 8 ? mix(haze, body, t / 8) : mix(body, mix(body, night, 0.15 + deep * 0.85), (t - 8) / 7)),
         )
       })
     for (let t = 0; t < TONES; t++) ramp[SAIL + t] = pack(mix(mix(along(k.sail, t / 15), k.ink, 0.16), k.haze, 0.06))

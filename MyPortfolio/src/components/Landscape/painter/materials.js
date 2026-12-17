@@ -26,42 +26,38 @@ export const RANGES = [
   { deep: 1, fine: 1, drop: 45 },
 ]
 
-/* Pixel art reads in clusters: patches of one flat tone with no strays. Average each material with its neighbours, drop it
-   to a few tones, then let any pixel with too little company join the patch around it. */
-const KINDS = [
-    [0, 16, 6],
-    [LEAF, LEAF + 16, 5],
-    [BARK, BARK + 16, 4],
-  ],
-  kindOf = (v) => (v >= SAIL ? -1 : v >= BARK ? 2 : v >= LEAF ? 1 : 0)
-/* Tidy a layer in that way. */
+/* What gets tidied: the tones it covers, how many it is cut down to, how much its contrast is raised, and how much a pixel counts
+   against each of its eight neighbours. Rock keeps more of itself than leaves do, as averaging blurs its cracks. */
+const ROCK = { from: 0, to: TONES, tones: 7, contrast: 1.15, self: 5 },
+  LEAVES = { from: LEAF, to: LEAF + 16, tones: 5, contrast: 1.25, self: 2 },
+  isBark = (v) => v >= BARK && v < SAIL,
+  kindOf = (v) => (v < ROCK.to ? ROCK : v >= LEAVES.from && v < LEAVES.to ? LEAVES : null)
+
+/* Tidy a layer. Pixel art reads in clusters: patches of one flat tone with no strays. Average each pixel with its neighbours, drop it
+   to a few tones, then let any with too little company join the patch around it. Bark only drops to a few tones. */
 function cluster(t, W, H) {
   const out = t.slice()
   for (let y = 1; y < H - 1; y++)
     for (let x = 1; x < W - 1; x++) {
       const o = y * W + x,
         v = t[o],
-        k = kindOf(v)
-      if (k < 0) continue
-      if (k === 2) {
-        out[o] = BARK + Math.round((v - BARK) / 3) * 3
-        continue
-      }
-      const [from, to, tones] = KINDS[k]
+        kind = kindOf(v)
+      if (isBark(v)) out[o] = BARK + Math.round((v - BARK) / 3) * 3
+      if (!kind) continue
+      const { from, to, tones, contrast, self } = kind
       let sum = 0,
         n = 0
       for (let j = -1; j <= 1; j++)
         for (let i = -1; i <= 1; i++) {
           const q = t[o + j * W + i],
-            w = i || j ? 1 : 2
+            w = i || j ? 1 : self
           if (q >= from && q < to) {
             sum += (q - from) * w
             n += w
           }
         }
-      out[o] =
-        from +
-        Math.round((Math.round((clamp((sum / n - 7.5) * 1.25 + 7.5, 0, 15) / 15) * (tones - 1)) / (tones - 1)) * 15) // a little more contrast, then few tones
+      const tone = clamp((sum / n - 7.5) * contrast + 7.5, 0, 15) / 15
+      out[o] = from + Math.round((Math.round(tone * (tones - 1)) / (tones - 1)) * 15)
     }
   for (let pass = 0; pass < 3; pass++)
     for (let y = 1; y < H - 1; y++)
@@ -73,7 +69,8 @@ function cluster(t, W, H) {
           c = out[o - W],
           d = out[o + W],
           same = (v === a) + (v === b) + (v === c) + (v === d)
-        if (kindOf(v) < 0 || kindOf(v) === 2 || same > 1 || (same && (v === a || v === b) && pass)) continue
+        if (!kindOf(v) || same > 1 || (same && (v === a || v === b) && pass)) continue
+        if (same && v < ROCK.to) continue // a crack is a thin line, so one neighbour is company enough
         out[o] = a === b ? a : c === d ? c : a === c || a === d ? a : b === c || b === d ? b : same ? v : a
       }
   return out

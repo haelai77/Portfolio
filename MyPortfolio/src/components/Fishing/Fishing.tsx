@@ -15,7 +15,7 @@ import './Fishing.css'
 
 const LEARNT = 'fishing-learnt'
 const HANG_SECONDS = 2.2 // how long a catch is shown off before its card comes up
-const FREE_SECONDS = 2 // to watch it swim off and the line go back in, before moving out
+const FREE_SECONDS = 2.4 // to watch it swim off and the line go back in, before moving out
 const TIGHT = 0.7 // strain at which the line turns red and it's time to let go
 const FRAYING = 0.84 // and at which it's about to snap
 const REST: Play = { dip: 0, pull: 0, strain: 0, near: 0, shade: 0, ring: null, fish: null, bite: false, fraying: false, snapped: false }

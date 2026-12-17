@@ -209,6 +209,12 @@ function inkLines(t, W, H, n, rock, lit, U) {
     { half: width } = FORMS[form]
   const r = rng(Math.round(id * 1000), 'ink'),
     was = new Map(), // the tone of each cracked pixel before it was
+    /* Noise in straight runs with a corner where they meet, as rock breaks. */
+    bent = (v, seed) => {
+      const at = Math.floor(v),
+        [a, b] = [at, at + 1].map((knot) => n(knot * 1.7 + seed, 1, 31))
+      return a + (b - a) * (v - at)
+    },
     draw = (c, from, long, thick, drift, forks) => {
       const seed = r() * 900,
         steps = Math.max(4, long * h, Math.abs(drift) * w * 0.6) | 0
@@ -221,8 +227,8 @@ function inkLines(t, W, H, n, rock, lit, U) {
         const u =
             (c +
               drift * f +
-              (n((k * 0.05) / U + seed, 1, 31) - 0.5) * 0.16 +
-              (n((k * 0.22) / U + seed, 3, 31) - 0.5) * 0.05) *
+              (bent((k * 0.07) / U, seed) - 0.5) * 0.1 +
+              (bent((k * 0.25) / U, seed + 50) - 0.5) * 0.025) *
             width(d),
           i = Math.round(column(rock, u))
         if (i < 0 || i >= top.length) return
@@ -253,7 +259,7 @@ function inkLines(t, W, H, n, rock, lit, U) {
             continue
           }
           if (!was.has(o)) was.set(o, t[o])
-          const depth = (2.6 + deep * 3.4) * swell * (0.6 + wet * 0.6) * (1 - (Math.abs(dx) / (half + 1)) * 0.5)
+          const depth = (1.4 + deep * 4.2) * swell * (0.6 + wet * 0.6) * (1 - (Math.abs(dx) / (half + 1)) * 0.5)
           t[o] = Math.min(15, Math.max(t[o], Math.round(was.get(o) + depth)))
         }
       }
