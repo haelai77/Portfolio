@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { PageHeader, ForecastChart } from '@components/index'
+import { PageHeader } from '@components/index'
+import ForecastChart from '@components/ForecastChart/ForecastChart'
 import {
   loadAccounts,
   loadForecast,

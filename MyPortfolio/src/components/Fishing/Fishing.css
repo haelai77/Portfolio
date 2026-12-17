@@ -1,9 +1,9 @@
-/* The fishing game's controls, hung below the float in the picture. */
+/* The way into the fishing game, hung below the float in the picture, and its controls once the camera has moved in. */
 
 .fishing {
   position: absolute;
   top: var(--y);
-  left: clamp(84px, var(--x), calc(100% - 84px));
+  left: clamp(var(--side) + 84px, var(--x), 100% - 84px); /* clear of the side panel */
   z-index: 1;
   display: grid;
   justify-items: center;
@@ -11,7 +11,7 @@
 }
 
 /* The button covers the float as well as its own label, so either can be pressed. */
-.fishing__rod {
+.fishing__start {
   width: max-content;
   margin-top: -24px;
   padding: 40px 12px 0;
@@ -21,12 +21,9 @@
   font-size: var(--fs-small);
   font-weight: 600;
   cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
 
-.fishing__rod span {
+.fishing__start span {
   display: grid;
   place-items: center;
   min-width: 112px;
@@ -38,17 +35,11 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
 }
 
-.fishing__rod:hover span {
+.fishing__start:hover span {
   border-color: var(--accent);
 }
 
-.fishing__rod:is(.bite, .reeling) span {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.fishing__rod:active span {
+.fishing__start:active span {
   translate: 0 1px;
 }
 
@@ -67,60 +58,192 @@
   cursor: pointer;
 }
 
-.fishing__panel {
+/* Playing: the whole picture is the button, and the rest of the hero steps aside. */
+.fishing-close {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.fishing-close__scene {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fishing-close__scene:focus-visible {
+  outline: none; /* it fills the view, so there is nothing to point out */
+}
+
+/* The way out: a small cross beside the robot's hat, with its key. */
+.fishing-close__stop {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 44px;
+  height: 44px;
+  margin-left: 36px;
+  border: 0;
+  background: none;
+  color: var(--text);
   display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: 168px;
-  margin-top: var(--space-2);
-  font-size: 0.8125rem;
+  place-items: center;
+  translate: -50% -100%;
+  cursor: pointer;
+}
+
+.fishing-close__stop svg {
+  border-radius: 50%;
+  background: var(--raised);
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.fishing-close__stop:hover svg {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.fishing-close__stop kbd {
+  position: absolute;
+  left: calc(100% - 4px);
+  font: inherit;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
   text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg);
 }
 
-.fishing__bar {
+.fishing-close__help {
+  min-height: 36px;
+  padding-inline: var(--space-3);
+  border-radius: 999px;
+  background: var(--raised);
+  text-decoration: none;
+  text-shadow: none;
+  position: absolute;
+  top: var(--space-4);
+  left: calc(var(--side) + clamp(20px, 5vw, 72px));
+}
+
+@media (hover: none) {
+  .fishing-close__stop kbd {
+    display: none; /* no keys on a phone */
+  }
+
+  .fishing-close__help {
+    min-height: 44px;
+  }
+}
+
+/* They belong to the boat, so they wait for the camera to get there. */
+.fishing-close__stop,
+.fishing-close__say {
+  animation: settle 0.3s 0.9s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fishing-close__stop,
+  .fishing-close__say {
+    animation: none;
+  }
+}
+
+/* What to do now, just under the float, where the player is looking. */
+.fishing-close__say {
+  position: absolute;
+  top: calc(var(--y) + 6%);
+  left: var(--x);
   display: grid;
-  grid-template-columns: 2rem 1fr;
-  align-items: center;
   gap: var(--space-2);
-  width: 100%;
-  text-align: left;
+  width: max-content;
+  max-width: 15rem;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 4px var(--bg), 0 0 8px var(--bg), 0 0 16px var(--bg), 0 0 24px var(--bg);
+  translate: -50%;
+  pointer-events: none;
 }
 
-.fishing__bar i {
+.fishing-close__say:is(.bite, .tight) {
+  font-size: 1.5rem;
+}
+
+.fishing-close__say.tight {
+  color: var(--accent); /* red only ever means let go */
+}
+
+.fishing-close__say i {
+  width: 9rem;
   height: 8px;
+  margin-inline: auto;
   border: 1px solid var(--text);
-  background: linear-gradient(var(--fill, var(--text)) 0 0) 0 0 / calc(var(--full) * 100%) 100% no-repeat var(--bg);
+  background: linear-gradient(var(--text) 0 0) 0 0 / calc(var(--full) * 100%) 100% no-repeat var(--bg);
 }
 
-.fishing__bar.warn {
-  --fill: var(--bad);
+.hero > :not(.hero-scene) {
+  transition: opacity 0.4s, visibility 0.4s;
 }
 
-/* Phones: there's no room under the float, so what's happening goes beside the button, in place of the link down the page. */
+body:has(.fishing-close) .chat-button,
+.hero:has(.fishing-close) > :not(.hero-scene) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Phones: the words are above the picture, not on it, so they stay. */
 @media (max-width: 600px) {
   .fishing {
     left: max(68px, var(--x));
   }
 
-  .fishing__rod {
+  .fishing__start {
     padding-inline: 0;
   }
 
-  .fishing__rod span {
+  .fishing__start span {
     padding-inline: var(--space-3);
   }
 
-  .fishing__panel {
-    position: absolute;
-    bottom: -40px;
-    left: calc(100% + var(--space-3));
-    width: 160px;
+  .fishing-close__stop {
+    margin-left: -34px; /* clear of the flag */
   }
 
-  :has(> .fishing .fishing__panel) ~ .hero-more {
-    visibility: hidden;
+  .fishing-close__stop kbd {
+    left: auto;
+    right: calc(100% - 4px);
+  }
+
+  .fishing-close__say {
+    top: calc(var(--y) + 9%);
+    left: 20px;
+    justify-items: start;
+    font-size: 1.0625rem;
+    text-align: left;
+    translate: none;
+  }
+
+  .fishing-close__say:is(.bite, .tight) {
+    font-size: 1.3125rem;
+  }
+
+  .fishing-close__say i {
+    margin-inline: 0;
+  }
+
+  .hero-scene:has(.fishing-close) {
+    mask-image: none;
+  }
+
+  .hero:has(.fishing-close) > .hero-words {
+    opacity: 1;
+    visibility: visible;
   }
 }

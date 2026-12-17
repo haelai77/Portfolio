@@ -23,11 +23,11 @@ export const ZONES: Zone[] = [
 export const PARTS: Record<string, Part> = {
   me: { name: 'Me', note: 'Logged in', icon: 'person', at: [14, 146, 158] },
   you: { name: 'You', note: 'Just visiting', icon: 'eye', at: [14, 246, 158] },
-  access: { name: 'Access', note: 'Checks it’s me', icon: 'lock', at: [230, 146, 172] },
+  access: { name: 'Access', note: 'Checks the login', icon: 'lock', at: [230, 146, 172] },
   open: { name: 'Public path', note: 'No login needed', icon: 'unlocked', at: [230, 246, 172] },
   tunnel: { name: 'Tunnel', note: 'No open ports', icon: 'cloudflare', at: [438, 146, 106, 176] },
   gemini: { name: 'Gemini', note: 'Answers questions', icon: 'spark', at: [650, 0, 206] },
-  api: { name: 'Private API', note: 'Checks the login again', icon: 'fastapi', at: [614, 146, 252] },
+  api: { name: 'Private API', note: 'Checks the login too', icon: 'fastapi', at: [614, 146, 252] },
   preview: { name: 'Public API', note: 'Hides amounts and names', icon: 'fastapi', at: [614, 246, 252] },
   sync: { name: 'Sync and forecast', note: 'Rules and a forecast model', icon: 'python', at: [614, 366, 252] },
   views: { name: 'Safe views', note: 'Read-only, no tokens', icon: 'shield', at: [976, 146, 208] },
@@ -36,7 +36,7 @@ export const PARTS: Record<string, Part> = {
   image: { name: 'Image', note: 'The packaged app', icon: 'docker', at: [264, 596, 200] },
   banks: { name: 'Banks', note: 'TrueLayer', icon: 'bank', at: [580, 596, 140] },
   stocks: { name: 'Stocks', note: 'Trading 212', icon: 'chart', at: [728, 596, 144] },
-  backup: { name: 'Nightly backup', note: 'Only I have the key', icon: 'save', at: [976, 596, 208] },
+  backup: { name: 'Nightly backup', note: 'Encrypted', icon: 'save', at: [976, 596, 208] },
 }
 
 export const LINKS: Record<string, Link> = {
@@ -60,8 +60,6 @@ export const LINKS: Record<string, Link> = {
 
 /** Words beside the links they describe: where each ends or is centred. */
 export const LABELS: { text: string; at: Point; anchor: 'middle' | 'end'; links: string[] }[] = [
-  { text: 'The server connects out to Cloudflare,', at: [554, 364], anchor: 'end', links: ['tunnel-api', 'tunnel-preview'] },
-  { text: 'so it has no open ports', at: [554, 383], anchor: 'end', links: ['tunnel-api', 'tunnel-preview'] },
   { text: 'AI’s SQL', at: [922, 160], anchor: 'middle', links: ['api-views'] },
   { text: 'Deploys from main', at: [513, 510], anchor: 'end', links: ['image-vm'] },
   { text: 'Every 6 hours', at: [730, 510], anchor: 'end', links: ['accounts-sync'] },
@@ -72,11 +70,11 @@ export const ROUTES: Route[] = [
   {
     name: 'When I use it',
     points: [
-      'Cloudflare Access handles the login and only lets my email through.',
-      'Requests then go down a Cloudflare Tunnel. The server opens that connection itself, so it has no open ports to attack.',
-      'The API checks Cloudflare’s signature on every request, so anything that got around Cloudflare would still be refused.',
-      'When I ask the AI about my spending, its SQL runs with a read-only database login: one query at a time, five seconds, 1,000 rows at most. That login can’t see bank tokens.',
-      'The PIN on this page only stops people reading over my shoulder. It isn’t what protects the data. The login is.',
+      'Cloudflare Access handles the login. Only my email is allowed.',
+      'The server connects out to Cloudflare through a tunnel, so it needs no open ports.',
+      'The API also checks Cloudflare’s signature on each request.',
+      'The AI’s SQL runs on a read-only database login that can’t see bank tokens, limited to five seconds and 1,000 rows.',
+      'The PIN only hides amounts on screen. The login is what protects the data.',
     ],
     parts: ['me', 'access', 'tunnel', 'api', 'gemini', 'views', 'tables'],
     links: ['me-access', 'access-tunnel', 'tunnel-api', 'api-gemini', 'api-views', 'api-tables'],
@@ -84,9 +82,9 @@ export const ROUTES: Route[] = [
   {
     name: 'When you use it',
     points: [
-      'Without a login you can only reach the public API, through the same Cloudflare Tunnel.',
-      'It takes out amounts, names and dates before it sends anything, and this page fills the gaps with made-up numbers.',
-      'You can chat to the AI about me and this site. That chat has no way into the database, so it has no bank data to give away.',
+      'Visitors can only reach the public API, through the same tunnel.',
+      'It removes amounts, names and dates, and the page fills the gaps with made-up numbers.',
+      'The visitors’ AI chat answers questions about me and the site. It can’t reach the database.',
     ],
     parts: ['you', 'open', 'tunnel', 'preview', 'gemini', 'tables'],
     links: ['you-open', 'open-tunnel', 'tunnel-preview', 'preview-gemini', 'preview-tables'],
@@ -104,9 +102,9 @@ export const ROUTES: Route[] = [
   {
     name: 'Deploys and backups',
     points: [
-      'Every push is linted and tested against a throwaway database.',
-      'A push to main also builds a Docker image and deploys it with Oracle Run Command, so the server needs no SSH access.',
-      'Each night an encrypted copy of the database goes to separate storage.',
+      'GitHub Actions lints the code and runs the tests against a temporary database.',
+      'A push to main then builds a Docker image and deploys it with Oracle Run Command, so the server needs no SSH access.',
+      'An encrypted copy of the database is saved to separate storage each night.',
     ],
     parts: ['actions', 'image', 'api', 'preview', 'sync', 'tables', 'backup'],
     links: ['actions-image', 'image-vm', 'tables-backup'],

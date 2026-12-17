@@ -319,6 +319,7 @@ function roots(r, trunk, x, y, ground) {
 /* Paint old wood. Every small patch gets one tone, from which way it faces, the cracks in its bark (long, wandering,
    following the grain), deep folds that open toward the foot, one hollow there and one knot higher up. */
 function timber(g, path, n, pens, fine, sun, y, id, old = false) {
+  if (g === DRY) return // it uses no random numbers
   const strips = clamp(Math.round((Math.max(...path.map((p) => p.w)) / fine) * 0.55), 5, 30),
     w0 = path.w0 ?? path[0].w,
     knot = { v: 4.6 + n(id, 1, 3) * 2, u: n(id, 2, 3) - 0.5 },
@@ -570,8 +571,9 @@ const reach = (parts, masses, q) => {
 
 /* Paint the tree K times too large, then shrink it onto the pixel grid. Each pixel becomes needles or bark, whichever fills
    more of it, in the average tone of that material, so it reads as a detailed painting seen through pixels. Returns a patch
-   of materials: { x, y, w, h, t }, 0 where there is no tree. */
-export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, K = s < 45 ? 3 : 4) {
+   of materials: { x, y, w, h, t }, 0 where there is no tree. On a `fine` grid its lines
+   are thicker to match, and it is large enough already to be painted at its own size. */
+export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, fine = 1, K = fine > 1 ? 1 : s < 45 ? 3 : 4) {
   const x0 = Math.floor(x - s * 1.5),
     y0 = Math.floor(y - s * 1.3),
     W = Math.ceil(s * 3),
@@ -585,7 +587,7 @@ export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, 
     s * K,
     lean,
     { leaf: (t) => `rgb(${Math.round(t * 255)},0,110)`, bark: (t) => `rgb(${Math.round(t * 255)},255,110)` },
-    K * 0.3,
+    K * fine * 0.3,
     kind,
     (px) => (ground(px / K + x0) - y0) * K,
   )

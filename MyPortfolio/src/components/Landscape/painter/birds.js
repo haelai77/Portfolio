@@ -103,8 +103,8 @@ const open = (s, x, y, nearest = 0) =>
     (list, k) =>
       k >= nearest &&
       list.some((p) => {
-        const i = Math.round(x - p.x + s.sail * SPEED[k]),
-          j = Math.round(y - p.y)
+        const i = Math.round((x - p.x + s.sail * SPEED[k]) * p.fine),
+          j = Math.round((y - p.y) * p.fine)
         return i >= 0 && i < p.w && j >= 0 && j < p.h && p.t[j * p.w + i] !== CLEAR
       }),
   )
@@ -116,14 +116,14 @@ export function perches(s, k) {
     spots = [],
     green = (v) => (v >= LEAF && v < BARK) || (v >= SCRUB && v < SHELL)
   for (const p of s.layers[k])
-    for (let i = 2; i < p.w - 2; i += 3) {
-      const x = p.x + i - gone
+    for (let i = 2; i < p.w - 2; i += 3 * p.fine) {
+      const x = p.x + i / p.fine - gone
       if (x < W * (W > 600 ? 0.5 : 0.3) || x > W * 0.96) continue
       let j = 0
       while (j < p.h && p.t[j * p.w + i] === CLEAR) j++
-      const y = p.y + j
-      if (y >= H * 0.54 || !green(p.t[j * p.w + i]) || !green(p.t[(j + 2) * p.w + i])) continue
-      if (!s.quiet[y * W + Math.round(x)] && open(s, x, y, k + 1)) spots.push({ k, x: p.x + i, y })
+      const y = p.y + j / p.fine
+      if (y >= H * 0.54 || !green(p.t[j * p.w + i]) || !green(p.t[(j + 2 * p.fine) * p.w + i])) continue
+      if (!s.quiet[Math.floor(y) * W + Math.round(x)] && open(s, x, y, k + 1)) spots.push({ k, x: p.x + i / p.fine, y })
     }
   return spots
 }

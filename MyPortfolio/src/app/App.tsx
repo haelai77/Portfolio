@@ -3,13 +3,15 @@ import { Route, Routes, useNavigate } from 'react-router-dom'
 import type { PageAction } from '@utils/chat'
 import { PAGES } from '@utils/pages'
 import { usePageChange } from '@utils/usePageChange'
-import { CV, Home, PennyPinch, Projects, Recipies } from './pages'
+import { later } from '@utils/later'
+import { CV, Home, Projects, Recipies } from './pages'
 import { Navbar } from '../components'
 import { useLandscape } from '../components/Landscape/useLandscape'
 import ChatButton from '../components/Chat/ChatButton'
 
 // Loaded when it's first opened.
 const Chat = lazy(() => import('../components/Chat/Chat'))
+const PennyPinch = later(() => import('./pages/PennyPinch')) // its charts are most of the site's code
 const OWNER_KEY = 'pennypinch-owner' // set once this browser has been signed in to PennyPinch
 
 const App = () => {
@@ -43,6 +45,11 @@ const App = () => {
     setAction(wanted)
     navigate('/pennypinch')
   }
+
+  useEffect(() => {
+    const wait = setTimeout(PennyPinch.ready, 3000) // once the first page has settled
+    return () => clearTimeout(wait)
+  }, [])
 
   useEffect(() => {
     if (pathname !== '/pennypinch') setAction(null) // done with: don't repeat it on the next visit

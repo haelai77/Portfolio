@@ -54,7 +54,7 @@ export function sparkle(s) {
       }
       const dx = Math.abs(c - sun.x) / (sun.r * (0.3 + near * 1.5)),
         glow =
-          dx < 1
+          dx < 1 && near > 0.1 // the first of it is lost in the mist
             ? gust.n((c * 0.09) / fine / (0.5 + near) + t * 0.5, (y * 0.55) / fine + t * 0.7) <
               (1 - dx) * (0.95 - near * 0.3)
             : false // sun path: broken dashes, narrow far off and wide close by
@@ -72,8 +72,8 @@ export function sparkle(s) {
 /* The boat as it looks right now; only its flag changes. */
 export const boatNow = (s) => s.boats[((s.t * 7) | 0) % s.boats.length]
 
-/* How far the boat rides up or down on the swell. */
-export const bob = (s) => (Math.sin(s.t * 0.8) * s.H) / 420
+/* How far the boat rides up or down on the swell. It is never rounded, so the boat glides; all that is aboard must move with it. */
+export const bob = (s) => ((Math.sin(s.t * 0.8) + Math.sin(s.t * 1.3 + 1) * 0.25) * s.H) / 400
 
 /* Extra water reflected past each side of the view, so the swell never pulls in an empty edge. */
 export const SPILL = 12
@@ -205,8 +205,9 @@ export function lap(s, p, k) {
         age = clock % 1,
         luck = (key) => s.gust.n(i + key * 97, Math.floor(clock)),
         wide = (3 + luck(1) ** 2 * 22) * size * (0.6 + age * 0.7),
-        x = Math.round((left + a + (b - a) * (luck(2) * 1.2 - 0.1) - wide / 2) * big),
-        y = (base + 1 + Math.round(age ** 1.3 * 17 * size)) * big,
+        spot = a + (b - a) * (luck(2) * 1.2 - 0.1),
+        x = Math.round((left + spot - wide / 2) * big),
+        y = (base + 1 + p.dips[Math.round(clamp(spot, a, b))] + Math.round(age ** 1.3 * 17 * size)) * big,
         shown = Math.sin(Math.PI * age) * (k === 4 ? 0.75 : 0.45)
       page.g.globalAlpha = shown
       page.g.fillStyle = css(s.look.glint)

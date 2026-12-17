@@ -43,8 +43,10 @@ export const noise = (seed) => {
       u = s(x - i),
       w = s(y - j),
       q = s(z - k)
+    const near = mix(mix(at(i, j, k), at(i + 1, j, k), u), mix(at(i, j + 1, k), at(i + 1, j + 1, k), u), w)
+    if (!q) return near // most callers stay on a whole z, which needs only half the work
     return mix(
-      mix(mix(at(i, j, k), at(i + 1, j, k), u), mix(at(i, j + 1, k), at(i + 1, j + 1, k), u), w),
+      near,
       mix(mix(at(i, j, k + 1), at(i + 1, j, k + 1), u), mix(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), u), w),
       q,
     )

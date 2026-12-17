@@ -4,6 +4,7 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import fs from 'fs';
+import { cvPdf } from './cvPdf';
 
 // Mirror index.html to 404.html so SPA (BrowserRouter) deep links resolve on
 // GitHub Pages instead of returning a hard 404.
@@ -28,6 +29,7 @@ export default defineConfig({
       projects: ['tsconfig.app.json'] // ensure it points to the right TS config
     }),
     spa404Fallback(),
+    cvPdf(),
   ],
   resolve: {
     alias: {

@@ -58,7 +58,7 @@ const STEPS: Step[] = [
     title: 'Building a cliff',
     text: [
       'A mountain is one tall block with a few shorter ones in front. Noise cuts ledges and crags into the outline, so the sides climb in steps like the limestone peaks in Guilin.',
-      'Then the rock is shaded, which is the next step. Last come the bushes, along the tops and in patches picked by more noise.',
+      'Then the rock is shaded and the bushes are planted, which are the next two steps.',
     ],
   },
   {
@@ -67,6 +67,14 @@ const STEPS: Step[] = [
     text: [
       'There’s no 3D model. Each block is treated as if it were round, so it’s light facing the sun and gets darker going round.',
       'It’s then darkened at the edges, the waterline and under the trees, where less light gets in. Noise roughens all of it, and adds lumps that are light on the sun’s side and dark on the other. The result is rounded to one of 16 tones, which gives it the pixel art look. Cracks then run down from the top, darkening the rock they cross, and the front pine throws its shadow on the rock below.',
+    ],
+  },
+  {
+    picture: 'bushes',
+    title: 'Planting the bushes',
+    text: [
+      'The code tries spots in rows down the rock, each nudged by noise. A bush grows near the top, or where another layer of noise is high, which is why they come in patches. Steep rock gets fewer, and the shade and the waterline get more.',
+      'Each bush is a ragged circle in four flat tones, light towards the sun and dark underneath. They’re painted from the top down, so each overlaps the one behind, then the rock just below is darkened so they don’t look stuck on.',
     ],
   },
   {
@@ -139,7 +147,7 @@ const STEPS: Step[] = [
     picture: 'ink',
     title: 'Painting it in',
     text: [
-      'When the page loads, the picture soaks in like ink on wet paper. Every pixel is given a time to appear: the sky spreads out from the sun, then the water, then the hills from far to near.',
+      'When the page loads, the picture soaks in like ink on wet paper. Every pixel is given a time to appear: the sun first, then the water, then the sky and fog rolling out from the sun, then the hills from far to near.',
       'A pixel starts as a pale wash and reaches full strength a moment later. Noise shifts the times slightly, which gives the ragged edge. I copied how ink diffuses through wet paper, but only the look of it. Simulating real ink would be far too slow.',
     ],
   },
@@ -161,10 +169,10 @@ const WorkersDiagram = () => (
     {[
       [30, 140, 160, 80, 'This page', 'Seed and theme'],
       [240, 120, 170, 120, 'Painter', 'Draws every frame'],
-      [460, 30, 150, 60, 'Maker 1', 'Far hills'],
+      [460, 30, 150, 60, 'Maker 1', 'Near hills'],
       [460, 110, 150, 60, 'Maker 2', 'Tall cliffs'],
       [460, 190, 150, 60, 'Maker 3', 'Right-hand pine'],
-      [460, 270, 150, 60, 'Maker 4', 'Left pine, boat'],
+      [460, 270, 150, 60, 'Maker 4', 'Boat, far hills'],
     ].map(([x, y, w, h, name, note]) => (
       <g key={name}>
         <rect x={x} y={y} width={w} height={h} rx="8" />
@@ -213,6 +221,9 @@ const PARTS = STEPS.reduce<{ name: string; steps: { title: string; i: number }[]
   return parts
 }, [])
 
+/** A step's number as shown: the introduction is 00. */
+const numbered = (i: number) => String(i).padStart(2, '0')
+
 /** The button and its popup. Arrow keys move between steps. */
 const LandscapeStory = ({ look }: { look: Look }) => {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -258,7 +269,10 @@ const LandscapeStory = ({ look }: { look: Look }) => {
                 <ol>
                   {steps.map(({ title, i }) => (
                     <li key={title}>
-                      <button type="button" aria-current={i === at ? 'step' : undefined} onClick={() => go(i)}>{title}</button>
+                      <button type="button" aria-current={i === at ? 'step' : undefined} onClick={() => go(i)}>
+                        <span className="story__number">{numbered(i)}</span>
+                        {title}
+                      </button>
                     </li>
                   ))}
                 </ol>
@@ -280,11 +294,11 @@ const LandscapeStory = ({ look }: { look: Look }) => {
             </div>
             <footer className="story__foot">
               <button type="button" className="btn btn--ghost" onClick={() => go(at - 1)} disabled={at === 0}>Back</button>
-              <span className="story__count">{at + 1} of {STEPS.length}</span>
+              <span className="story__count">{numbered(at)} of {STEPS.length - 1}</span>
               <select className="story__jump" aria-label="Go to page" value={at} onChange={(e) => go(+e.target.value)} onKeyDown={(e) => e.stopPropagation()}>
                 {PARTS.map(({ name, steps }) => (
                   <optgroup key={name} label={name}>
-                    {steps.map(({ title, i }) => <option key={title} value={i}>{title}</option>)}
+                    {steps.map(({ title, i }) => <option key={title} value={i}>{numbered(i)} {title}</option>)}
                   </optgroup>
                 ))}
               </select>

@@ -34,6 +34,20 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # The build makes the CV's PDF with Tectonic, a small LaTeX.
+      - name: Keep Tectonic's packages between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/tectonic
+          key: tectonic-0.17.0
+
+      - name: Set up Tectonic
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/tectonic.tgz" "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz"
+          echo "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7  $RUNNER_TEMP/tectonic.tgz" | sha256sum -c
+          tar xzf "$RUNNER_TEMP/tectonic.tgz" -C "$RUNNER_TEMP"
+          echo "TECTONIC=$RUNNER_TEMP/tectonic" >> "$GITHUB_ENV"
+
       - name: Build (type-checks first)
         run: npm run build
 

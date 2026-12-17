@@ -22,13 +22,14 @@ const Landscape = ({ landscape, className }: Props) => {
     }
   }, [setPainting])
 
-  useEffect(() => {
-    if (host.current?.hasChildNodes()) getLandscape(setPainting).show({ seed, theme })
-  }, [seed, theme, setPainting])
-
+  // Before the picture is asked for, so its flock starts at the right size.
   useEffect(() => {
     if (host.current?.hasChildNodes()) getLandscape(setPainting).tune(tune)
   }, [tune, setPainting])
+
+  useEffect(() => {
+    if (host.current?.hasChildNodes()) getLandscape(setPainting).show({ seed, theme })
+  }, [seed, theme, setPainting])
 
   return (
     <div

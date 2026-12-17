@@ -28,11 +28,6 @@ const HowItsBuilt = () => {
           </button>
         ))}
       </div>
-      <ul className="how__points">
-        {route.points.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
-      </ul>
       <ArchitectureDiagram route={route} />
       <ol className="how__steps">
         {route.parts.map((id) => {
@@ -46,6 +41,11 @@ const HowItsBuilt = () => {
           )
         })}
       </ol>
+      <ul className="how__points">
+        {route.points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
     </section>
   )
 }

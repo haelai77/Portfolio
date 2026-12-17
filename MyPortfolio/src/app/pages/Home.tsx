@@ -13,7 +13,7 @@ const history = [
   { when: '2025 – now', what: 'Software and ML engineer', where: 'Alloyed, Oxford' },
   { when: '2024 – 25', what: 'MSc Data Science and Machine Learning, Distinction', where: 'UCL' },
   { when: '2024', what: 'DevOps intern, High Performance Computing Group', where: 'University of Bristol' },
-  { when: '2021 – 24', what: 'BSc Computer Science, First', where: 'University of Bristol' },
+  { when: '2021 – 24', what: 'BSc Computer Science, First Class Honours', where: 'University of Bristol' },
 ]
 
 /** Slide the page down past the landscape. */

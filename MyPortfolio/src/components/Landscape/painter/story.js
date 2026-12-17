@@ -8,7 +8,7 @@ import { JOBS, clouds, compose } from './land.js'
 import { BARK, CLEAR, LEAF, SAIL, SCRUB, SPEED, clamp, cut, ease } from './materials.js'
 import { HABIT_NAMES, pine, pixelled } from './pine.js'
 import { hash, noise, rng } from './random.js'
-import { massif, paintRock } from './rock.js'
+import { bushes, crown, massif, paintRock } from './rock.js'
 import { sparkle } from './water.js'
 
 const W = 320,
@@ -145,9 +145,9 @@ function view(s, to = g, parts = 6, sail = 0, t = 0) {
   for (const [p, k, gone] of shown) stand(s, p, k, gone, to)
 }
 
-/* Draw one piece of land, or the boat, down to where the water hides the rest. */
+/* Draw one piece of land, or the boat, whose hull goes on below the water. */
 function stand(s, p, k, gone = 0, to = g) {
-  const above = Math.min(p.h, s.bases[k] - p.y) * BIG
+  const above = (k === 5 ? Math.min(p.h, s.bases[k] - p.y) : p.h) * BIG
   to.drawImage(p.art, 0, 0, p.art.width, above, (p.x - gone) * BIG, p.y * BIG, p.art.width, above)
 }
 
@@ -474,6 +474,58 @@ const STEPS = {
     }
   },
 
+  /* Bushes being planted on one block of bare rock, with one of them enlarged beside it. */
+  bushes(seed, colours) {
+    const { look } = planned(seed, colours),
+      { n } = noise(`${seed}/karst`),
+      ramp = look.ramps[3],
+      rock = massif(n, rng(seed, 'shade'), 104, H - 10, 230, 138, 0.8, 1)[0],
+      spots = [...bushes(n, rock, 1, 1)].filter((b) => b.x >= 0 && b.x < W),
+      grown = spots.filter((b) => b.tones),
+      bare = new Uint8Array(W * H).fill(CLEAR),
+      one = new Uint8Array(W * H).fill(CLEAR),
+      ONE = { x: 258, y: 84, size: 26 }, // the enlarged bush
+      picture = (t) => pad(W, H, (px) => t.forEach((v, o) => v !== CLEAR && (px[o] = ramp[v])), BIG)
+    paintRock(bare, W, H, n, rock, 1, 1, 1, { x: 0, r: Infinity })
+    const whole = bare.slice()
+    paintRock(whole, W, H, n, rock, 1, 1)
+    crown(one, W, H, n, ONE.x, ONE.y, ONE.size, 1, grown.find((b) => b.tones.at(-1) === 12)?.tones ?? grown[0].tones, H)
+    const [rockArt, wholeArt, oneArt] = [bare, whole, one].map(picture)
+    let planted = 0,
+      growing = bare.slice(),
+      art = rockArt
+    /* Have just the first `many` bushes on the rock. */
+    const plant = (many) => {
+      if (many === planted) return
+      if (many < planted) [planted, growing] = [0, bare.slice()]
+      for (; planted < many; planted++) {
+        const b = grown[planted]
+        crown(growing, W, H, n, b.x, b.y, b.size, 1, b.tones, rock.base)
+      }
+      art = picture(growing)
+    }
+    return (t) => {
+      const now = t % 15
+      box(colours.sky.at(-1), 0, 0, W, H)
+      plant(Math.round(grown.length * clamp((now - 6.5) / 5, 0, 1)))
+      g.drawImage(now > 11.6 ? wholeArt : art, 0, 0)
+      if (now < 6.5) {
+        const shown = spots.length * clamp(now / 2, 0, 1)
+        spots.forEach((b, i) => {
+          if (i > shown) return
+          g.globalAlpha = b.tones ? 1 : 1 - ease(3, 4, now) // the rest fade out
+          box(b.tones && now > 3 ? colours.sun[0] : colours.paper, b.x - 0.5, b.y - 0.5, 1.5, 1.5)
+        })
+        g.globalAlpha = 1
+      }
+      g.globalAlpha = ease(6.5, 7.3, now)
+      g.drawImage(oneArt, 0, 0)
+      words(colours.text, 'One bush', ONE.x, 136, { bold: true, align: 'center' })
+      g.globalAlpha = 1
+      caption(colours, now < 3 ? '1. Try spots in rows' : now < 6.5 ? '2. Keep the tops and some patches' : '3. Paint them from the top down')
+    }
+  },
+
   /* How a rock face is shaded: the same block four times, each with one more pass. The sums are those in `paintRock`, cut down. */
   shade(seed, colours) {
     const { look } = planned(seed, colours),
@@ -635,7 +687,7 @@ const STEPS = {
       box('#f4f4f4', 0, 0, W, H, to)
       for (const p of [...s.pieces, s.boat])
         to.drawImage(
-          pad(p.w, p.h, (px) => p.t.forEach((v, o) => v !== CLEAR && (px[o] = plain(v))), BIG),
+          pad(p.w, p.h, (px) => p.t.forEach((v, o) => v !== CLEAR && (px[o] = plain(v))), BIG / p.fine),
           p.x * BIG,
           p.y * BIG,
         )
@@ -674,15 +726,17 @@ const STEPS = {
     for (let y = 0, o = 0; y < H; y++)
       for (let x = 0; x < W; x++, o++)
         when[o] =
-          y < s.shore
-            ? 0.1 + (Math.hypot(x - s.sun.x, y - s.sun.y) / W) * 1.6
-            : 1 + ((y - s.shore) / (H - s.shore)) * 0.9 + n(x * 0.03, y * 0.5) * 0.5
+          y >= s.shore
+            ? 0.5 + ((y - s.shore) / (H - s.shore)) * 0.7 + n(x * 0.03, y * 0.5) * 0.5
+            : Math.hypot(x - s.sun.x, y - s.sun.y) <= s.sun.r
+              ? 0.1
+              : 1.1 + (Math.hypot(x - s.sun.x, y - s.sun.y) / W) * 1.6
     for (const p of [...s.pieces, { ...s.boat, k: 5 }])
       for (let o = 0; o < p.t.length; o++) {
-        const x = p.x + (o % p.w),
-          y = p.y + ((o / p.w) | 0)
+        const x = p.x + (((o % p.w) / p.fine) | 0),
+          y = p.y + ((o / p.w / p.fine) | 0)
         if (p.t[o] !== CLEAR && x >= 0 && x < W && y < s.bases[p.k])
-          when[y * W + x] = 1.6 + p.k * 0.45 + ((s.shore - y) / H) * 0.9
+          when[y * W + x] = 2.1 + p.k * 0.45 + ((s.shore - y) / H) * 0.9
       }
     for (let y = 0, o = 0; y < H; y++)
       for (let x = 0; x < W; x++, o++) when[o] += (n(x * 0.06, y * 0.06, 5) - 0.5) * 0.7

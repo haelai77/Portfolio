@@ -86,13 +86,14 @@ function label(number: number): string {
   return text ? `“${text.slice(0, 40)}”` : 'a control'
 }
 
-/** The closest fit for some words on a page: the element that says them and least else. */
+/** The closest fit for some words on a page: the element that says them and least else. A page's index is left out, as it only
+ *  names what is further down. */
 function find(page: Element, words: string): HTMLElement | undefined {
   const plain = (text: string | null) => (text ?? '').replace(/[[\]\s]+/g, ' ').trim().toLowerCase()
   const wanted = plain(words)
   let best: HTMLElement | undefined
   let shortest = Infinity
-  for (const el of page.querySelectorAll<HTMLElement>('*')) {
+  for (const el of page.querySelectorAll<HTMLElement>(':not(nav, nav *)')) {
     for (const text of [plain(el.textContent), plain(nameOf(el))]) {
       if (!wanted || text.length >= shortest || !text.includes(wanted) || !el.getClientRects().length) continue
       best = el

@@ -31,7 +31,7 @@ const smooth = (a, b, v) => {
 }
 
 /* Make a flock of `count` swifts, already warmed up and flying. They keep off the circle `sun` {x, y, r}, so it stays clear. */
-export const makeFlock = (seed, count = 140, sun = null) => {
+export const makeFlock = (seed, count = 140, sun = null, flown = 150) => {
   const r = rng(seed, 'flock'),
     air = noise(`${seed}/flock`).n,
     phase = Array.from({ length: 12 }, r)
@@ -340,7 +340,7 @@ export const makeFlock = (seed, count = 140, sun = null) => {
   }
   fillGrid()
   for (let i = 0; i < count; i++) look(i)
-  for (let i = 0; i < 150; i++) tickOnce()
+  for (let i = 0; i < flown; i++) tickOnce() // until it flies as one
 
   return {
     birds,

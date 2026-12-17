@@ -8,7 +8,7 @@ const tech = (label: string, file: string) => ({ label, iconSrc: logo(file) })
 export const work = [
   {
     title: 'Full-stack apps',
-    about: 'A data platform and internal dashboards, from the database and APIs to the pages.',
+    about: 'A platform for high-volume data ingestion, statistical process control and monitoring, and internal dashboards, from the database and APIs to the pages.',
     tools: [
       tech('.NET', 'dotnet-core'),
       tech('C#', 'c-sharp'),

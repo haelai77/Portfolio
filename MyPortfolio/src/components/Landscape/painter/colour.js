@@ -4,10 +4,9 @@ import { sitting } from './birds.js'
 import { SHELL } from './boat.js'
 import { BARK, CLEAR, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease, spread } from './materials.js'
 import { moonlit } from './moon.js'
-import { bayer, noise } from './random.js'
+import { reeds } from './plants.js'
+import { bayer, noise, rng } from './random.js'
 import { stars } from './stars.js'
-import { unrig } from './tackle.js'
-import { SPILL } from './water.js'
 
 const KINDS_MAX = SHELL + 12 // one more than the largest material number
 
@@ -29,6 +28,10 @@ const along = (keys, t) => {
   return mix(keys[k], keys[k + 1], f - k)
 }
 
+const STEPS = 26, // shades from one end of any of these to the other
+  steps = (fn) => Array.from({ length: STEPS + 1 }, (_, i) => fn(i / STEPS)),
+  at = (v, b) => clamp(Math.round(clamp(v, 0, 1) * STEPS + b), 0, STEPS) // the nearest shade, dithered by b
+
 /* The face of the sun, (u, v) from its middle in radii: where to look along its colours, 0 to 1, and how much cloud crosses
    it. Broad bands of colour wander a little, and thin streaks of cloud gather toward the bottom. */
 function face(n, u, v, moon) {
@@ -37,10 +40,10 @@ function face(n, u, v, moon) {
   return [v * 0.5 + 0.5 + soft, v > -0.25 && n.fbm(u * 1.1, v * 9, 62, 2) > 0.74 - v * 0.24 ? 0.5 : 0]
 }
 
-/* Work out every colour for this scene: the sky with sun and clouds, a ramp for each range, and the whole reflection. */
-export function dye(s, c) {
-  const { wide, H, shore, sun, cloud } = s
-  let k = {
+/* A theme's colours, and from them the steps from the top of the sky to the bottom, from there to the glow, and across the sun.
+   `sunAt(x, y, i)` is the sun at a point, where the sky is at step i. */
+function light({ seed, shore, sun }, c) {
+  const k = {
       dusk: 0.12, // how much sky is in the deepest shadows: too much and they match the lit side, and shapes go flat
       solid: c.solid ?? (c.dark ? 0.62 : 0.35), // how much of its own colour sunlit rock keeps
       ...Object.fromEntries(
@@ -49,27 +52,53 @@ export function dye(s, c) {
           .map(([key, v]) => [key, Array.isArray(v) ? v.map(rgb) : rgb(v)]),
       ),
     },
+    glow = steps((t) => along(k.sky, t)).map((c) => steps((t) => mix(c, k.glow, t))),
+    inked = glow.map((row) => row.map(pack)),
+    disc = steps((t) => along(k.sun, t)),
+    disk = disc.map(pack),
+    look = noise(`${seed}/sun`)
+  /* Which step of the sun a point shows, and its colour. */
+  const sunAt = (x, y, i = at(y / shore, bayer(x, y))) => {
+    const b = bayer(x, y),
+      [tone, streak] = face(look, (x - sun.x) / sun.r, (y - sun.y) / sun.r, c.moon),
+      j = at(Math.round(tone * 7) / 7, b * 0.6) // a few flat bands, dithered where they meet
+    return [j, streak ? blend(disk[j], inked[i][at(0.55, b)], streak) : disk[j]]
+  }
+  return { k, glow, inked, disc, disk, sunAt }
+}
+
+/* Only the sun, which takes no time, to show while the rest is being worked out: where it goes and a picture of it. */
+export function sunAlone(s, c) {
+  const { sun, shore } = s,
+    { sunAt } = light(s, c),
+    left = Math.floor(sun.x - sun.r),
+    top = Math.floor(sun.y - sun.r),
+    side = Math.ceil(sun.r * 2) + 2
+  const art = pad(side, side, (px) =>
+    px.forEach((_, o) => {
+      const x = left + (o % side),
+        y = top + Math.floor(o / side)
+      if (y < shore && Math.hypot(x - sun.x, y - sun.y) <= sun.r) px[o] = sunAt(x, y)[1]
+    }),
+  )
+  return { art, left, top, shown: 1 }
+}
+
+/* Work out every colour for this scene: the sky with sun and clouds, a ramp for each range, and the whole reflection. */
+export function dye(s, c) {
+  const { wide, H, shore, sun, cloud } = s,
+    { k, glow, inked, disc, disk, sunAt } = light(s, c),
     sky = new Uint32Array(wide * shore),
     bare = new Uint32Array(wide * shore),
     plain = new Uint32Array(wide * shore), // no clouds: what land fades into behind the words, so no cloud crosses a tree
-    gold = pack(rgb(c.glow)),
-    STEPS = 26
+    gold = pack(rgb(c.glow))
   k.pool = k.sky.at(-2)
-
-  const steps = (fn) => Array.from({ length: STEPS + 1 }, (_, i) => fn(i / STEPS)),
-    air = steps((t) => along(k.sky, t)),
-    disc = steps((t) => along(k.sun, t)),
-    puffs = steps((t) => along(k.cloud, t)),
-    at = (v, b) => clamp(Math.round(clamp(v, 0, 1) * STEPS + b), 0, STEPS)
-  const glow = air.map((c) => steps((t) => mix(c, k.glow, t))),
-    inked = glow.map((row) => row.map(pack)),
+  const puffs = steps((t) => along(k.cloud, t)),
     veil = [0.5, 0.12].map((keep) =>
       glow.map((row, i) =>
         row.map((c) => pack(mix(puffs[clamp(Math.round(i * 1.15 - 0.15 * STEPS), 0, STEPS)], c, keep))),
       ),
     ),
-    disk = disc.map(pack),
-    look = noise(`${s.seed}/sun`),
     shine = disc.map((c) => pack(mix(puffs[STEPS - 4], c, 0.12)))
   for (let y = 0; y < shore; y++)
     for (let x = 0; x < wide; x++) {
@@ -80,10 +109,9 @@ export function dye(s, c) {
         i = at(y / shore, b),
         far = clamp((Math.abs(x - sun.x) / wide) * 1.5 - 0.12, 0, 0.75)
       if (d <= 1) {
-        const [tone, streak] = face(look, (x - sun.x) / sun.r, (y - sun.y) / sun.r, c.moon),
-          j = at(Math.round(tone * 7) / 7, b * 0.6) // a few flat bands, dithered where they meet
-        plain[y * wide + x] = streak ? blend(disk[j], inked[i][at(0.55, b)], streak) : disk[j]
-        sky[y * wide + x] = puff === 2 ? shine[j] : plain[y * wide + x]
+        const [j, colour] = sunAt(x, y, i)
+        plain[y * wide + x] = colour
+        sky[y * wide + x] = puff === 2 ? shine[j] : colour
       } else {
         const ring = c.halo ? 0.2 * Math.exp(-(((d - 2.2) / 0.06) ** 2)) : 0, // ice in thin cloud bends light into a ring
           j = at(0.5 * Math.exp(-(d - 1) * 0.9) + 0.4 * Math.exp(-(d - 1) * 7) + ring, b)
@@ -198,6 +226,7 @@ export function dye(s, c) {
     damp,
     haze,
     glint: pack(k.glint),
+    lanterns: c.lanterns,
     warm: pack(k.warm),
     paper: pack(k.paper),
     page: c.paper,
@@ -205,10 +234,10 @@ export function dye(s, c) {
   }
 }
 
-/* Which row of the picture the water shows at this depth, for something standing on row `base`. */
-const mirrored = (s, row, base) => base - Math.round((s.shore + row - base) * 1.12)
+/* Which row of the picture the water shows at this depth, for something standing on row `base`; to part of a row on a `fine` grid. */
+const mirrored = (s, row, base, fine = 1) => base - Math.round((s.shore + row - base) * 1.12 * fine) / fine
 
-/* A still picture, filled by `paint(pixels)`. With `times`, each pixel is blown up to a square that many pixels wide. */
+/* A still picture, filled by `paint(pixels)`. With `times`, each pixel becomes a square that many pixels wide. */
 export function pad(w, h, paint, times = 1) {
   const image = new ImageData(Math.max(1, w), Math.max(1, h)),
     c = new OffscreenCanvas(image.width, image.height),
@@ -216,7 +245,7 @@ export function pad(w, h, paint, times = 1) {
   paint(new Uint32Array(image.data.buffer))
   cg.putImageData(image, 0, 0)
   if (times === 1) return c
-  const large = new OffscreenCanvas(c.width * times, c.height * times),
+  const large = new OffscreenCanvas(Math.ceil(c.width * times), Math.ceil(c.height * times)),
     lg = large.getContext('2d')
   lg.imageSmoothingEnabled = false
   lg.drawImage(c, 0, 0, large.width, large.height)
@@ -229,39 +258,149 @@ const hazy = (s, a) => ((s.look.haze & 0xffffff) | (Math.round(clamp(a, 0, 1) * 
 /* Rows of hull kept below the waterline, to show when the boat rides up. */
 export const DIP = 4
 
+/* Boulders lying along the foot of a rock `w` pixels wide: big ones where it breaks off, each with small ones round it, and a few
+   standing alone further out. `near` is how far in front of the waterline each lies: never far, or the boat would sail into them.
+   Far ones come first. */
+function heap(r, w, solid, U) {
+  const found = [],
+    drop = (x, size, near) =>
+      found.push({
+        x,
+        size,
+        near,
+        id: r() * 90,
+        corners: [-1, -0.62 + r() * 0.2, -0.2 + r() * 0.3, 0.35 + r() * 0.3, 1], // across it, where its faces meet
+        tall: [0, 0.3 + r() * 0.25, 0.42 + r() * 0.3, 0.2 + r() * 0.25, 0].map((v) => v * size),
+      }),
+    group = (x, size, near) => {
+      drop(x, size, near)
+      for (let i = r() * 3; i > 0; i--)
+        drop(x + (r() - 0.5) * size * 2.4, size * (0.25 + r() * 0.3), near + r() * U)
+    }
+  for (let x = 0; x <= w; x++) {
+    const way = solid(x - 1) - solid(x) // 1 where the rock ends, -1 where it starts
+    if (way) {
+      group(x - way * 3 * U, (11 + r() * 6) * U, r() * 1.5 * U)
+      if (r() < 0.75) group(x + way * (20 + r() * 20) * U, (5 + r() * 6) * U, (1 + r() * 2) * U)
+    } else if (solid(x) && r() < 0.016 / U) group(x, (5 + r() * 8) * U, r() * 1.5 * U)
+  }
+  return found.sort((a, b) => a.near - b.near)
+}
+
+/* Stand the nearest land in the water: its foot is ragged, boulders lie along it, and everything is a little darker, being wet,
+   where it meets the surface. Mist hides the foot of the rest. `dips` keeps how far below the waterline each column now reaches. */
+function ground(s, p, k) {
+  p.dips = new Uint8Array(p.w)
+  const U = s.H / 300,
+    base = s.bases[k] - p.y
+  if (k !== 4 || base > p.h || base < 1) return
+  const side = Math.ceil(56 * U), // room for what lies beyond the rock
+    w = p.w + side * 2,
+    h = Math.max(p.h, base + Math.ceil(16 * U)),
+    t = new Uint8Array(w * h).fill(CLEAR),
+    loose = new Uint8Array(w * h), // which pixels are boulder
+    dips = new Uint8Array(w),
+    { n } = noise(`${s.seed}/boulders`),
+    solid = (x) => +(x >= 0 && x < p.w && p.t[(base - 1) * p.w + x] !== CLEAR)
+  for (let y = 0; y < p.h; y++) t.set(p.t.subarray(y * p.w, (y + 1) * p.w), y * w + side)
+  for (let x = 0; x < p.w; x++) {
+    if (!solid(x)) continue
+    const dip = (dips[x + side] = Math.round(clamp(n(x / (11 * U), 3) * 1.5 - 0.35, 0, 1) * 5 * U))
+    for (let y = base; y < base + dip; y++) t[y * w + x + side] = p.t[(y - dip) * p.w + x]
+  }
+  for (const { x: mid, size, near, corners, tall, id } of heap(rng(`${s.seed}/boulders`, Math.round(p.x)), p.w, solid, U)) {
+    const face = (u) => clamp(corners.findIndex((c) => c >= u) - 1, 0, 3),
+      from = mid + side - size
+    for (let x = Math.max(0, Math.ceil(from)); x < Math.min(w, from + size * 2); x++) {
+      const u = (x - from) / size - 1,
+        f = face(u),
+        part = (u - corners[f]) / (corners[f + 1] - corners[f]),
+        top = Math.round(base + near - tall[f] - (tall[f + 1] - tall[f]) * part),
+        foot = Math.min(h - 1, Math.round(base + near + Math.sqrt(1 - u * u) * size * 0.14))
+      for (let y = Math.max(0, top); y < foot; y++) {
+        const down = (y - top) / (foot - top),
+          lean = u - ((y - top) / size) * 0.35 + (n(y / (3 * U), id) - 0.5) * 0.12, // the edges between faces slant
+          tone = [5, 3, 8, 12][face(clamp(lean, -0.99, 1))] + (down < 0.18 ? -2 : down * 3)
+        t[y * w + x] = clamp(Math.round(tone + (n(x / (2.5 * U), y / (2 * U), id) - 0.5) * 4), 0, 14)
+        loose[y * w + x] = 1
+      }
+      dips[x] = Math.max(dips[x], foot - base)
+    }
+  }
+  marsh(t, w, h, rng(`${s.seed}/reeds`, Math.round(p.x)), base, dips, side, p.x > s.W / 2, U)
+  for (let x = 0; x < w; x++) {
+    const line = base + dips[x],
+      wet = Math.round((0.5 + n(x / (5 * U), 7) * 2) * U)
+    for (let y = line - wet; y < line; y++) if (t[y * w + x] < TONES) t[y * w + x] = Math.min(14, t[y * w + x] + 4)
+  }
+  Object.assign(p, { t, w, h, dips, loose, x: p.x - side })
+}
+
+/* Reeds in the shallows at a rock's ends, thickest at the end facing open water, which is on the left of a rock on the `right`.
+   Lowers `dips`, where each column meets the water, to their feet. */
+function marsh(t, w, h, r, base, dips, side, right, U) {
+  let lo = side,
+    hi = w - side - 1
+  while (lo < hi && t[(base - 1) * w + lo] === CLEAR) lo++
+  while (hi > lo && t[(base - 1) * w + hi] === CLEAR) hi--
+  for (const [part, size, many, chance] of [
+    [0.02, 27, 26, 0.75],
+    [0.16, 19, 14, 0.6],
+    [0.8, 22, 18, 0.5],
+  ]) {
+    if (r() > chance) continue
+    const x = Math.round(lo + (hi - lo) * (right ? part : 1 - part)),
+      reach = Math.round(24 * U),
+      foot = Math.min(h - 1, base + Math.round(7 * U))
+    reeds(t, w, h, r, x, base + Math.round(3 * U), size * U, Math.round(many * Math.max(1, U)), U)
+    for (let a = Math.max(0, x - reach); a < Math.min(w, x + reach); a++) {
+      let b = foot
+      while (b >= base && t[b * w + a] === CLEAR) b--
+      dips[a] = Math.max(dips[a], b - base + 1)
+    }
+  }
+}
+
 /* Colour a piece of land, its reflection, and the mist that travels with it. */
 export function colour(s, p, k) {
+  if (!p.dips && k < 5) ground(s, p, k)
   const { big, shore, H } = s,
+    { fine } = p,
     base = s.bases[k],
     foot = Math.max(1, base - p.y),
-    second = spread(p.w, p.h, 3, (x, y) => s.look.hue(x * 0.016, y * 0.03, k) * 0.8 + 0.36 * ease(0.4, 1, y / foot)),
-    hued = (v, x, y) => (v < TONES && second[y * p.w + x] + bayer(x, y) * 0.16 > (k > 3 ? 0.86 : 0.72) ? v + TONES : v), // patches of the second rock colour, most at the foot
+    second = spread(p.w, p.h, 3 * fine, (x, y) => s.look.hue((x / fine) * 0.016, (y / fine) * 0.03, k) * 0.8 + 0.36 * ease(0.4, 1, y / fine / foot)),
+    hued = (v, x, y) => (v < TONES && !p.loose?.[y * p.w + x] && second[y * p.w + x] + bayer(x, y) * 0.16 > (k > 3 ? 0.86 : 0.72) ? v + TONES : v), // patches of the second rock colour, most at the foot
     ramp = s.look.ramps[k],
     tints = s.look.tints[k],
+    foam = noise(`${s.seed}/foam`).n,
     from = Math.max(0, base - shore - (k === 5 ? DIP : 0)),
-    rows = clamp(Math.ceil((base - p.y) / 1.12) + base - shore + 1, from + 1, H - shore) - from
+    rows = clamp(Math.ceil((base - p.y) / 1.12) + base - shore + 1 + (p.dips ? 2 * Math.max(...p.dips) : 0), from + 1, H - shore) - from
   p.art = pad(
     p.w,
     p.h,
     (px) => {
       for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = ramp[hued(p.t[o], o % p.w, (o / p.w) | 0)]
     },
-    big,
+    big / fine,
   )
   p.echo = pad(
     p.w,
-    rows,
+    rows * fine,
     (px) => {
-      for (let y = 0; y < rows; y++) {
-        const j = mirrored(s, from + y, base) - p.y
-        if (j >= 0 && j < p.h)
-          for (let x = 0; x < p.w; x++) {
-            const v = p.t[j * p.w + x]
-            if (v !== CLEAR) px[y * p.w + x] = tints[(from + y) * KINDS_MAX + hued(v, x, j)]
-          }
+      for (let x = 0; x < p.w; x++) {
+        const line = base + (p.dips?.[x] ?? 0) // where this column meets the water
+        for (let o = x, y = from; o < px.length; o += p.w, y += 1 / fine) {
+          if (k < 5 && y < line - shore) continue // only the boat's goes on above the waterline, for when it rides up
+          const j = (Math.min(k < 5 ? line - 1 / fine : H, mirrored(s, y, line, fine)) - p.y) * fine
+          if (j < 0 || j >= p.h) continue
+          const v = p.t[j * p.w + x]
+          if (v === CLEAR) continue
+          const lapped = k === 4 && y === line - shore && foam(x * 0.16) > 0.5
+          px[o] = lapped ? s.look.glint : tints[(y | 0) * KINDS_MAX + hued(v, x, j)]
+        }
       }
     },
-    big,
+    big / fine,
   )
   for (const v of p.veils ?? [])
     v.art = pad(
@@ -275,16 +414,11 @@ export function colour(s, p, k) {
     )
 }
 
-/* Colour everything that does not change from frame to frame. */
-export function colourAll(s) {
+/* Colour everything else that does not change from frame to frame. */
+export function pads(s) {
   const { W, H, shore, big, quiet, fade } = s,
     deep = H - shore
-  s.layers.forEach((list, k) => list.forEach((p) => colour(s, p, k)))
-  s.boats.forEach((b) => {
-    colour(s, b, 5)
-    unrig(b, s.big)
-  })
-  s.pads = {
+  return {
     sky: pad(W, shore, (px) => px.set(s.look.sky)),
     hush: pad(W, shore, (px) => {
       for (let o = 0; o < px.length; o++)
@@ -302,7 +436,6 @@ export function colourAll(s) {
       for (let o = 0; o < px.length; o++)
         px[o] = ((s.look.paper & 0xffffff) | (Math.min(255, fade[o] * 16) << 24)) >>> 0
     }),
-    glass: new OffscreenCanvas((W + SPILL * 2) * big, deep * big),
     damp: s.mists.map(
       (m, k) =>
         m &&

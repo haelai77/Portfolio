@@ -24,6 +24,8 @@ type Paint = Record<'sky' | 'sun' | 'cloud' | 'leaf' | 'bark' | 'sail', string[]
     /** The sun is a moon, with stars out, or has a pale ring round it. */
     moon?: boolean
     halo?: boolean
+    /** Paper lanterns float on the water. */
+    lanterns?: boolean
   }
 
 export type Theme = { name: string; dark?: boolean; page: Page; paint: Paint }
@@ -91,6 +93,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       sun: ['#fdfaee', '#ece6d3', '#beb8a8', '#918d83'],
       moon: true,
       halo: true,
+      lanterns: true,
       glow: '#7482a4',
       cloud: ['#1b2236', '#33405f', '#52628a', '#6b7ba2'],
       haze: '#4d5d83',

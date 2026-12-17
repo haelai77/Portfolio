@@ -14,14 +14,15 @@ export const CLEAR = 255,
     return t * t * (3 - 2 * t)
   }
 
-/* Layers from far to near, then the boat. deep: how strong its colour is; mist: how tall and how thick the bank at its feet. */
+/* Layers from far to near, then the boat. deep: how strong its colour is; mist: how tall and how thick the bank at its feet;
+   fine: how many of its own pixels fit across one painted pixel. Far hills are small, so on the usual grid they look coarse. */
 export const RANGES = [
-  { deep: 0.08, drop: 0, mist: [0.07, 0.9] },
-  { deep: 0.22, drop: 1, mist: [0.075, 0.85] },
-  { deep: 0.44, drop: 3, mist: [0.07, 0.75] },
-  { deep: 0.8, drop: 8, mist: [0.07, 0.6] },
-  { deep: 1, drop: 33 },
-  { deep: 1, drop: 45 },
+  { deep: 0.08, fine: 2, drop: 0, mist: [0.07, 0.9] },
+  { deep: 0.22, fine: 2, drop: 1, mist: [0.075, 0.85] },
+  { deep: 0.44, fine: 2, drop: 3, mist: [0.07, 0.75] },
+  { deep: 0.8, fine: 1, drop: 8, mist: [0.07, 0.6] },
+  { deep: 1, fine: 1, drop: 33 },
+  { deep: 1, fine: 1, drop: 45 },
 ]
 
 /* Pixel art reads in clusters: patches of one flat tone with no strays. Average each material with its neighbours, drop it
@@ -103,8 +104,9 @@ export const MIST = 12 // how many steps of thickness mist has
 /* Speed of each range when the boat sails, far to near, in picture pixels a second. */
 export const SPEED = [0.12, 0.28, 0.65, 1.3, 2.5]
 
-/* Cut a layer down to the part that has paint on it, and tidy its pixels. `left` is where the layer's own left edge lies in the world. */
-export function cut(t, P, H, left, tidy = true) {
+/* Cut a layer down to the part that has paint on it, and tidy its pixels. `left` is where the layer's own left edge lies in the
+   world. A layer on a `fine` grid is cut along whole painted pixels; its w and h still count its own. */
+export function cut(t, P, H, left, tidy = true, fine = 1) {
   let x0 = P,
     x1 = -1,
     y0 = H,
@@ -117,11 +119,14 @@ export function cut(t, P, H, left, tidy = true) {
         if (y < y0) y0 = y
         y1 = y
       }
-  const w = Math.max(0, x1 - x0 + 1),
-    h = Math.max(0, y1 - y0 + 1),
+  x0 -= x0 % fine
+  y0 -= y0 % fine
+  const whole = (v) => Math.max(0, Math.ceil(v / fine) * fine),
+    w = whole(x1 - x0 + 1),
+    h = whole(y1 - y0 + 1),
     out = new Uint8Array(w * h)
-  for (let y = 0; y < h; y++) out.set(t.subarray((y0 + y) * P + x0, (y0 + y) * P + x1 + 1), y * w)
-  return { x: left + x0, y: y0, w, h, t: tidy ? cluster(out, w, h) : out }
+  for (let y = 0; y < h; y++) out.set(t.subarray((y0 + y) * P + x0, (y0 + y) * P + x0 + w), y * w)
+  return { x: left + x0 / fine, y: y0 / fine, w, h, fine, t: tidy ? cluster(out, w, h) : out }
 }
 
 /* Where the next piece of range k comes after the last, as a part of the view. */

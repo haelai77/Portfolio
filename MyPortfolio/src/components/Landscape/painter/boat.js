@@ -1,7 +1,7 @@
 /* The boat: a small junk with a Welsh dragon's head for a bow, two flags, and a robot fishing off the stern. It is drawn once
    for each step of the flags' ripple. Materials and tones are the same as the land's, plus the colours below. */
 
-import { CLEAR, SAIL, SCRUB, clamp, cut } from './materials.js'
+import { BARK, CLEAR, SAIL, SCRUB, clamp, cut } from './materials.js'
 
 export const SHELL = SCRUB + 16,
   HUES = {
@@ -41,11 +41,11 @@ const ROBOT = [
   '.......kooossk...',
   '..kkkkkoooossk...',
   '.koooooooossk....',
-  '.kookksssskkk....',
-  '.kook.kssk.......',
-  '.kook.kssk.......',
-  '.kook.kssk.......',
-  'koookksssk.......',
+  '.kookkooookkk....',
+  '.kook.kook.......',
+  '.kook.kook.......',
+  '.kook.kook.......',
+  'koookkoook.......',
   '.kkk..kkk........',
 ]
 
@@ -75,11 +75,11 @@ const ROBOT_SMALL = [
   '.ooooooosk.',
   '.kkkooossk.',
   '..koooossk.',
-  '.oooooosk..',
-  '.ookkssk...',
-  '.ok.ksk....',
-  '.ok.ksk....',
-  'oook.ssk...',
+  'koooooosk..',
+  'kookkook...',
+  'kok.kok....',
+  'kok.kok....',
+  'ook.ook....',
 ]
 
 const DRAGON_SMALL = [
@@ -127,8 +127,9 @@ const wales = (a, b) => (DRAGON[b - 1]?.[16 - a] === 'r' ? HUES.r : b < 6 ? HUES
 const walesSmall = (a, b) => (DRAGON_SMALL[b - 1]?.[13 - a] === 'r' ? HUES.r : b < 5 ? HUES.w : HUES.G)
 
 /* The Chinese flag. */
-const china = (a, b) => (['.....g.', '..g....', '.ggg..g', '..g....', '.....g.'][b]?.[a] === 'g' ? HUES.g : HUES.r)
+const china = (a, b) => (['....g..', '..g...g', '.ggg...', '..g...g', '....g..'][b - 1]?.[a] === 'g' ? HUES.g : HUES.r)
 
+const HULL = 200 // stands in for the hull until it is planked
 const WAVES = 8 // pictures in one ripple of the flags
 
 /* Draw the boat for a W x H view, its middle at x and the waterline at `water`. Its size s is a little under half the height
@@ -177,7 +178,7 @@ export function launch(n, W, H, x, water, s) {
   const sprite = (rows, left, top) =>
     rows.forEach((row, b) =>
       [...row].forEach((c, a) => {
-        if (c !== '.') dot(left + a, top + b, HUES[c])
+        if (c !== '.') dot(left + a, top + b, HUES[c] ?? c)
       }),
     )
   rig(t, W, H, n, X(-0.3), Y(-0.5), s * 1.02, s * 0.6, 5, 1.5)
@@ -185,10 +186,27 @@ export function launch(n, W, H, x, water, s) {
   const small = s < 21,
     robot = small ? ROBOT_SMALL : ROBOT,
     house = small ? HOUSE_SMALL : HOUSE
-  sprite(house, Math.round(X(0.33) - house[0].length / 2), Math.round(Y(-0.33)) - house.length + 1)
+  /* A rope between two points, hanging by `sag`, behind whatever is already there. */
+  const rope = ([a, b], [c, d], sag) => {
+    const long = Math.hypot(c - a, d - b) * s
+    for (let i = 0; i <= long; i++) {
+      const u = i / long,
+        x = Math.round(X(a + (c - a) * u)),
+        y = Math.round(Y(b + (d - b) * u + sag * u * (1 - u)))
+      if (t[y * W + x] === CLEAR) dot(x, y, BARK + 3)
+    }
+  }
+  if (!small) {
+    rope([0.96, -2.75], [1.5, -1.62], 0.1)
+    rope([0.92, -2.75], [-0.28, -1.95], 0.3)
+    rope([-0.32, -1.9], [-1.6, -0.7], 0.35)
+    rope([-0.1, -1.3], [-0.24, -0.4], 0)
+    rope([-0.86, -0.95], [-1.2, -0.45], 0.1)
+  }
+  sprite(weathered(house, n), Math.round(X(0.33) - house[0].length / 2), Math.round(Y(-0.33)) - house.length + 1)
   // hull: one sweep from a raised stern to the dragon's neck
   shape(
-    15,
+    HULL,
     [-1.74, -0.68],
     [-1.3, -0.34, -0.6, -0.3],
     [0.5, -0.28],
@@ -198,7 +216,7 @@ export function launch(n, W, H, x, water, s) {
     [0.1, 0.3, -0.7, 0.26],
     [-1.46, 0.2, -1.74, -0.68],
   )
-  line(11, 1, [-1.5, -0.26], [-1, -0.1, -0.5, -0.08], [0.6, -0.07], [1.16, -0.1, 1.4, -0.28])
+  plank(t, W, H, n, water, s)
   line(
     HUES.d,
     Math.max(1, s * 0.05),
@@ -207,6 +225,7 @@ export function launch(n, W, H, x, water, s) {
     [0.5, -0.27],
     [1.12, -0.29, 1.34, -0.52],
   )
+  line(HUES.b, 1, [-1.68, -0.68], [-1.28, -0.36, -0.6, -0.32], [0.5, -0.3], [1.1, -0.32, 1.28, -0.5]) // the rail catches the light
   dragon(t, W, H, X(1.2), Y(-0.12), s)
   // the robot, its rod bending out behind, and the line trailing back from its tip into the water, with a float where it goes in
   const left = Math.round(X(small ? -1.6 : -1.7)),
@@ -253,8 +272,50 @@ export function launch(n, W, H, x, water, s) {
       ...(small ? [11, 7, china] : [13, 9, china]),
       phase + 2,
     )
-    return { ...cut(p, W, H, 0, false), float, tackle, stern: X(-1.2), bow: X(1.5) }
+    return { ...cut(p, W, H, 0, false), float, tackle, stern: X(-1.2), bow: X(1.5), mid: x, size: s, hat: [left + robot[0].length / 2 - 1, top] }
   })
+}
+
+/* The deckhouse with its thatch laid unevenly and its walls in upright boards. */
+const weathered = (house, n) =>
+  house.map((row, b) =>
+    [...row].map((c, a) => {
+      const grain = n(a * 0.9 + 3, b * 0.35, 77)
+      if (c === 'h') return b && grain < 0.4 ? 'H' : c
+      if (c === 'H') return grain > 0.62 ? 'h' : c
+      if (c === 'm') return BARK + (a % 3 ? 7 + Math.round(grain * 3) : 3)
+      return c === 'k' ? BARK + 1 : c
+    }),
+  )
+
+/* Plank the hull: long boards that follow its curve, butted here and there, worn pale on top, and dark with wet and weed
+   toward the `water`. */
+function plank(t, W, H, n, water, s) {
+  const rows = s < 21 ? 4 : 6,
+    end = t.reduce((x, v, o) => (v === HULL ? Math.min(x, o % W) : x), W) // where the stern is
+  for (let x = end; x < W; x++) {
+    let top = 0,
+      foot = H - 1
+    while (top < H && t[top * W + x] !== HULL) top++
+    while (foot > top && t[foot * W + x] !== HULL) foot--
+    const deep = (foot - top + 1) / rows, // of one board
+      along = (x - end) / s
+    for (let y = top; y <= foot; y++) {
+      const o = y * W + x
+      if (t[o] !== HULL) continue
+      const row = Math.floor((y - top) / deep),
+        down = y - top - row * deep,
+        run = along * 0.9 + row * 0.37, // counts boards along the row
+        board = n(Math.floor(run + 0.5) * 5.1, row * 3.3, 81) - 0.5,
+        grain = n(x * 0.13, y * 1.1, 82) - 0.5,
+        wet = clamp(1 - (water - y) / (s * 0.2), 0, 1),
+        tone = 8.6 - ((y - top) / deep / rows) * 4.5 + along * 0.7 + board * 4 + grain * 3.2 - wet * 3.5
+      if (wet > 0.35 && n(x * 0.22, y * 0.5, 83) > 0.62) t[o] = SCRUB + 3 + Math.round(wet * 2)
+      else if (down < 1) t[o] = BARK + clamp(Math.round(tone - 5), 0, 3)
+      else if (Math.abs((run % 1) - 0.5) * s < 0.6) t[o] = BARK + 1
+      else t[o] = BARK + clamp(Math.round(tone + (down < 2 ? 1.8 : 0)), 1, 13)
+    }
+  }
 }
 
 /* The Welsh dragon at the bow: the hull's own timber rises from (x, y) in an S and turns to scales on the way up, spiked
@@ -338,8 +399,9 @@ function dragon(t, W, H, x, y, s) {
         carved =
           ((row | 0) * 3.4) / (1.75 * s) +
           (((Math.floor(row) * 5 + Math.floor(q * 2.5 + 9) * 3) % 4) - 1.5) * (s < 21 ? 0.015 : 0.05)
-      const wood = q < -0.72 ? dim : Math.abs(q - 0.1) < 0.12 || Math.abs(q - 0.62) < 0.1 ? 11 : 15,
-        stain = edge ? 15 : dim,
+      const seam = Math.abs(q - 0.1) < 0.1 || Math.abs(q - 0.62) < 0.1,
+        wood = q < -0.72 ? dim : BARK + (seam ? 1 : q > 0.3 ? 8 : 5),
+        stain = edge ? BARK + 1 : dim,
         scales = q < -0.45 ? dim : edge ? dim : q > 0.5 ? lit : red
       dot(
         x + (a + c * k * q) * s,
@@ -350,7 +412,7 @@ function dragon(t, W, H, x, y, s) {
             ? stain
             : carved < 0.56 && q < 0.3
               ? edge
-                ? 15
+                ? BARK + 1
                 : q < -0.2
                   ? dim
                   : red
@@ -440,7 +502,8 @@ function dragon(t, W, H, x, y, s) {
 }
 
 /* A mast at x with its sail set behind it. The sail is a fan: ribs leave the mast close together and spread toward the back
-   edge, which dips between them. Each panel is lit at its top, shaded at its foot, and paler toward the back. */
+   edge, which dips between them. The sail is strips of cloth sewn together, some of them patched. It swells between the ribs, is
+   in shade by the mast, and is paler toward the back. */
 function rig(t, W, H, n, x, foot, tall, wide, ribs, spar) {
   const back = (f) => wide * (0.86 + 0.2 * Math.sin(f * Math.PI * 0.8) - 0.7 * f ** 2.6),
     rise = (f, q) => tall * (f ** (1.25 - 0.25 * q) * (1 - 0.03 * q) + 0.09 * q * Math.sin(f * Math.PI))
@@ -452,25 +515,41 @@ function rig(t, W, H, n, x, foot, tall, wide, ribs, spar) {
         Y = Math.round(foot - rise(f, q))
       if (X < 0 || X >= W || Y < 0 || Y >= H) continue
       const rib = (p * tall) / ribs < 1,
-        worn = (n(X * 0.14, Y * 0.2, 51) - 0.5) * 3
-      t[Y * W + X] = SAIL + clamp(Math.round(rib ? 4 : 7.2 + p * 2.4 + q * 2.2 + worn), 3, 13)
+        edge = (p * tall) / ribs < 2, // the top of each rib catches the light
+        worn = (n(X * 0.14, Y * 0.2, 51) - 0.5) * 3.4 + (n(X * 0.6, Y * 0.12, 52) - 0.5) * 2.2,
+        strip = q * 4.2 + f * 0.25,
+        seam = tall > 40 && Math.abs((strip % 1) - 0.5) * wide < 2.1 ? -1.6 : 0,
+        piece = Math.floor(f * ribs) * 5 + Math.floor(strip),
+        patch = n(piece * 3.7, 9, 53) > 0.74 ? -1.8 : n(piece * 2.3, 4, 54) > 0.8 ? 1.6 : 0,
+        swell = Math.sin(p * Math.PI) * 2.4 - (1 - p) ** 3 * 3.4,
+        shade = -3.2 * Math.max(0, 1 - q * 9)
+      t[Y * W + X] =
+        SAIL + (rib ? 1 : edge ? 12 : clamp(Math.round(6.6 + swell + q * 3 + seam + patch + shade + worn), 1, 15))
     }
-  const thick = tall > H * 0.1 ? 2 : 1
-  for (let y = foot - tall * spar; y < foot + tall * 0.3; y++)
+  const thick = tall > 50 ? 3 : tall > H * 0.1 ? 2 : 1
+  for (let y = foot - tall * spar; y < foot + tall * 0.3; y++) {
+    const lashed = Math.round(foot - y) % Math.round(tall * 0.17) < 2 // with rope, where the ribs meet it
     for (let i = 0; i < thick; i++) {
       const o = Math.round(y) * W + Math.round(x) + i
-      if (o >= 0 && o < t.length) t[o] = i ? 11 : 14
+      if (o >= 0 && o < t.length) t[o] = BARK + (lashed ? 1 + i : [2, thick > 2 ? 6 : 10, 10][i])
     }
+  }
 }
 
-/* Fly a flag aft from the masthead at (x, y). `phase` moves its ripple, which grows toward the loose end. */
+const SHADED = { [HUES.r]: HUES.d, [HUES.w]: HUES.o }
+
+/* Fly a flag aft from the masthead at (x, y). `phase` moves its ripple, which grows toward the loose end. The
+   far side of each ripple is in shade. */
 function flag(t, W, H, x, y, wide, tall, look, phase) {
   for (let a = 0; a < wide; a++) {
     const lift = Math.round(Math.sin(a * 0.5 - phase) * 1.5 * Math.min(1, a / 9))
     for (let b = 0; b < tall; b++) {
       const px = x - 1 - a,
         py = y + b + lift
-      if (px >= 0 && py >= 0 && py < H) t[py * W + px] = look(a, b)
+      if (px < 0 || py < 0 || py >= H) continue
+      const c = look(a, b),
+        folded = Math.cos(a * 0.5 - phase) * Math.min(1, a / 5) > 0.6
+      t[py * W + px] = (folded && SHADED[c]) || c
     }
   }
 }

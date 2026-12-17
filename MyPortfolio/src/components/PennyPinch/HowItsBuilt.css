@@ -1,4 +1,4 @@
-/* How PennyPinch is built: the routes to pick from, what happens on the chosen one, and the diagram. */
+/* How PennyPinch is built: the routes to pick from, the diagram, and what happens on the chosen route. */
 
 .how {
   container-type: inline-size;
@@ -36,13 +36,17 @@
 }
 
 .how__points {
-  display: grid;
-  gap: var(--space-2);
-  max-width: 75ch;
+  columns: 26rem 2;
+  column-gap: var(--space-6);
   margin-top: var(--space-4);
   padding-left: 1.25rem;
   color: var(--text-muted);
   list-style: disc;
+}
+
+.how__points li {
+  break-inside: avoid;
+  margin-bottom: var(--space-2);
 }
 
 .how__points li::marker {
@@ -180,5 +184,6 @@
   .how__steps {
     display: grid;
     gap: var(--space-2);
+    margin-top: var(--space-4);
   }
 }

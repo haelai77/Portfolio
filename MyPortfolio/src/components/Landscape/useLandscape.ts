@@ -1,7 +1,7 @@
 /** The visitor's choice of landscape, remembered between visits. The page takes its colours from it too. */
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import type { Float, Look, Tune } from './landscape'
+import type { Look, Spots, Tune } from './landscape'
 import { THEMES, themeForNow, type ThemeName } from './themes'
 
 const KEY = 'landscape'
@@ -29,16 +29,16 @@ function saved(): Choice {
   }
 }
 
-/** The choice, how to change part of it, whether it is still being painted, and where its fishing float is. */
+/** The choice, how to change part of it, whether it is still being painted, and where its float and robot are. */
 export function useLandscape() {
   const [choice, setChoice] = useState(saved)
   const [now] = useState(themeForNow) // once a visit, so it doesn't change while you're reading
   const theme = choice.theme ?? now
   const [painting, setBusy] = useState(false)
-  const [float, setFloat] = useState<Float>()
-  const setPainting = useCallback((busy: boolean, at?: Float) => {
+  const [spots, setSpots] = useState<Spots>()
+  const setPainting = useCallback((busy: boolean, at?: Spots) => {
     setBusy(busy)
-    if (at) setFloat(at)
+    if (at) setSpots(at)
   }, [])
   const change = useCallback((part: Partial<Choice>) => setChoice((before) => ({ ...before, ...part })), [])
 
@@ -47,11 +47,17 @@ export function useLandscape() {
   useLayoutEffect(() => {
     const { page, dark } = THEMES[theme]
     const root = document.documentElement
+    const first = !root.style.colorScheme // the page opens in its own colours, rather than fading from the stylesheet's
+    if (first) root.style.transition = 'none'
     for (const [name, colour] of Object.entries(page)) root.style.setProperty(`--${name === 'onAccent' ? 'on-accent' : name}`, colour)
     root.style.colorScheme = dark ? 'dark' : 'light'
+    if (first) {
+      void getComputedStyle(root).color // takes the colours in before the fade is back on
+      root.style.transition = ''
+    }
   }, [theme])
 
-  return { ...choice, theme, change, painting, setPainting, float }
+  return { ...choice, theme, change, painting, setPainting, spots }
 }
 
 export type LandscapeChoice = ReturnType<typeof useLandscape>

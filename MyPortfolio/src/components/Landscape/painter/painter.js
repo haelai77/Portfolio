@@ -1,67 +1,49 @@
 /* Background painter. Everything is painted in big square pixels, `big` screen pixels wide. Land is painted once, in pieces;
    each frame slides the pieces past the boat, each range at its own speed and by fractions of a pixel, so it glides. Its
    reflection is the same piece upside down, moved with it and bent by the swell. Sparkle on the water changes about 16 times
-   a second. The makers paint the land, while this is already showing the sky and the water. */
+   a second. The makers paint the land and do all the colouring, so this never has to stop: new colours spread over the picture
+   while both the old and the new one keep moving. */
 
 import { birds, spread } from './birds.js'
-import { brushed, inkOn, leftover, repaint } from './brush.js'
-import { colour, colourAll, css, dye } from './colour.js'
+import { DAWN, brushed, inkOn, over, repaint, risen, spreading, sunOf, sunrise } from './brush.js'
+import { closeUp, look, move, spots } from './camera.js'
+import { addShare, askCoat, wear } from './coat.js'
+import { colour, css, sunAlone } from './colour.js'
 import { makeFlock } from './flock.js'
-import { JOBS, clouds, compose } from './land.js'
-import { GAPS, SPEED, clamp, ease } from './materials.js'
+import { JOBS, compose } from './land.js'
+import { keep, recall } from './shelf.js'
+import { lanterns } from './lanterns.js'
+import { GAPS, SPEED } from './materials.js'
 import { page } from './page.js'
-import { bayer, noise, rng } from './random.js'
+import { outline } from './place.js'
+import { noise, rng } from './random.js'
 import { play, tackle } from './tackle.js'
-import { boatNow, bob, lap, reflect, ripples, sparkle, wake } from './water.js'
+import { SPILL, boatNow, bob, lap, reflect, ripples, sparkle, wake } from './water.js'
 
+let version = '' // of the code that makes the land
 let makers = [] // a line to each of the workers that paint land, one for each job in JOBS
 let scene = null // the picture on show
 let coming = null // the next one, shown once its land is finished
+let lone = null // the sun, while it is all there is to show
 let view = null // the size and colours last asked for
 let tune = { birds: 1, flight: 1, sail: 1 } // how many swifts, how fast they fly and how fast the boat sails, against the usual
-let past = null // the picture just replaced, while the new one is painted over it
+let past = null // the change under way: the picture just replaced, and how far the new one has spread over it
+let order = null, // the colouring the makers are doing
+  orders = 0
 let last = 0,
   wet = 0 // when the last frame was drawn, and the last sparkle
-let odd = false,
+let moving = false, // the page is being scrolled
+  turn = false,
   still = false,
   awake = true
 
-/* Begin the picture for a seed at W x H pixels: everything but the land, which `addLand` adds once the makers have it. */
-function build(seed, W, H, calm) {
-  const wide = W,
-    long = 1024,
-    tall = Math.round(H * 0.13)
-  const { shore, sun } = compose(seed, W, H, calm),
-    cloud = clouds(seed, W, H, sun, shore, H / 300, calm)
-  /* How far land dissolves into the sky behind the words, and how the picture thins out into the page: at the foot and, on
-     a wide screen, down the right side, curving round the corner between them. */
-  const quiet = new Uint8Array(W * H),
-    fade = new Uint8Array(W * H),
-    open = Math.min(W * 0.47, sun.x - sun.r * 1.2), // the sky behind the words ends before the sun, or it would shine through the cliffs
-    soak = noise(`${seed}/edge`).n // the paper takes the paint unevenly
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const b = bayer(x, y)
-      if (calm) {
-        const wisp = (soak(x * 0.02, y * 0.035, 1) - 0.5) * 0.5,
-          across = clamp((open - x) / (W * 0.13) + wisp * ease(0, W * 0.05, open - x), 0, 1),
-          up = clamp((0.54 - y / H) / 0.24 + wisp, 0, 1)
-        quiet[y * W + x] = clamp(Math.round(across * up ** 0.8 * 16 + b), 0, 16)
-      }
-      const side = calm ? Math.max(0, x / W - 0.91) / 0.09 : 0,
-        foot = Math.max(0, y / H - 0.78) / 0.22,
-        near = Math.min(1, Math.hypot(side, foot))
-      if (near) {
-        const t = near + (soak(x * 0.025, y * 0.025, 0) - 0.5) * near * (1 - near) * 2
-        fade[y * W + x] = clamp(Math.round(t ** 1.6 * 16 + b), 0, 16)
-      }
-    }
-  const next = GAPS.map((_, k) => ({ i: 0, x: W * [1.02, 1.08, 1.12, 1.35, 1.75][k], waiting: false }))
-  return {
+/* Begin the picture for a seed at W x H pixels, from its outline. The makers add the land later. */
+function build(seed, W, H, calm, { shore, sun, cloud, quiet, fade }) {
+  const s = {
     seed,
     W,
     H,
-    wide,
+    wide: W,
     shore,
     sun,
     cloud,
@@ -73,27 +55,25 @@ function build(seed, W, H, calm) {
     ready: false,
     quiet,
     fade,
-    next,
+    next: GAPS.map((_, k) => ({ i: 0, x: W * [1.02, 1.08, 1.12, 1.35, 1.75][k], waiting: false })),
     sail: 0,
     dt: 0,
     rest: 12,
-    parts: [],
-    heard: 0,
     calm,
-    long,
-    tall,
+    long: 1024,
+    tall: Math.round(H * 0.13),
     flock: null,
-    mist: null,
     gust: noise(`${seed}/gust`),
     sparks: [0, 1].map(() => new ImageData(W, H - shore)),
     air: [0, 1, 2, 3].map(() => new ImageData(W, Math.ceil(H * 0.62))),
     pads: {},
     t: 0,
   }
+  return hatch(s, still ? undefined : 0) // it gathers while the land is being made, unless nothing is to move
 }
 
-/* Give a picture its flock. */
-function hatch(s) {
+/* Give a picture its flock, already `flown` some steps. */
+function hatch(s, flown) {
   const { seed, W, H, sun, calm } = s,
     { u, from } = spread(W, H),
     v = H / 200
@@ -101,58 +81,92 @@ function hatch(s) {
     x: sun.x / u + from,
     y: sun.y / v,
     r: sun.r / u,
-  })
+  }, flown)
+  return s
 }
 
-/* Make what the sky and water can do without: the flock, and the loose mist that drifts by. */
-function liven(s) {
-  const { seed, long, tall } = s,
-    fog = noise(`${seed}/mist`),
-    mist = (s.mist = new Float32Array(long * tall))
-  for (let y = 0; y < tall; y++)
-    for (let x = 0; x < long; x++) {
-      const u = x / long,
-        f = (o) => fog.fbm((x + o) * 0.012, y * 0.07, 0, 3)
-      mist[y * long + x] = (f(0) * (1 - u) + f(-long) * u - 0.46) * 4 * Math.sin(((y + 0.5) / tall) * Math.PI)
-    }
-  hatch(s)
+/* What a picture's land is kept under. */
+const nameOf = ({ seed, W, H, calm }) => [version, seed, W, H, calm].join()
+
+/* Get the sun ready to come up by itself on the empty canvas. */
+function dawn({ seed, W, H, calm }) {
+  if (scene) return
+  Object.assign(page.out, { width: view.wide, height: view.high })
+  lone = sunAlone({ seed, ...compose(seed, W, H, calm) }, view.colours)
 }
 
-/* Add one worker's land to a picture. It is ready once all of them have answered. */
-function addLand(s, { pieces, bases, boats, mists }) {
-  s.parts.push(...pieces)
-  s.bases = bases
-  if (boats) Object.assign(s, { boats, mists, tops: mists.map((m) => m && Math.floor(m.findIndex((v) => v) / s.W)) }) // tops: the first row each bank of mist reaches
-  if (++s.heard < JOBS.length) return
-  s.parts.sort((a, b) => b.x - a.x).forEach((p) => s.layers[p.k].push(p))
-  s.ready = true
+/* Bring that sun up by `dt` seconds. It keeps the coming picture's clock, so the picture goes on from where the sun has got to. */
+function rise(dt) {
+  const { place } = coming
+  place.ink = Math.min(0, place.ink + dt)
+  page.g.clearRect(0, 0, page.out.width, page.out.height)
+  sunrise(Object.assign(lone, { shown: risen(place.ink) }), view.big)
 }
 
-/* Ask for land well before it comes into view, and forget what has gone. */
+/* Get everything for the picture that is coming. Its land may have been kept from an earlier visit; if not, the makers paint it.
+   With nothing on show yet (`first`), the sky and water are coloured before any land is made, so there is no wait to begin. */
+async function gather(s, first) {
+  const { seed, W, H, calm } = s
+  if (first) dawn(s)
+  if (first) s.place = Object.assign(build(seed, W, H, calm, outline(seed, W, H, calm)), { ink: -DAWN }) // painted in from bare paper
+  const lands = await recall(nameOf(s))
+  if (s !== coming) return
+  if (!first) makers[0].postMessage({ seed, W, H, calm, job: 'sky' })
+  if (lands) {
+    s.lands = lands
+    return settle(s)
+  }
+  if (first) send(s.place)
+  JOBS.forEach((_, job) => makers[job].postMessage({ seed, W, H, calm, job }))
+}
+
+/* Take in part of a picture that is still being made. The same part can come twice, if this picture was asked for, dropped and
+   asked for again. */
+function add(s, { sky, job, land }) {
+  if (sky ? s.place : s.lands[job]) return
+  if (sky) s.place = build(s.seed, s.W, s.H, s.calm, sky)
+  else s.lands[job] = land
+  if (land && JOBS.every((_, i) => s.lands[i])) keep(nameOf(s), s.lands)
+  settle(s)
+}
+
+/* Once a picture's sky and all its land are there, put them together and send it to be coloured. */
+function settle(s) {
+  if (!s.place || !JOBS.every((_, i) => s.lands[i])) return
+  const made = Object.assign({ layers: SPEED.map(() => []) }, ...s.lands.map(({ bases, boats, mists }) => ({ bases, ...(boats && { boats, mists }) })))
+  made.tops = made.mists.map((m) => m && Math.floor(m.findIndex((v) => v) / s.W)) // the first row each bank of mist reaches
+  for (const p of s.lands.flatMap((l) => l.pieces).sort((a, b) => b.x - a.x)) made.layers[p.k].push(p)
+  s.place.made = made // kept apart until it has its colours, as the sky may already be on show
+  send(s.place)
+}
+
+/* Have the makers colour a picture as last asked for. */
+function send(s) {
+  order = askCoat(s, view, makers, ++orders)
+}
+
+/* Ask for land well before it comes into view, one piece at a time so the makers stay free for new colours, and forget what has
+   gone. */
 function explore(s) {
   s.next.forEach((n, k) => {
     const gone = s.sail * SPEED[k]
-    if (n.waiting || n.x - gone > s.W * 1.6) return
-    s.layers[k] = s.layers[k].filter((p) => p.x + p.w > gone - 40)
+    if (s.next.some((m) => m.waiting) || n.x - gone > s.W * 1.6) return
+    s.layers[k] = s.layers[k].filter((p) => p.x + p.w / p.fine > gone - 40)
     n.waiting = true
     makers[k % makers.length].postMessage({ seed: s.seed, k, i: n.i, W: s.W, H: s.H, shore: s.shore })
   })
 }
 
-/* Take in land from a maker: part of the opening view, or a piece further on. */
-const receive = ({ data: { seed, k, i, W, H, piece, land } }) => {
-  const fits = (s) => s && s.seed === seed && s.W === W && s.H === H
-  if (land) {
-    const s = [coming, scene].find((s) => fits(s) && !s.ready)
-    if (s) {
-      addLand(s, land)
-      if (s.ready) {
-        if (!s.flock) liven(s)
-        show(s)
-      }
-    }
-    return
+/* Take in work from a maker: a share of a coat, part of a new picture, or a piece of land further on. */
+const receive = ({ data }) => {
+  if (data.coat) {
+    if (data.coat !== order?.id) return
+    addShare(order, data)
+    return finish()
   }
+  const { seed, k, i, W, H, piece } = data,
+    fits = (s) => s && s.seed === seed && s.W === W && s.H === H
+  if (!piece) return fits(coming) && add(coming, data)
   const s = scene
   if (!fits(s) || !s.ready) return
   const n = s.next[k],
@@ -178,10 +192,30 @@ function twinkle({ look, big, t }) {
   page.g.globalAlpha = 1
 }
 
-/* Draw one frame from back to front. Land lies between whole pixels, so its edges are smoothed by at most one screen pixel. */
-function frame() {
-  const s = scene,
-    { big, shore, pads } = s,
+/* Draw the boat, riding the swell, at the camera's `scale`. Once the camera is in, it is drawn from a picture already at that
+   size, so it can still move by less than a pixel with its edges sharp. */
+function sail(s, scale) {
+  const { big } = s,
+    boat = boatNow(s),
+    { width, height } = boat.art
+  let { art } = boat
+  if (s.zoom === 1) {
+    if (boat.close?.of !== art) {
+      boat.close = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale))
+      boat.close.of = art // new colours make new art
+      const g = boat.close.getContext('2d')
+      g.imageSmoothingEnabled = false
+      g.drawImage(art, 0, 0, boat.close.width, boat.close.height)
+    }
+    art = boat.close
+  }
+  page.g.imageSmoothingEnabled = scale === 1 || s.zoom === 1
+  page.g.drawImage(art, boat.x * big, (boat.y + bob(s)) * big, width, height)
+}
+
+/* Draw picture `s` from back to front. Land lies between whole pixels, so its edges are smoothed by at most one screen pixel. */
+function paint(s) {
+  const { big, shore, pads } = s,
     flat = (c, y) => {
       page.g.imageSmoothingEnabled = false
       page.g.drawImage(c, 0, y * big, c.width * big, c.height * big)
@@ -190,13 +224,14 @@ function frame() {
       page.g.imageSmoothingEnabled = true
       if (x * big < page.out.width && x * big + c.width > 0) page.g.drawImage(c, x * big, y * big)
     }
-  birds(s)
   if (s.ink !== undefined) {
     page.g.fillStyle = s.look.page
     page.g.fillRect(0, 0, page.out.width, page.out.height)
+    sunrise(Object.assign((s.alone ??= sunOf(s)), { shown: risen(s.ink) }), big) // it comes first, and the sky spreads out from it
   }
   brushed(s, 'sky', () => {
     flat(pads.sky, 0)
+    sunrise(s.rising, big)
     twinkle(s)
   })
   brushed(s, 'water', () => {
@@ -205,6 +240,7 @@ function frame() {
   })
   s.layers.forEach((list, k) => {
     const gone = s.sail * SPEED[k]
+    if (k === 4) lanterns(s, 0, s.bases[4])
     brushed(s, k, () => {
       for (const p of list) {
         for (const v of p.veils) slide(v.art, v.x - gone, v.y)
@@ -228,87 +264,146 @@ function frame() {
       slide(art, spot.x - (n >> 1) - gone, spot.y - n + 1)
     } // they ride on the tree, so they move exactly as it does
   })
+  page.g.globalAlpha = 1 - (s.zoom ?? 0)
   brushed(s, 'sky', () => flat(pads.hush, 0)) // behind the words the land melts into the sky
+  page.g.globalAlpha = 1
+  lanterns(s, s.bases[4], s.bases[5])
+  page.g.save()
+  s.scale = s.zoom ? closeUp(s) : 1
   brushed(s, 'boat', () => {
     page.g.save()
     page.g.beginPath()
     page.g.rect(0, 0, page.out.width, s.bases[5] * big)
     page.g.clip()
-    const boat = boatNow(s)
-    slide(boat.art, boat.x, boat.y + bob(s))
+    sail(s, s.scale)
     page.g.restore()
     wake(s)
     tackle(s)
     ripples(s)
   }) // the water hides the bottom of the hull, so the boat floats rather than hovers
+  lanterns(s, s.bases[5], s.H)
+  page.g.restore()
   flat(pads.edge, 0)
-  if (past && !leftover(s, past)) past = null
 }
 
-/* Run while the scene is on screen, at full rate, or half of it if this machine finds that hard. */
+/* Keep the old picture moving while the new one spreads over it. In the same place they share the boat's way, the flock and the
+   glints, so those are only worked out once and put in the old colours. */
+function follow(old, s) {
+  const { t, sail, zoom, flock, sitters, pads } = s
+  if (old.flock !== flock) return birds(old)
+  Object.assign(old, { t, sail, zoom, sitters })
+  pads.air.forEach((air, i) => tint(old.pads.air[i], air, old.look.birds[Math.min(3, i + 1)]))
+}
+
+/* Give picture `s` the glints another of the same place has now, in its own colours. */
+function glints(s, from) {
+  s.pads.sparks ??= from.pads.sparks.map((c) => new OffscreenCanvas(c.width, c.height))
+  from.pads.sparks.forEach((c, i) => tint(s.pads.sparks[i], c, i ? s.look.glint : s.look.warm))
+}
+
+/* Copy what is on one canvas to another, all in one colour. */
+function tint(c, from, colour) {
+  const g = c.getContext('2d')
+  g.globalCompositeOperation = 'copy'
+  g.drawImage(from, 0, 0)
+  g.globalCompositeOperation = 'source-in'
+  g.fillStyle = css(colour)
+  g.fillRect(0, 0, c.width, c.height)
+  g.globalCompositeOperation = 'source-over'
+}
+
+/* Draw one frame: the picture on show, over what is left of the one before. */
+function frame() {
+  birds(scene)
+  if (!past) return paint(scene)
+  follow(past.from, scene)
+  paint(past.from)
+  over(scene, past, () => paint(scene))
+}
+
+/* Move a picture on by `dt` seconds. */
+function live(s, dt) {
+  s.t += dt
+  s.flock?.step(dt * 0.8 * tune.flight)
+  if (s.ready) s.sail += dt * tune.sail * (1 - (s.zoom ?? 0)) // it stops while someone is fishing
+}
+
+/* Run while the scene is on screen, about 60 times a second however fast the screen is, or half that if this machine finds it
+   hard or the page is being scrolled: every frame redraws the whole picture, which would make the scrolling stutter. */
 function tick(ms) {
   requestAnimationFrame(tick)
-  if (!scene || !awake) return
-  odd = !odd
-  if (odd && scene.cost > 9) return
+  if (!awake) return
+  if (!scene) {
+    if (lone && coming?.place) rise(Math.min(0.1, (ms - last) / 1000))
+    last = ms
+    return
+  }
+  if (ms - last < (scene.cost > 9 || moving ? 30 : 13)) return
   const dt = Math.min(0.1, (ms - last) / 1000),
     start = performance.now()
   last = ms
   scene.dt = dt
-  if (!past) {
-    // hold still while new colours spread, so they land exactly on the old ones
-    scene.t += dt
-    scene.flock?.step(dt * 0.8 * tune.flight)
-    if (scene.ready) scene.sail += dt * tune.sail
+  move(scene, dt)
+  live(scene, dt)
+  coming?.place?.flock.step(0.05)
+  if (past && !spreading(past, past.hurry ? dt * 3 : dt)) {
+    past = null
+    if (order) finish()
   }
-  if (scene.ready) explore(scene)
+  if (past && past.from.flock !== scene.flock) live(past.from, dt)
+  if (scene.ready && !past) explore(scene)
   inkOn(scene, dt)
   if (ms - wet > 60) {
     wet = ms
-    sparkle(scene)
+    const apart = past && past.from.flock !== scene.flock // two places: their waters take turns
+    turn = apart && !turn
+    sparkle(turn ? past.from : scene)
+    if (past && !apart) glints(past.from, scene)
   }
   frame()
   scene.cost = (scene.cost ?? 6) * 0.95 + (performance.now() - start) * 0.05
 }
 
-/* The canvas as it is now. */
-function copy() {
-  const c = new OffscreenCanvas(page.out.width, page.out.height)
-  c.getContext('2d').drawImage(page.out, 0, 0)
-  return c
-}
-
-/* Put a picture on the canvas, painted over the one before, in the colours and at the size last asked for. */
-function show(s) {
-  const { big, wide, high, colours, id, start } = view
-  const before = scene
-  scene = s
-  if (s === coming) coming = null
-  past =
-    !still && before && s.ink === undefined && page.out.width === wide && page.out.height === high
-      ? repaint(s, copy())
-      : null
-  if (page.out.width !== wide || page.out.height !== high) {
-    page.out.width = wide
-    page.out.height = high
+/* Show the picture the makers have coloured, once every share is in and the last change is over. That one is hurried along. */
+function finish() {
+  if (order.left) return
+  if (past && awake) return void (past.hurry = true)
+  const { s, view: { wide, high, id, start } } = order,
+    before = scene,
+    next = wear(order, SPILL),
+    fits = page.out.width === wide && page.out.height === high
+  order = null
+  next.alone = null // it was in the old colours
+  if (s === coming?.place) {
+    if (next.ready) coming = null
+    else coming.place = next
   }
-  s.big = big
-  s.look = dye(s, colours)
-  colourAll(s)
-  sparkle(s)
-  frame()
-  const float = s.ready && [(s.boats[0].float * big) / wide, (s.bases[5] * big) / high] // as fractions of the canvas
-  postMessage({ id: s.ready ? id : 0, ms: Math.round(performance.now() - start), float })
+  if (before && s !== before) Object.assign(next, { t: before.t, rest: before.t + 12 }) // the swell carries on
+  past = !still && fits && before?.ready && next.ready && before.ink === undefined && next.ink === undefined ? repaint(next, before) : null
+  if (past) before.dt = 1e-9 // the rod's clock is shared, and must not run twice as fast
+  if (!fits) Object.assign(page.out, { width: wide, height: high })
+  scene = next
+  lone = null
+  if (s === before && before.pads.sparks) glints(next, before)
+  else sparkle(next)
+  wet = last + 60 // the next frame has enough to do
+  if (!past) frame()
+  postMessage({ id: next.ready ? id : 0, ms: Math.round(performance.now() - start), spots: next.ready && spots(next) })
 }
 
 onmessage = ({ data }) => {
   if (data.canvas) {
     makers = data.makers
+    version = data.version
     for (const m of makers) m.onmessage = receive
     page.out = data.canvas
     page.g = page.out.getContext('2d')
     still = data.still
     if (!still) requestAnimationFrame(tick)
+    return
+  }
+  if ('moving' in data) {
+    moving = data.moving
     return
   }
   if ('awake' in data) {
@@ -317,13 +412,21 @@ onmessage = ({ data }) => {
   }
   if (data.blank) {
     if (!scene || still) return
-    Object.assign(scene, { ink: 0, late: 0, brush: undefined })
+    Object.assign(scene, { ink: -DAWN, late: 0, brush: undefined })
     past = null
-    return frame()
+    frame()
+    if (order) finish()
+    return
   }
   if (data.play) {
-    play(data.play)
-    if (still && scene?.ready) frame()
+    if ('close' in data.play) {
+      look(data.play)
+      if (scene?.ready) postMessage({ id: view.id, spots: spots(scene) })
+    } else play(data.play)
+    if (still && scene?.ready) {
+      move(scene, 0, true)
+      frame()
+    }
     return
   }
   if (data.tune) {
@@ -338,18 +441,16 @@ onmessage = ({ data }) => {
   const { seed, W, H, calm } = data,
     same = (s) => s && s.seed === seed && s.W === W && s.H === H
   view = { ...data, start: performance.now() }
+  if (same(coming)) {
+    const { place } = coming
+    if (place && (place.ink !== undefined || order?.s === place)) send(place)
+    return
+  }
   if (same(scene)) {
     coming = null
-    return show(scene)
+    return send(scene)
   }
-  if (same(coming)) return
-  makers.forEach((m, job) => m.postMessage({ seed, W, H, calm, job }))
-  const s = build(seed, W, H, calm)
-  if (still || (scene?.ready && scene.ink !== 0))
-    coming = s // a finished picture stays up until the next one is finished too
-  else {
-    s.ink = 0
-    show(s)
-    liven(s)
-  } // the first is painted in from bare paper
+  if (order?.s !== scene) order = null // that picture is no longer wanted
+  coming = { seed, W, H, calm, lands: [] }
+  gather(coming, !still && !(scene?.ready && !(scene.ink <= 0))) // a finished picture stays up until the next one is finished too
 }

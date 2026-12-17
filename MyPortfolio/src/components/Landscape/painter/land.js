@@ -4,6 +4,7 @@
 import { launch } from './boat.js'
 import { CLEAR, MIST, RANGES, clamp, cut, ease, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
+import { bamboo, tuft } from './plants.js'
 import { noise, rng } from './random.js'
 import { bristle, buttress, massif, needle, paintRock, skirt, unhang } from './rock.js'
 
@@ -20,8 +21,8 @@ function lay(t, W, H, p, x, y, ax = 0, ay = 0, way = 1) {
 
 /* Plant a pine on a range. These are far off, so a few are painted per size and reused, sometimes mirrored. With no layer to
    paint on it only uses up the same random numbers. */
-const distant = (t, W, H, r, x, y, s, pool) => {
-  const size = Math.max(8, Math.round(s / 6) * 6),
+const distant = (t, W, H, r, x, y, s, pool, fine) => {
+  const size = Math.max(8, Math.round(s / fine / 6) * 6) * fine,
     key = `${size}/${(r() * 3) | 0}`,
     way = r() < 0.5 ? -1 : 1,
     ax = Math.round(size * 1.5 + 2),
@@ -29,7 +30,7 @@ const distant = (t, W, H, r, x, y, s, pool) => {
     art =
       key in pool
         ? pool[key]
-        : (pool[key] = pixelled(r, size * 1.5 + 2, size * 1.5, size, 1, HABIT_NAMES[(r() * 4) | 0], undefined, !t))
+        : (pool[key] = pixelled(r, size * 1.5 + 2, size * 1.5, size, 1, HABIT_NAMES[(r() * 4) | 0], undefined, !t, fine))
   if (t) lay(t, W, H, art, Math.round(x), Math.round(y), ax, ay, way)
 }
 
@@ -102,18 +103,28 @@ export function clouds(seed, W, H, sun, shore, U, calm) {
 /* The row where a range meets the water. Land and reflection must share it, or a line of bare water shows between them. */
 const waterline = (shore, drop, U) => Math.round(shore + drop * U)
 
+/* What grows on a front rock. The big one on the right of the opening view (-1) always has a pine; on the others it is a pine
+   or bamboo, and now and then only grass. */
+function crop(seed, name) {
+  const v = rng(`${seed}/grows`, name)()
+  return name === -1 || v < 0.45 ? 'pine' : v < 0.86 ? 'bamboo' : 'grass'
+}
+
 /* The tools for painting land into layers P pixels wide, for a view of W x H. Given no layer, they paint nothing but still
-   use up the same random numbers, so several workers can each paint one part of the same view. */
-function studio(seed, r, n, P, W, H, shore) {
+   use up the same random numbers, so several workers can each paint one part of the same view. On a `fine` grid every length
+   here is that many times longer. */
+function studio(seed, r, n, P, W, H, shore, fine = 1) {
+  ;[P, W, H] = [P, W, H].map((v) => v * fine)
   const U = H / 300
   /* One massif on range k, centred on x; w and h are parts of the view. Returns its buttresses. */
   const place = (t, k, x, w, h, lit) => {
     const { deep, drop } = RANGES[k],
       tall = H * h,
-      parts = massif(n, r, x, waterline(shore, drop, U), Math.max(W * w, tall * 0.75), tall, deep, U)
+      base = (waterline(shore, drop, U / fine) + 1) * fine - 1, // the last row of the painted pixel at the water
+      parts = massif(n, r, x * fine, base, Math.max(W * w, tall * 0.75), tall, deep, U)
     parts.forEach((p, i) => {
       const wild = 0.8 + r() * 0.5
-      if (t) paintRock(t, P, H, n, p, lit, U, wild, null, parts.slice(i + 1))
+      if (t) paintRock(t, P, H, n, { ...p, fine }, lit, U, wild, null, parts.slice(i + 1))
     })
     return parts
   }
@@ -125,13 +136,13 @@ function studio(seed, r, n, P, W, H, shore) {
     for (const b of parts)
       for (let i = 0; i < 1 + r() * 2; i++) {
         const at = (b.top.length * (0.25 + r() * 0.5)) | 0
-        if (!fits(b.x0 + at, b.top[at])) continue
+        if (!fits((b.x0 + at) / fine, b.top[at] / fine)) continue
         const foot = [b.x0 + at, b.top[at] + 5 * U, (13 + r() * 10) * U * (0.5 + RANGES[k].deep * 0.6)]
-        distant(t, P, H, r, ...foot, pool)
+        distant(t, P, H, r, ...foot, pool, fine)
         feet.push(foot)
       }
     if (t) {
-      unhang(t, under, P, H, 24 * U)
+      unhang(t, under, P, H, 24 * U * fine)
       needle(t, P, H, n, 1.5 * U * Math.max(0.75, RANGES[k].deep), 1)
       for (const foot of feet) skirt(t, P, H, n, ...foot, (1.1 + RANGES[k].deep * 1.6) * U, 1)
     }
@@ -147,10 +158,12 @@ function studio(seed, r, n, P, W, H, shore) {
         if (t[o] < 16 && from >= 0 && tree[from]) t[o] += Math.round(4 * clamp(1.15 - t[o] / 11, 0, 1)) // rock already in shade barely changes, so its detail survives
       }
   }
-  /* Boulders in front, bearing a pine rooted where the rock is high and level. Returns the patch of mist behind the pine. */
+  /* Boulders in front, bearing a pine, bamboo or grass where the rock is high and level. Returns the patch of mist behind it. */
   const front = (t, x, w, h, size, way, name, [lo, hi], low = false) => {
     const base = waterline(shore, RANGES[4].drop, U),
-      rocks = []
+      rocks = [],
+      grows = crop(seed, name)
+    if (grows === 'bamboo') x += way * W * 0.035 // it stands wider than a pine, so it comes in from the edge
     for (let i = 0; i < 5; i++) {
       const u = ((i + 0.2 + r() * 0.6) / 5) * 2 - 1
       rocks.push(
@@ -192,6 +205,16 @@ function studio(seed, r, n, P, W, H, shore) {
     rocks
       .sort((a, b) => b.h - a.h)
       .forEach((b) => paintRock(t, P, H, n, { ...b, deep: 1 }, way, U, 0.55, { x: best, r: size * 0.3 })) // rock is kept bare where the roots will crawl
+    if (grows !== 'pine') {
+      const own = rng(`${seed}/plants`, name)
+      for (let i = 0; i < 14; i++) {
+        const at = x + (own() - 0.5) * W * w * 1.1
+        if (ground(at) < base - 5 * U) tuft(t, P, H, own, at, ground(at) + 2, (7 + own() ** 2 * 12) * U)
+      }
+      if (grows === 'grass') return { x, y: base - H * 0.1, r: H * 0.2 }
+      bamboo(t, P, H, own, best, ground, Math.min(size * (low ? 0.9 : 1.05), W * 0.42), way, U) // on a phone it leaves the sun in sight
+      return { x: best, y: ground(best) - size * 0.4, r: size * 0.95 }
+    }
     const under = t.slice()
     lay(t, P, H, pixelled(rng(`${seed}/pine`, name), best, ground(best) + U, size, way, kind, ground), 0, 0)
     unhang(t, under, P, H)
@@ -237,8 +260,8 @@ export function compose(seed, W, H, calm) {
 
 /* Paint the land and the boat of the opening view. Sizes fall quickly from host to guests, so no two masses compete. Layers
    are painted M pixels wider on each side, so nothing is cut off when the view slides. `job` lists the parts to paint: ranges
-   0 to 3, the 'right' and 'left' front rocks, and the 'boat'. */
-export const JOBS = [[0, 1, 2], [3], ['right'], ['left', 'boat']]
+   0 to 3, the 'right' and 'left' front rocks, and the 'boat'. JOBS shares them out so that each worker takes about as long. */
+export const JOBS = [[2], [3], ['right'], [0, 1, 'left', 'boat']]
 
 export function landscape(seed, W, H, calm, job = JOBS.flat()) {
   const { r, shore, host, gap } = compose(seed, W, H, calm),
@@ -246,11 +269,13 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
     P = W + M * 2,
     f = noise(`${seed}/karst`),
     n = f.n,
-    paper = (part) => (job.includes(part) ? new Uint8Array(P * H).fill(CLEAR) : null),
+    fine = (part) => RANGES[part]?.fine ?? 1,
+    paper = (part) => (job.includes(part) ? new Uint8Array(P * H * fine(part) ** 2).fill(CLEAR) : null),
     tones = [0, 1, 2, 3, 'right', 'left'].map(paper),
-    { U, place, perch, front } = studio(seed, r, n, P, W, H, shore),
+    ranges = [0, 1, 2, 3].map((k) => studio(seed, r, n, P, W, H, shore, fine(k))),
+    { U, front } = studio(seed, r, n, P, W, H, shore),
     room = (x) => (calm ? ease(0.36, 0.62, x) : 1)
-  const set = (k, x, w, h) => place(tones[k], k, M + W * x, w, h, gap < x ? -1 : 1),
+  const set = (k, x, w, h) => ranges[k].place(tones[k], k, M + W * x, w, h, gap < x ? -1 : 1),
     mids = [],
     tall = []
   for (let x = -0.02; x < 1.04; x += 0.07 + r() * 0.09) set(0, x, 0.08 + r() * 0.09, 0.07 + r() * 0.1 + 0.05 * room(x))
@@ -268,7 +293,7 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
     ),
   )
   ;[mids, tall].forEach((parts, i) =>
-    perch(tones[i + 2], i + 2, parts, (x, y) => y > H * (!calm ? 0.08 : x < M + W * 0.25 ? 0.5 : 0.2)),
+    ranges[i + 2].perch(tones[i + 2], i + 2, parts, (x, y) => y > H * (!calm ? 0.08 : x < M + W * 0.25 ? 0.5 : 0.2)),
   )
   const sides = r(),
     veils = {},
@@ -301,14 +326,14 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
       ? [
           {
             k: Math.min(i, 4),
-            ...cut(t, P, H, -M),
+            ...cut(t, P * fine(i), H * fine(i), -M, true, fine(i)),
             veils: veils[i] ? [veil({ ...veils[i], x: veils[i].x - M }, f)] : [],
           },
         ]
       : [],
   )
   /* The boat: nearest of all, a little left of the sun, with open water ahead of it. */
-  const water = (shore + (43 + r() * 5) * U) | 0,
+  const water = (shore + (48 + r() * 5) * U) | 0,
     size = Math.max(17, (11 + ((water - shore) / U) * 0.13) * U),
     at = W * (gap - (calm ? 0.1 : 0.16) - r() * 0.06)
   const bases = RANGES.map((q, k) => (k === 5 ? water : waterline(shore, q.drop, U)))
@@ -329,15 +354,16 @@ export function ahead(seed, k, i, W, H, shore) {
     U = H / 300,
     w = [0.08, 0.09, 0.12, 0.18, 0.17][k] + r() * [0.09, 0.07, 0.06, 0.12, 0.1][k],
     h = [0.08, 0.14, 0.17, 0.22, 0.11][k] + r() * [0.12, 0.15, 0.2, 0.22, 0.07][k],
-    size = (66 + r() * 44) * U
+    size = (66 + r() * 44) * U,
+    { fine } = RANGES[k]
   const P = Math.ceil(Math.max(W * w, H * h * 0.75) * 2.4 + (k === 4 ? size * 2.6 : 70 * U)),
-    t = new Uint8Array(P * H).fill(CLEAR),
-    { place, perch, front } = studio(seed, r, f.n, P, W, H, shore),
+    t = new Uint8Array(P * H * fine ** 2).fill(CLEAR),
+    { place, perch, front } = studio(seed, r, f.n, P, W, H, shore, fine),
     veils = []
   if (k === 4) veils.push(front(t, P / 2, w, h, size, r() < 0.7 ? -1 : 1, `ahead${i}`, [0, P]))
   else {
     const parts = place(t, k, P / 2, w, h, -1)
     if (k > 1) perch(t, k, parts, () => true)
   }
-  return { ...cut(t, P, H, -Math.round(P / 2)), veils: veils.map((v) => veil({ ...v, x: v.x - Math.round(P / 2) }, f)) }
+  return { ...cut(t, P * fine, H * fine, -Math.round(P / 2), true, fine), veils: veils.map((v) => veil({ ...v, x: v.x - Math.round(P / 2) }, f)) }
 }

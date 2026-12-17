@@ -250,7 +250,11 @@
   .hero-credit {
     top: auto;
     right: 20px;
-    bottom: 328px; /* the sky at the top of the picture */
+    bottom: 356px; /* the sky at the top of the picture */
+  }
+
+  .hero-credit > p {
+    display: none; /* no room: the story behind the button gives the credit too */
   }
 
   .hero {

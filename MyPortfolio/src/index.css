@@ -29,7 +29,7 @@ a {
 
 :root {
   color-scheme: light;
-  transition: --rail 1.2s, --paper 1.2s, --text 1.2s, --accent 1.2s, --on-accent 1.2s;
+  transition: --rail 1.2s 0.4s, --paper 1.2s 0.4s, --text 1.2s 0.4s, --accent 1.2s 0.4s, --on-accent 1.2s 0.4s; /* the sun turns first */
 
   /* Surfaces */
   --on-rail: #f7ecd8;
@@ -141,7 +141,8 @@ a.link:hover {
   width: 100%;
   position: relative;
   overflow: hidden;
-  background-color: var(--rail);
+  background: url('./assets/windows.svg'), url('./assets/plaster.webp') var(--rail);
+  background-blend-mode: soft-light;
   transition: --side 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 

@@ -68,7 +68,7 @@ export function buttress(n, r, { x, base, w, h, power, deep, form = 'block' }, U
 }
 
 /* One round crown of a bush or tree: light on top toward the sun, dark beneath, in four flat `tones` with a scalloped edge. */
-function crown(t, W, H, n, x, y, size, lit, tones, floor, flat = 1) {
+export function crown(t, W, H, n, x, y, size, lit, tones, floor, flat = 1) {
   const reach = Math.ceil(size * 1.5),
     id = x * 1.7 + y
   for (let dy = -reach; dy <= reach; dy++)
@@ -92,9 +92,9 @@ const GROWTH = [
     [2, 5, 8, 12],
   ],
   FAR = [
-    [2, 2, 3, 3],
-    [3, 3, 4, 5],
-    [5, 5, 6, 7],
+    [0, 1, 3, 5],
+    [1, 3, 5, 8],
+    [3, 5, 8, 11],
   ]
 
 /* Bushes round the foot of a distant pine `tall` pixels high, rooted at (x, y), so its trunk rises out of the growth on the
@@ -307,18 +307,63 @@ function underLeaves(t, W, X, from, to, reach) {
   }
 }
 
-/* Paint a buttress into a layer of tones: bare fluted rock first, then crowns wherever growth takes hold, high to low so each
-   overlaps the one behind it. `lit` is -1 when the sun is to its left; `wild` is how overgrown it is; rock that `front` will cover is skipped. */
-export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front = []) {
+/* Where bushes could grow on a buttress, from the top down: spots in rows, each nudged a little by noise. `tones` is there only
+   for the spots where one does grow, along the top and wherever a patch of noise is high, and says how well lit it is. */
+export function* bushes(n, rock, lit, U, wild = 1, bare = null) {
   const { x0, base, w, h, top, id, deep, form } = rock,
-    { half, fold, grow } = FORMS[form]
+    { grow } = FORMS[form],
+    size = (1.1 + deep * 2.1) * U,
+    peak = Math.min(...top)
+  for (let y = peak, row = 0; y < base; y += size * 0.8, row++)
+    for (let i = (row % 2) * size * 0.6; i < top.length; i += size * 1.2) {
+      const at = clamp(Math.round(i + (n(i, y, 15) - 0.5) * size), 0, top.length - 1),
+        q = at / U,
+        v = y / U,
+        u = (at / w) * 2 - 1,
+        d = (y - top[at]) / h
+      if (d < -0.004 || (bare && Math.abs(x0 + at - bare.x) < bare.r * (0.8 + n(i, y, 19) * 0.5))) continue
+      const sunny = u * lit > -0.1,
+        steep = Math.abs(top[Math.min(top.length - 1, at + 3)] - top[Math.max(0, at - 3)]) / 6,
+        hang =
+          ((0.06 + 0.34 * n(q * 0.06 + id, 7, 5) ** 2) * wild * grow) /
+            (1 + Math.max(0, steep - 0.5) * (deep < 0.5 ? 3 : 1.3)) -
+          Math.max(0, steep - 1.6) * 0.02,
+        patch = n(q * 0.045 + id, v * 0.05, 8) * 0.7 + n(q * 0.15 + id, v * 0.15, 9) * 0.3
+      const grows = d < hang || patch > 0.75 + (1 - grow) * 0.12 - (sunny ? 0 : 0.1) - (d > 0.93 ? 0.14 : 0),
+        light = () =>
+          Math.round(
+            (sunny ? 1.6 : 0.5) +
+              (n(q * 0.05, v * 0.05 + id, 18) - 0.5) * 2.4 +
+              relief(n, q, v * 2.5, id + 40, lit) * 3 -
+              (d > 0.5 ? 0.5 : 0),
+          )
+      yield {
+        x: x0 + at,
+        y: Math.round(y + (n(i, y, 16) - 0.5) * size * 0.7),
+        size: size * (0.7 + n(i, y, 17) * 0.7),
+        tones: grows ? (deep < 0.3 ? FAR : GROWTH)[clamp(light(), 0, 2)] : null,
+      }
+    }
+}
+
+/* Paint a buttress into a layer of tones: bare fluted rock first, then crowns wherever growth takes hold, high to low so each
+   overlaps the one behind it. `lit` is -1 when the sun is to its left; `wild` is how overgrown it is; rock that `front` will cover is skipped.
+   On a `fine` grid rows share a tone with the one above, which saves half the sums: rock changes slowly on the way down. */
+export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front = []) {
+  const { x0, base, w, h, top, id, deep, form, fine = 1 } = rock,
+    { half, fold } = FORMS[form]
   for (let i = 0; i < top.length; i++) {
     const X = x0 + i
     if (X < 0 || X >= W) continue
     const u = across(rock, i),
       end = front.reduce((y, b) => Math.min(y, b.top[X - b.x0] ?? y), base),
-      dim = shadowLine(front, X, lit, U)
-    for (let y = Math.max(0, Math.ceil(top[i])); y <= end && y < H; y++) {
+      dim = shadowLine(front, X, lit, U),
+      start = Math.max(0, Math.ceil(top[i]))
+    for (let y = start; y <= end && y < H; y++) {
+      if (y > start && y % fine) {
+        t[y * W + X] = t[(y - 1) * W + X]
+        continue
+      }
       const d = clamp((y - top[i]) / h, 0, 1),
         v = y / U,
         c = ((u / half(d)) * w) / 2 / U // c runs with the rock, closing in toward the top
@@ -350,57 +395,15 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
           wash +
             crease * fold * (0.3 + deep * 0.6) +
             dry * (0.25 + 3 * wash * (1 - wash)) * (0.35 + deep * 0.5) +
-            (1 - deep) * 0.05 +
-            (deep > 0.9 && base - y < (n((X * 0.13) / U + id, 3, 34) - 0.45) * 7 * U ? 0.4 : 0),
+            (1 - deep) * 0.05,
           0,
           1,
         ) * 15,
-      ) // a broken dark line where the front rocks meet the water; on a cliff in mist it would read as a bar
+      )
     }
   }
   if (deep > 0.15) inkLines(t, W, H, n, rock, lit, U)
-  const size = (1.1 + deep * 2.1) * U,
-    peak = Math.min(...top)
-  for (let y = peak, row = 0; y < base; y += size * 0.8, row++)
-    for (let i = (row % 2) * size * 0.6; i < top.length; i += size * 1.2) {
-      const at = clamp(Math.round(i + (n(i, y, 15) - 0.5) * size), 0, top.length - 1),
-        q = at / U,
-        v = y / U,
-        u = (at / w) * 2 - 1,
-        d = (y - top[at]) / h
-      if (d < -0.004 || (bare && Math.abs(x0 + at - bare.x) < bare.r * (0.8 + n(i, y, 19) * 0.5))) continue
-      const sunny = u * lit > -0.1,
-        steep = Math.abs(top[Math.min(top.length - 1, at + 3)] - top[Math.max(0, at - 3)]) / 6,
-        hang =
-          ((0.06 + 0.34 * n(q * 0.06 + id, 7, 5) ** 2) * wild * grow) /
-            (1 + Math.max(0, steep - 0.5) * (deep < 0.5 ? 3 : 1.3)) -
-          Math.max(0, steep - 1.6) * 0.02,
-        patch = n(q * 0.045 + id, v * 0.05, 8) * 0.7 + n(q * 0.15 + id, v * 0.15, 9) * 0.3
-      if (d < hang || patch > 0.75 + (1 - grow) * 0.12 - (sunny ? 0 : 0.1) - (d > 0.93 ? 0.14 : 0))
-        crown(
-          t,
-          W,
-          H,
-          n,
-          x0 + at,
-          Math.round(y + (n(i, y, 16) - 0.5) * size * 0.7),
-          size * (0.7 + n(i, y, 17) * 0.7),
-          lit,
-          (deep < 0.3 ? FAR : GROWTH)[
-            clamp(
-              Math.round(
-                (sunny ? 1.6 : 0.5) +
-                  (n(q * 0.05, v * 0.05 + id, 18) - 0.5) * 2.4 +
-                  relief(n, q, v * 2.5, id + 40, lit) * 3 -
-                  (d > 0.5 ? 0.5 : 0),
-              ),
-              0,
-              2,
-            )
-          ],
-          base,
-        )
-    }
+  for (const { x, y, size, tones } of bushes(n, rock, lit, U, wild, bare)) if (tones) crown(t, W, H, n, x, y, size, lit, tones, base)
   for (let i = 0; i < top.length; i++) {
     const X = x0 + i
     if (X < 0 || X >= W) continue

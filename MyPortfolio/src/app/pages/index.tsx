@@ -2,4 +2,4 @@ export { default as Home } from "./Home"; // export the default export from ./Ho
 export { default as CV } from "./CV";
 export { default as Recipies } from "./Recipies";
 export { default as Projects } from "./Projects";
-export { default as PennyPinch } from "./PennyPinch";
+

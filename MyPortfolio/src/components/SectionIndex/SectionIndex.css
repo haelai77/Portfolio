@@ -1,0 +1,111 @@
+/* A page's index (SectionIndex.tsx). */
+
+.page--indexed {
+  --index: 0rem;
+  max-width: min(52rem + var(--index), 100%);
+  padding-right: var(--index);
+}
+
+.page--indexed [tabindex='-1'] {
+  scroll-margin-top: 72px; /* clear of the bar along the top */
+  outline: none;
+}
+
+.page--indexed .card[tabindex='-1'] {
+  border-radius: var(--r-lg); /* the focus ring's own corners would show */
+}
+
+/* A bar along the top, like the sticky bar (StickyBar.css), whose place it takes. */
+.section-index {
+  position: sticky;
+  top: calc(-1 * var(--page-pad));
+  z-index: 20;
+}
+
+.page--indexed > .sticky-bar,
+.section-index ul ul {
+  display: none;
+}
+
+.section-index ul {
+  display: flex;
+  gap: clamp(var(--space-3), 5vw, var(--space-5));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-index button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.section-index button:hover {
+  color: var(--text);
+}
+
+/* Where you are, and the section it is in. */
+.section-index [aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Phones: the whole index on one line. */
+@media (max-width: 600px) {
+  .section-index > ul {
+    justify-content: space-between;
+    gap: var(--space-1);
+  }
+
+  .section-index button {
+    font-size: 0.8rem;
+  }
+}
+
+/* Beside the page, in a column as tall as the page. The list starts where it sticks, so it never moves. */
+@media (min-width: 1240px) {
+  .page--indexed {
+    --index: 13rem;
+    position: relative;
+  }
+
+  .page--indexed > .sticky-bar,
+  .section-index ul ul {
+    display: block;
+  }
+
+  .section-index {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: calc(var(--index) - var(--space-6));
+    padding-top: var(--space-6);
+  }
+
+  nav.section-index::before {
+    content: none;
+  }
+
+  .section-index > ul {
+    position: sticky;
+    top: var(--space-6);
+    flex-direction: column;
+    gap: 0;
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--border-strong);
+  }
+
+  .section-index ul ul {
+    padding-left: var(--space-4);
+  }
+
+  .section-index button {
+    min-height: 32px;
+  }
+}
