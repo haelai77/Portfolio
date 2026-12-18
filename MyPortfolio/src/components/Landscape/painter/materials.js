@@ -28,7 +28,7 @@ export const RANGES = [
 
 /* What gets tidied: the tones it covers, how many it is cut down to, how much its contrast is raised, and how much a pixel counts
    against each of its eight neighbours. Rock keeps more of itself than leaves do, as averaging blurs its cracks. */
-const ROCK = { from: 0, to: TONES, tones: 6, contrast: 1.15, self: 5 },
+const ROCK = { from: 0, to: TONES, tones: 7, contrast: 1.15, self: 5 },
   LEAVES = { from: LEAF, to: LEAF + 16, tones: 5, contrast: 1.25, self: 2 },
   isBark = (v) => v >= BARK && v < SAIL,
   kindOf = (v) => (v < ROCK.to ? ROCK : v >= LEAVES.from && v < LEAVES.to ? LEAVES : null)
@@ -73,28 +73,7 @@ function cluster(t, W, H) {
         if (same && v < ROCK.to) continue // a crack is a thin line, so one neighbour is company enough
         out[o] = a === b ? a : c === d ? c : a === c || a === d ? a : b === c || b === d ? b : same ? v : a
       }
-  tidyBark(out, W, H)
   return out
-}
-
-/* Smooth speckle out of bark: a lone pixel one tone away from the pixels either side of it joins them, so lit ridges and
-   shaded flanks read as clean runs, while dark furrows (further off) and lines of one tone (with company, even
-   corner to corner) stay. */
-function tidyBark(t, W, H) {
-  for (let y = 1; y < H - 1; y++)
-    for (let x = 1; x < W - 1; x++) {
-      const o = y * W + x,
-        v = t[o]
-      if (!isBark(v)) continue
-      const a = t[o - 1],
-        b = t[o + 1],
-        c = t[o - W],
-        d = t[o + W],
-        near = (q) => isBark(q) && Math.abs(q - v) <= 3
-      if ([o - W - 1, o - W + 1, o + W - 1, o + W + 1].some((q) => t[q] === v)) continue // part of a slanting line of grain, which must stay
-      if (a === b && c !== v && d !== v && near(a)) t[o] = a
-      else if (c === d && a !== v && b !== v && near(c)) t[o] = c
-    }
 }
 
 /* Work out f(x, y) on a coarse grid and blend between: smooth noise looks the same and costs far less. */

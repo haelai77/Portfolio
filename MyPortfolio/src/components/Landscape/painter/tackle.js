@@ -16,15 +16,12 @@ const want = { dip: 0, pull: 0, strain: 0, near: 0, shade: 0, ring: null, fish: 
 let hung = null, // the caught fish, at the size it hangs
   tossed = null, // the one just let go: its picture, where it was let go from and how long ago
   recast = null, // the line out of the water: how long for, and where it broke if it did
-  leap = null, // the catch coming out of the water: where from and how long ago
   alarm = 0, // seconds the robot has been startled
-  splash = 9, // seconds since the water was last broken
-  landed = 9 // seconds since a thrown float came down
+  splash = 9 // seconds since the water was last broken
 
 /* Take a message from the game. */
 export function play(part) {
   if ((part.dip && !want.dip) || (part.fish && !want.fish)) splash = 0
-  if (part.fish && !want.fish) leap = { age: 0 }
   if (want.fish && !part.fish && hung) {
     tossed = { art: hung, age: 0 }
     recast = { age: 0 }
@@ -50,12 +47,9 @@ export function floatAt(s) {
 export function tackle(s) {
   const dt = s.dt || 1 // with no clock running, everything goes straight to its place
   splash += dt
-  landed += dt
-  if (leap) leap.age += dt
   if (recast && (!s.dt || (recast.age += dt) > IDLE + CAST)) {
     recast = null
     splash = 0
-    landed = s.dt ? 0 : 9
   }
   for (const k in now) now[k] += (want[k] - now[k]) * Math.min(1, dt * (k === 'dip' ? 14 : 6))
   const { big, t, look, scale } = s,
@@ -115,21 +109,18 @@ export function tackle(s) {
   if (alarm)
     for (const aside of want.fraying ? [-3, 3] : [0])
       mark(boat.hat[0] + aside, boat.hat[1] + rise - 2 + Math.round(4 * Math.exp(-14 * alarm)) - (danger && Math.sin(t * 22) > 0 ? 1 : 0), danger ? RED : css(inks[HUES.g]), css(inks[15]), aboard)
-  if (want.fish) return hang(s, tipX, tipY, float, dot, thread)
+  if (want.fish) return hang(s, tipX, tipY, dot, thread)
   if (broke) {
     snap(s, tipX, tipY, float, twice)
     return drops(s, recast.x, recast.age, dot)
   }
   let x = float,
-    y = water + now.dip * 5 + Math.round(3 * Math.exp(-5 * landed) * Math.sin(landed * 13)) // a thrown float goes under, then bobs up
+    y = water + now.dip * 5
   if (recast) {
-    const f = throwing?.out ?? 0,
-      lag = f === 0 && thrown >= 1 ? (between(THROW.lean, thrown) - between(THROW.lean, thrown - 1)) * 12 : 0 // swung, it trails the tip
-    if (!f) recast.from = [tipX - lag, tipY + 7] // where the float is let go from
-    const [fromX, fromY] = recast.from
-    x = fromX + (float - fromX) * f
-    y = fromY + (water - fromY) * f * f - 46 * f * (1 - f)
-  } else rings(s, float, splash, dot)
+    const f = throwing?.out ?? 0
+    x = tipX + (float - tipX) * f
+    y = tipY + 7 + (water - tipY - 7) * f * f - 40 * f * (1 - f)
+  }
   const end = Math.min(y, water),
     long = Math.max(1, Math.abs(x - tipX), Math.abs(end - tipY)),
     slack = 1.4 - now.pull * 0.4
@@ -139,7 +130,7 @@ export function tackle(s) {
     dot(x, y + i - 3, css(inks[v]))
     dot(x + 1, y + i - 3, css(inks[v]))
   })
-  if (!recast) drops(s, float, splash, dot, landed < 1 ? 0.45 : 1)
+  if (!recast) drops(s, float, splash, dot)
   if (tossed) toss(s, tipX, tipY, dt, dot)
 }
 
@@ -152,11 +143,10 @@ function mark(x, y, ink, shadow, dot) {
 
 const FRAMES = 10, // poses a second, with the rod moving smoothly from each to the next
   THROW = {
-    lean: [0, 0.35, 0.8, 1, -0.4, -0.5, -0.25, 0, 0.05, 0], // in radians: back over the shoulder, a moment held, whipped past level, then back
-    out: [0, 0, 0, 0, 0, 0.25, 0.5, 0.73, 0.9, 1], // how far out the float is: let go on the whip, slowing as it comes down
+    lean: [0, 0.15, 0.8, 0.95, 0.95, 0.95, -0.3, -0.3, -0.15, 0], // in radians: back over the shoulder, held there, then forward all at once
+    out: [0, 0, 0, 0, 0, 0, 0.35, 0.7, 0.9, 1], // how far out the float is
   },
-  LIFT = [0.1, 0.6, 0.65, 0.6, 0.5, 0.35, 0.45, 0.4], // the rod's lean as a catch is yanked out, dips under its weight as it lands, and recovers
-  LEAP = 0.65, // seconds a catch takes from the water to the rod
+  LIFT = [0.1, 0.5, 0.5, 0.3, 0.3, 0.5, 0.5, 0.4], // the rod's lean as a catch comes out of the water
   IDLE = 0.9, // seconds the line stays out of the water before it's thrown back in
   CAST = (THROW.out.length - 1) / FRAMES
 
@@ -196,23 +186,13 @@ function swim({ big, bases, look }, x, f) {
   g.globalAlpha = 1
 }
 
-/* Drops thrown up where the water was broken, `age` seconds ago. A bigger `size` throws more of them higher and wider. */
-function drops({ look, bases }, x, age, dot, size = 1) {
-  const f = age / (0.5 + 0.3 * size)
+/* Drops thrown up where the water was broken, `age` seconds ago. */
+function drops({ look, bases }, x, age, dot) {
+  const f = age / 0.8
   if (f < 0 || f > 1) return
-  for (let i = 0; i < 22 * size; i++) {
-    const high = (5 + ((i * 7) % 5) * 2.4) * size
-    dot(x + Math.sin(i * 5.3) * 11 * size * f, bases[5] - high * 4 * f * (1 - f), css(i % 4 ? look.glint : look.birds[0]))
-  }
-}
-
-/* Two rings spreading over the water from where it was broken, `age` seconds ago, thinning out as they go. */
-function rings({ look, bases }, x, age, dot) {
-  for (const late of [0, 0.25]) {
-    const f = (age - late) / 1.1
-    if (f < 0 || f >= 1) continue
-    const r = 3 + 13 * f
-    for (let a = 0; a < Math.PI * 2; a += (1 + 3 * f) / r) dot(x + Math.cos(a) * r, bases[5] + 1 + Math.sin(a) * r * 0.28, css(look.glint))
+  for (let i = 0; i < 22; i++) {
+    const high = 5 + ((i * 7) % 5) * 2.4
+    dot(x + Math.sin(i * 5.3) * 11 * f, bases[5] - high * 4 * f * (1 - f), css(i % 4 ? look.glint : look.birds[0]))
   }
 }
 
@@ -273,43 +253,21 @@ function shrunk({ width, height, data }, long) {
   return art
 }
 
-/* The caught fish: yanked out of the water in a splash, it turns over in the air on its way to the rod, then hangs by its mouth from
-   the tip, swinging less and less, and dripping. Its pixels are half the size of the rest, to fit its markings in. */
-function hang(s, x, y, float, dot, thread) {
+/* The caught fish hanging by its mouth from the tip of the rod, dripping. Its pixels are half the size of the rest, to fit its markings in. */
+function hang(s, x, y, dot, thread) {
   const { big, t, bases } = s,
-    water = bases[5],
     long = 30
   hung ??= shrunk(want.fish, long * 2)
-  leap ??= { age: LEAP }
-  leap.x ??= float
-  const wide = hung.width / 2,
-    since = leap.age - LEAP
-  drops(s, leap.x, splash, dot, 1.3)
-  rings(s, leap.x, splash, dot)
-  if (since < 0) {
-    const g = 1 - (1 - leap.age / LEAP) ** 2, // quick out of the water, easing in to the rod
-      at = (g) => [leap.x + (x - leap.x) * g, water + 4 + (y + 3 + hung.height / 4 - water - 4) * g - 30 * g * (1 - g)],
-      [cx, cy] = at(g),
-      turn = -(1 - g) * (Math.PI * 2 + 0.5), // a whole turn, coming out head first
-      mouth = [cx + (Math.sin(turn) * hung.height) / 4, cy - (Math.cos(turn) * hung.height) / 4],
-      reach = Math.max(1, Math.abs(mouth[0] - x), Math.abs(mouth[1] - y))
-    for (let b = 0; b <= reach; b++) dot(x + ((mouth[0] - x) * b) / reach, y + ((mouth[1] - y) * b) / reach, thread)
-    fling(s, hung, cx, cy, turn, water)
-    for (let k = 1; k <= 3; k++) {
-      const [a, b] = at(Math.max(0, g - k * 0.08)) // drops shaken off behind it
-      dot(a + k, b + 3 + k * k, css(s.look.glint))
-    }
-    return
-  }
+  const wide = hung.width / 2
   for (let b = 0; b < 4; b++) dot(x, y + b, thread)
   page.g.imageSmoothingEnabled = false
-  const swing = 0.08 + 0.3 * Math.exp(-2.5 * since) // it lands swinging, and settles
   for (let b = 0; b < hung.height; b++) {
-    const sway = Math.round(Math.sin(since * 6) * b * swing) / 2, // row by row, so its pixels stay square to the rest
+    const sway = Math.round(Math.sin(t * 4) * b * 0.1) / 2, // row by row, so its pixels stay square to the rest
       from = Math.round((y + 3 + b / 2) * big),
       to = Math.round((y + 3.5 + b / 2) * big)
     page.g.drawImage(hung, 0, b, hung.width, 1, Math.round((x - wide / 2 + sway) * big), from, wide * big, to - from)
   }
+  drops(s, x, splash, dot)
   for (let i = 0; i < 6; i++) {
     const shine = Math.sin(t * 5 + i * 2.4), // a ring of sparkles, each coming and going
       a = x + Math.sin(i * 1.05) * (wide * 0.5 + 8),
@@ -330,7 +288,9 @@ const FLIGHT = 0.85, // seconds a fish spends in the air
 /* The fish let go: it turns over in the air, dives in with a splash, and its shadow swims away. */
 function toss(s, tipX, tipY, dt, dot) {
   const { art } = tossed,
-    water = s.bases[5],
+    { big, bases } = s,
+    { g } = page,
+    water = bases[5],
     age = (tossed.age += dt)
   tossed.x ??= tipX
   tossed.y ??= tipY + 3 + art.height / 4
@@ -341,29 +301,18 @@ function toss(s, tipX, tipY, dt, dot) {
     swim(s, end - 6, f)
   } else {
     const f = age / FLIGHT,
-      deep = water + art.height * 0.3
-    fling(s, art, tossed.x + (end - tossed.x) * f, tossed.y + (deep - tossed.y) * f * f - 62 * f * (1 - f), -Math.PI * f ** 1.3, water) // head first
+      side = Math.ceil(Math.hypot(art.width, art.height)), // in its own pixels, two to each of the rest
+      turned = new OffscreenCanvas(side, side),
+      tg = turned.getContext('2d'),
+      deep = water + art.height * 0.3,
+      top = tossed.y + (deep - tossed.y) * f * f - 62 * f * (1 - f) - side / 4,
+      seen = Math.min(side / 2, water - top) // the water hides the rest
+    tg.imageSmoothingEnabled = false
+    tg.translate(side / 2, side / 2)
+    tg.rotate(-2.7 * f)
+    tg.drawImage(art, -art.width / 2, -art.height / 2)
+    g.imageSmoothingEnabled = false
+    if (seen > 0) g.drawImage(turned, 0, 0, side, seen * 2, Math.round((tossed.x + (end - tossed.x) * f - side / 4) * big), Math.round(top * big), (side / 2) * big, Math.round(seen * big))
   }
-  rings(s, end, age - FLIGHT * 0.85, dot)
   drops(s, end, age - FLIGHT * 0.85, dot)
-}
-
-let spun = null // a canvas a fish is turned on, kept for the next frame
-
-/* A fish picture turned by `turn` about its middle at (x, y), with what is under the water hidden. Its pixels are half the size of the rest. */
-function fling({ big }, art, x, y, turn, water) {
-  const side = Math.ceil(Math.hypot(art.width, art.height)),
-    top = y - side / 4,
-    seen = Math.min(side / 2, water - top)
-  if (seen <= 0) return
-  if (spun?.width !== side) spun = new OffscreenCanvas(side, side)
-  const tg = spun.getContext('2d')
-  tg.setTransform(1, 0, 0, 1, 0, 0)
-  tg.clearRect(0, 0, side, side)
-  tg.imageSmoothingEnabled = false
-  tg.translate(side / 2, side / 2)
-  tg.rotate(turn)
-  tg.drawImage(art, -art.width / 2, -art.height / 2)
-  page.g.imageSmoothingEnabled = false
-  page.g.drawImage(spun, 0, 0, side, seen * 2, Math.round((x - side / 4) * big), Math.round(top * big), (side / 2) * big, Math.round(seen * big))
 }

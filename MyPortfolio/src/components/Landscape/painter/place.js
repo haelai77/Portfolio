@@ -27,7 +27,7 @@ export function outline(seed, W, H, calm) {
         near = Math.min(1, Math.hypot(side, foot))
       if (near) {
         const t = near + (soak(x * 0.025, y * 0.025, 0) - 0.5) * near * (1 - near) * 2
-        fade[y * W + x] = clamp(Math.round(t ** 1.6 * 16 + (soak(x * 0.12, y * 0.12, 2) - 0.5) * 1.2), 0, 16) // flat steps with wandering edges, so nothing in it reads as a screen
+        fade[y * W + x] = clamp(Math.round(t ** 1.6 * 16 + b), 0, 16)
       }
     }
   return { shore, sun, cloud: clouds(seed, W, H, sun, shore, H / 300, calm), quiet, fade }

@@ -32,7 +32,7 @@ type Paint = Record<'sky' | 'sun' | 'cloud' | 'leaf' | 'bark' | 'sail', string[]
 
 export type Theme = { name: string; dark?: boolean; page: Page; paint: Paint }
 
-export type ThemeName = 'jade' | 'ember' | 'night' | 'silk' | 'mist' | 'porcelain' | 'ink' | 'clear'
+export type ThemeName = 'jade' | 'ember' | 'night' | 'silk' | 'mist' | 'porcelain' | 'ink'
 
 /** Day, dusk and night first, then the extras. */
 export const THEMES: Record<ThemeName, Theme> = {
@@ -41,7 +41,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     page: { rail: '#1d473d', paper: '#f1e7cf', text: '#1c2d31', accent: '#b23a2a', onAccent: '#ffffff' },
     paint: {
       sail: ['#4a1d1a', '#8f3524', '#bd5233', '#e08a58'],
-      bark: ['#1a1915', '#3d352b', '#615242', '#8d785a', '#bba27c'],
+      bark: ['#1a1a16', '#5f5140', '#b59b76'],
       leaf: ['#12301f', '#2f6238', '#8fae4e'],
       sky: ['#e3d3ac', '#ecdfbf', '#f3e9d0', '#f7eed8'],
       sun: ['#cf3f2c', '#de5535', '#ee7d47', '#f8ac66'],
@@ -211,31 +211,6 @@ export const THEMES: Record<ThemeName, Theme> = {
       tint: '#b4c4ca',
       glint: '#ffffff',
       warm: '#e3c8bb',
-    },
-  },
-  // A clear midday: deep blue overhead paling to the horizon, white clouds, grey limestone with cool blue shadows.
-  clear: {
-    name: 'Clear',
-    page: { rail: '#24557f', paper: '#eef4f8', text: '#15283a', accent: '#b8432d', onAccent: '#ffffff' },
-    paint: {
-      sail: ['#4a1d1a', '#8f3524', '#bd5233', '#e08a58'],
-      bark: ['#1a1a18', '#5c5448', '#b3a58c'],
-      leaf: ['#102a1f', '#2a6338', '#86b356'],
-      sky: ['#3e7db4', '#5e98c8', '#93bcdc', '#cfe3ef'],
-      sun: ['#fffef4', '#fffbe6', '#fdf1c8'],
-      glow: '#f4f9fc',
-      cloud: ['#b9cfe0', '#dde9f2', '#f6fafc', '#ffffff'],
-      haze: '#d3e5f0',
-      solid: 0.55,
-      far: '#8fb0cc',
-      near: '#3f5868',
-      far2: '#a9bccb',
-      near2: '#6b6a62',
-      ink: '#0d1a24',
-      rim: '#fff4dc',
-      tint: '#9dbfd8',
-      glint: '#ffffff',
-      warm: '#f3d9a8',
     },
   },
 }

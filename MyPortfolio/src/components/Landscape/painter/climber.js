@@ -383,7 +383,7 @@ export function route(s, opening) {
       if (!wet && worth > (best?.worth ?? 0)) best = { p, i, foot, tall, worth }
     }
   }
-  return best && { ...best, ...plan(best.tall, U, rng(`${s.seed}/climb`, best.i)), rope: {}, surface: best.foot - (s.bases[3] - best.p.y) } // the water, as a height up from the foot
+  return best && { ...best, ...plan(best.tall, U, rng(`${s.seed}/climb`, best.i)), rope: {} }
 }
 
 /* A packed colour `share` of the way to another. */
@@ -438,31 +438,11 @@ function lamp(pose, turned, [x, y]) {
 
 const nothing = () => {}
 
-/* How far across a line of points is where it first goes down through the water at height `surface`, or nothing if it stays above. */
-function dip(points, surface) {
-  for (let i = 1; i < points.length; i++) {
-    const [[x, y], [u, v]] = [points[i - 1], points[i]]
-    if (y >= surface && v < surface) return x + ((u - x) * (y - surface)) / (y - v)
-  }
-}
-
-/* Drops thrown up where the rope went into the water at `x`, `y` `age` seconds ago, then a faint ring spreading from it now and then
-   while it trails in. `fleck` draws one glinting pixel. */
-function splash(x, y, age, U, fleck) {
-  const f = age / 0.6
-  if (f < 1)
-    for (let i = 0; i < 10; i++) fleck(x + Math.sin(i * 5.3) * 4 * U * f, y - (1 + ((i * 7) % 5) * 0.6) * U * 4 * f * (1 - f), 1)
-  const ring = (age % 1.4) / 1.4,
-    wide = (1 + ring * 3) * U
-  for (const side of [-1, 1]) fleck(x + side * wide, y + 1, 0.6 * (1 - ring))
-}
-
 /* Draw the climbers at `t` seconds, with the land `gone` this far to the left. All of these are placed in painted pixels: `slide` draws
-   a picture, `block` a column of pixels in one hue, `glow` the light of a head lamp on the rock, `bulb` the lamp itself and `fleck` a glint
-   on the water. */
-export function climb({ p, i, foot, surface, ...pitch }, [leader, belayer], t, gone, U, { slide, block, glow = nothing, bulb = nothing, fleck = nothing }) {
+   a picture, `block` a column of pixels in one hue, `glow` the light of a head lamp on the rock and `bulb` the lamp itself. */
+export function climb({ p, i, foot, ...pitch }, [leader, belayer], t, gone, U, { slide, block, glow = nothing, bulb = nothing }) {
   const rope = (points, hue) => {
-    for (const dot of pixels(points)) if (dot[1] >= surface) block(...at(dot), 1, hue) // the water hides what is under it
+    for (const dot of pixels(points)) block(...at(dot), 1, hue)
   }
   const { acts, whole } = pitch
   let now = (t + whole * 0.2) % whole, // part of the way up when the page opens
@@ -487,11 +467,7 @@ export function climb({ p, i, foot, surface, ...pitch }, [leader, belayer], t, g
     [outer, inner] = spare(brake, used, pitch.tall, U)
   rope(inner, 'H')
   rope(outer, 'g')
-  const line = [brake, device, ...hang(pitch.rope, lengths, t, 130 * U)],
-    wet = dip(line, surface)
-  rope(line, 'g')
-  if (wet === undefined) pitch.rope.wet = undefined // when it last went into the water
-  else splash(...at([wet, surface]), t - (pitch.rope.wet ??= t), U, fleck)
+  rope([brake, device, ...hang(pitch.rope, lengths, t, 130 * U)], 'g')
   const tether = [BELAY[0], BELAY[1] + 18] // the belayer hangs from a bolt of their own
   rope([tether, device], 'w')
   for (const [across, up] of [...held, tether]) {

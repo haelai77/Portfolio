@@ -6,7 +6,7 @@
 
 import { birds, spread } from './birds.js'
 import { HUES } from './boat.js'
-import { DAWN, PARTS, brushed, dawnSun, inkOn, over, repaint, risen, sketch, spreading, sunOf, sunrise } from './brush.js'
+import { DAWN, brushed, inkOn, over, repaint, risen, spreading, sunOf, sunrise } from './brush.js'
 import { climb, route, suit } from './climber.js'
 import { closeUp, look, move, spots } from './camera.js'
 import { addShare, askCoat, wear } from './coat.js'
@@ -18,6 +18,7 @@ import { keep, recall } from './shelf.js'
 import { lanterns } from './lanterns.js'
 import { GAPS, SPEED } from './materials.js'
 import { page } from './page.js'
+import { outline } from './place.js'
 import { noise, rng } from './random.js'
 import { play, tackle } from './tackle.js'
 import { SPILL, boatNow, bob, lap, reflect, ripples, sparkle, wake } from './water.js'
@@ -32,9 +33,6 @@ let tune = { birds: 1, flight: 1, sail: 4 } // how many swifts, how fast they fl
 let past = null // the change under way: the picture just replaced, and how far the new one has spread over it
 let order = null, // the colouring the makers are doing
   orders = 0
-let plans = 0 // requests for the brush's order
-const planning = new Map() // where each answer to one goes, by request
-let shelving = null // land to keep once the brush has finished, so storing it doesn't hold up a frame
 let last = 0,
   wet = 0 // when the last frame was drawn, and the last sparkle
 let moving = false, // the page is being scrolled
@@ -97,35 +95,32 @@ const nameOf = ({ seed, W, H, calm }) => [version, seed, W, H, calm].join()
 function dawn({ seed, W, H, calm }) {
   if (scene) return
   Object.assign(page.out, { width: view.wide, height: view.high })
-  const { sun, shore } = compose(seed, W, H, calm)
-  lone = Object.assign(sunAlone({ seed, sun, shore }, view.colours), { sun, shore, W, ink: -DAWN })
+  lone = sunAlone({ seed, ...compose(seed, W, H, calm) }, view.colours)
 }
 
-/* Bring that sun up by `dt` seconds. It keeps its own clock until the coming picture's sky is there, then that picture's, so the
-   picture goes on from where the sun has got to. */
+/* Bring that sun up by `dt` seconds. It keeps the coming picture's clock, so the picture goes on from where the sun has got to. */
 function rise(dt) {
-  const clock = coming.place ?? lone
-  clock.ink = Math.min(0, clock.ink + dt)
+  const { place } = coming
+  place.ink = Math.min(0, place.ink + dt)
   page.g.clearRect(0, 0, page.out.width, page.out.height)
-  dawnSun(lone, view.big, risen(clock.ink))
+  sunrise(Object.assign(lone, { shown: risen(place.ink) }), view.big)
 }
 
 /* Get everything for the picture that is coming. Its land may have been kept from an earlier visit; if not, the makers paint it.
-   With nothing on show yet (`first`), the sun is drawn at once, and the sky is laid out by a maker rather than here, so the
-   sun's first frames never wait; the sky and water are then coloured before any land is made. */
+   With nothing on show yet (`first`), the sky and water are coloured before any land is made, so there is no wait to begin. */
 async function gather(s, first) {
   const { seed, W, H, calm } = s
   if (first) dawn(s)
-  makers[0].postMessage({ seed, W, H, calm, job: 'sky' })
+  if (first) s.place = Object.assign(build(seed, W, H, calm, outline(seed, W, H, calm)), { ink: -DAWN }) // painted in from bare paper
   const lands = await recall(nameOf(s))
   if (s !== coming) return
+  if (!first) makers[0].postMessage({ seed, W, H, calm, job: 'sky' })
   if (lands) {
     s.lands = lands
     return settle(s)
   }
-  JOBS.forEach((_, job) =>
-    first && !s.place && job === 0 ? (s.after = true) : makers[job].postMessage({ seed, W, H, calm, job }),
-  ) // the first maker colours the sky before it paints its land, so the sun is not kept waiting
+  if (first) send(s.place)
+  JOBS.forEach((_, job) => makers[job].postMessage({ seed, W, H, calm, job }))
 }
 
 /* Take in part of a picture that is still being made. The same part can come twice, if this picture was asked for, dropped and
@@ -134,17 +129,7 @@ function add(s, { sky, job, land }) {
   if (sky ? s.place : s.lands[job]) return
   if (sky) s.place = build(s.seed, s.W, s.H, s.calm, sky)
   else s.lands[job] = land
-  if (sky && lone && s === coming && !scene) {
-    s.place.ink = lone.ink // painted in from bare paper, from where the sun has got to
-    if (!JOBS.every((_, i) => s.lands[i])) send(s.place)
-    plan(s.place, ['sky', 'water'], 0) // on the maker that holds back its land for them
-    if (s.after) makers[0].postMessage({ seed: s.seed, W: s.W, H: s.H, calm: s.calm, job: 0 })
-    s.after = false
-  }
-  if (land && JOBS.every((_, i) => s.lands[i])) {
-    shelving = [nameOf(s), s.lands]
-    if (still) shelve()
-  }
+  if (land && JOBS.every((_, i) => s.lands[i])) keep(nameOf(s), s.lands)
   settle(s)
 }
 
@@ -155,29 +140,7 @@ function settle(s) {
   made.tops = made.mists.map((m) => m && Math.floor(m.findIndex((v) => v) / s.W)) // the first row each bank of mist reaches
   for (const p of s.lands.flatMap((l) => l.pieces).sort((a, b) => b.x - a.x)) made.layers[p.k].push(p)
   s.place.made = made // kept apart until it has its colours, as the sky may already be on show
-  if (s.place.ink !== undefined) {
-    s.place.strokes ??= {} // shared with the copy below
-    plan({ ...s.place, ...made }, PARTS)
-  }
   send(s.place)
-}
-
-/* Have the makers work out, ahead of the brush, the order in which it reaches each point of these parts of picture `s`. Copies
-   of the picture share its `strokes`, so the answers reach them all. `at` sends them all to one maker. */
-function plan(s, parts, at) {
-  const strokes = (s.strokes ??= {})
-  parts.forEach((part, i) => {
-    if (part in strokes) return
-    strokes[part] = null // on its way
-    planning.set(++plans, strokes)
-    makers[at ?? i % makers.length].postMessage({ strokes: plans, part, sketch: sketch(s, part) })
-  })
-}
-
-/* Keep the land waiting to be kept. */
-function shelve() {
-  if (shelving) keep(...shelving)
-  shelving = null
 }
 
 /* Have the makers colour a picture as last asked for. */
@@ -199,10 +162,6 @@ function explore(s) {
 
 /* Take in work from a maker: a share of a coat, part of a new picture, or a piece of land further on. */
 const receive = ({ data }) => {
-  if (data.strokes) {
-    planning.get(data.strokes)[data.part] ??= data.plan
-    return planning.delete(data.strokes)
-  }
   if (data.coat) {
     if (data.coat !== order?.id) return
     addShare(order, data)
@@ -285,12 +244,12 @@ function climbers(s, gone, slide) {
     dark = look.lanterns
   if (dark) pads.beam ??= beam(R, big)
   pads.climbers ??= suit(inks, (w, h, paint) => pad(w, h, paint, big))
-  /* Fill a column of `tall` pixels. Across, it lies between screen pixels as the rock does, so ropes and bolts glide with the
-     cliff rather than stepping a whole pixel at a time; down, it keeps to whole screen pixels so that no gaps show. */
+  /* Fill a column of `tall` pixels, up to whole screen pixels so that no gaps show between them. */
   const block = (x, y, tall, hue) => {
-    const top = Math.round(y * big)
+    const left = Math.round(x * big),
+      top = Math.round(y * big)
     page.g.fillStyle = css(inks[HUES[hue]])
-    page.g.fillRect(x * big, top, big, Math.round((y + tall) * big) - top)
+    page.g.fillRect(left, top, Math.round((x + 1) * big) - left, Math.round((y + tall) * big) - top)
   }
   climb(s.route, pads.climbers, s.t, gone, s.H / 300, {
     slide,
@@ -303,13 +262,6 @@ function climbers(s, gone, slide) {
       page.g.fillStyle = '#fffbe6'
       page.g.fillRect((x - 1) * big, (y - 1) * big, 2 * big, 2 * big)
     },
-    /* One pixel of the water's glint, `shown` from 0 to 1. */
-    fleck(x, y, shown) {
-      page.g.globalAlpha = shown
-      page.g.fillStyle = css(look.glint)
-      page.g.fillRect(Math.round(x * big), Math.round(y * big), big, big)
-      page.g.globalAlpha = 1
-    },
   })
 }
 
@@ -320,14 +272,6 @@ function paint(s) {
       page.g.imageSmoothingEnabled = false
       page.g.drawImage(c, 0, y * big, c.width * big, c.height * big)
     },
-    /* A bank of mist that rolls: it sways a few pixels to and fro and thickens and thins, at its own pace for each range. */
-    roll = (c, y, k) => {
-      const x = Math.sin(s.t * 0.11 + k * 1.9) * 5 + Math.sin(s.t * 0.047 + k) * 3
-      page.g.globalAlpha = 0.82 + 0.18 * Math.sin(s.t * 0.23 + k * 2.3)
-      page.g.imageSmoothingEnabled = true
-      page.g.drawImage(c, x * big, y * big, c.width * big, c.height * big)
-      page.g.globalAlpha = 1
-    },
     slide = (c, x, y) => {
       page.g.imageSmoothingEnabled = true
       if (x * big < page.out.width && x * big + c.width > 0) page.g.drawImage(c, x * big, y * big)
@@ -335,7 +279,7 @@ function paint(s) {
   if (s.ink !== undefined) {
     page.g.fillStyle = s.look.page
     page.g.fillRect(0, 0, page.out.width, page.out.height)
-    dawnSun((s.alone ??= sunOf(s)), big, risen(s.ink)) // it comes first, and the sky spreads out from it
+    sunrise(Object.assign((s.alone ??= sunOf(s)), { shown: risen(s.ink) }), big) // it comes first, and the sky spreads out from it
   }
   brushed(s, 'sky', () => {
     flat(pads.sky, 0)
@@ -356,17 +300,13 @@ function paint(s) {
         if (p.flow) slide(falling(p.flow, s.t), p.x - gone + p.flow.x, p.y + p.flow.y)
       }
       if (k === 3) climbers(s, gone, slide)
-      if (pads.mists[k]) roll(pads.mists[k], s.tops[k], k)
+      if (pads.mists[k]) flat(pads.mists[k], s.tops[k])
       if (k > 2) for (const p of list) lap(s, p, k)
-      if (k === 1 || k === 3) {
-        // a band of drifting fog in the far range, and a fainter, quicker one low in front of the near cliffs
-        const near = k === 3,
-          x = -((s.t * (near ? 5 : 2) + (near ? s.long / 2 : 0)) % s.long),
-          y = shore - Math.round(s.tall * (near ? 0.55 : 0.9))
-        page.g.globalAlpha = near ? 0.55 : 1
+      if (k === 1) {
+        const x = -((s.t * 2) % s.long),
+          y = shore - Math.round(s.tall * 0.9)
         slide(pads.drift, x, y)
         slide(pads.drift, x + s.long, y)
-        page.g.globalAlpha = 1
       }
     })
     const flight = [0, 2, 3, 4].indexOf(k)
@@ -448,13 +388,12 @@ function tick(ms) {
   requestAnimationFrame(tick)
   if (!awake) return
   if (!scene) {
-    if (lone && coming) rise(last ? Math.min(0.25, (ms - last) / 1000) : 0) // by the clock, so a late frame catches up
+    if (lone && coming?.place) rise(Math.min(0.1, (ms - last) / 1000))
     last = ms
     return
   }
   if (ms - last < (scene.cost > 9 || moving ? 30 : 13)) return
   const dt = Math.min(0.1, (ms - last) / 1000),
-    ink = Math.min(0.25, (ms - last) / 1000), // the brush keeps to the clock, so a late frame catches up
     start = performance.now()
   last = ms
   scene.dt = dt
@@ -466,9 +405,8 @@ function tick(ms) {
     if (order) finish()
   }
   if (past && past.from.flock !== scene.flock) live(past.from, dt)
-  if (scene.ready && !past && scene.ink === undefined) explore(scene) // land further on can wait until the brush is done
-  if (scene.ink === undefined) shelve()
-  inkOn(scene, ink)
+  if (scene.ready && !past) explore(scene)
+  inkOn(scene, dt)
   if (ms - wet > 60) {
     wet = ms
     const apart = past && past.from.flock !== scene.flock // two places: their waters take turns
@@ -529,7 +467,6 @@ onmessage = ({ data }) => {
   if (data.blank) {
     if (!scene || still) return
     Object.assign(scene, { ink: -DAWN, late: 0, brush: undefined })
-    plan(scene, PARTS)
     past = null
     frame()
     if (order) finish()

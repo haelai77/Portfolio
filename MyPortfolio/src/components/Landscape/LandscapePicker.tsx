@@ -1,5 +1,5 @@
-/** The landscape's controls, at the top left of the picture: a cog, with the seed and sliders behind it, a dice for a
- *  random landscape, then the colours. */
+/** The landscape's controls, at the top left of the picture: a cog, with the seed and sliders behind it, then the
+ *  colours. */
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import type { Tune } from './landscape'
@@ -21,32 +21,8 @@ const SLIDERS: { key: keyof Tune; label: string; min: number; max: number }[] = 
   { key: 'sail', label: 'Boat speed', min: 0, max: 4 },
 ]
 
-/** Any theme but the one on show, so a roll always looks different. */
-const otherTheme = (theme: ThemeName) => {
-  const others = (Object.keys(THEMES) as ThemeName[]).filter((name) => name !== theme)
-  return others[Math.floor(Math.random() * others.length)]
-}
-
-/** A dice that paints a landscape from a random seed in another theme; it turns while the new one is painted. */
-const Dice = ({ theme, painting, change }: Pick<LandscapeChoice, 'theme' | 'painting' | 'change'>) => (
-  <button
-    type="button"
-    className="landscape-icon"
-    aria-label="Random landscape and colours"
-    title="Random landscape and colours"
-    onClick={() => change({ seed: randomSeed(), theme: otherTheme(theme) })}
-  >
-    <svg className={painting ? 'is-turning' : ''} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
-      {DOTS.map(([x, y]) => (
-        <circle key={`${x} ${y}`} cx={x} cy={y} r="1.5" fill="currentColor" />
-      ))}
-    </svg>
-  </button>
-)
-
-/** The box behind the cog: the seed, a dice for a random one in other colours, how many birds there are and how fast things move. */
-const Panel = ({ seed, theme, tune, painting, change }: LandscapeChoice) => {
+/** The box behind the cog: the seed, a dice for a random one, how many birds there are and how fast things move. */
+const Panel = ({ seed, tune, painting, change }: LandscapeChoice) => {
   const [word, setWord] = useState(seed)
   useEffect(() => setWord(seed), [seed])
 
@@ -70,7 +46,14 @@ const Panel = ({ seed, theme, tune, painting, change }: LandscapeChoice) => {
           spellCheck={false}
           maxLength={40}
         />
-        <Dice theme={theme} painting={painting} change={change} />
+        <button type="button" className="landscape-icon" aria-label="Random landscape" title="Random landscape" onClick={() => change({ seed: randomSeed() })}>
+          <svg className={painting ? 'is-turning' : ''} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            {DOTS.map(([x, y]) => (
+              <circle key={`${x} ${y}`} cx={x} cy={y} r="1.5" fill="currentColor" />
+            ))}
+          </svg>
+        </button>
       </div>
       {SLIDERS.map(({ key, label, min, max }) => (
         <label key={key} className="landscape-panel__slider">
@@ -133,7 +116,6 @@ const LandscapePicker = ({ landscape }: { landscape: LandscapeChoice }) => {
           <circle cx="12" cy="11.6" r="2.9" />
         </svg>
       </button>
-      <Dice theme={theme} painting={landscape.painting} change={change} />
       <div className="landscape-picker__colours" role="group" aria-label="Colours">
         {(Object.keys(THEMES) as ThemeName[]).map((name) => (
           <button
