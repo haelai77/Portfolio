@@ -215,7 +215,10 @@ function inkLines(t, W, H, n, rock, lit, U) {
         [a, b] = [at, at + 1].map((knot) => n(knot * 1.7 + seed, 1, 31))
       return a + (b - a) * (v - at)
     },
+    calm = deep < 0.55 ? 0.55 : 1, // on the back and middle ranges a crack is shorter and wanders less, so it can't swirl across a whole face
     draw = (c, from, long, thick, drift, forks) => {
+      long *= calm
+      drift *= calm
       const seed = r() * 900,
         steps = Math.max(4, long * h, Math.abs(drift) * w * 0.6) | 0
       let split = forks ? 0.3 + r() * 0.35 : 2,
@@ -227,7 +230,7 @@ function inkLines(t, W, H, n, rock, lit, U) {
         const u =
             (c +
               drift * f +
-              (bent((k * 0.07) / U, seed) - 0.5) * 0.1 +
+              (bent((k * 0.07) / U, seed) - 0.5) * 0.1 * calm +
               (bent((k * 0.25) / U, seed + 50) - 0.5) * 0.025) *
             width(d),
           i = Math.round(column(rock, u))

@@ -13,7 +13,7 @@ const WORDS =
 export const USUAL: Tune = { birds: 1, flight: 1, sail: 4 }
 /** No theme until one is picked: until then the colours follow the time of day. */
 type Choice = Omit<Look, 'theme'> & { theme?: ThemeName; tune: Tune }
-const FIRST: Choice = { seed: 'leo', tune: USUAL }
+const FIRST: Choice = { seed: 'lantern-55', theme: 'jade', tune: USUAL }
 
 /** A seed nobody has to think up. */
 export const randomSeed = () =>
