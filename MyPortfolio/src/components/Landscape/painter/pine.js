@@ -725,20 +725,25 @@ function plant(patch, { x, w0, flip, sx, sy, pick }, ground, rock, sun) {
         row = Math.round(p.u * p.half),
         run = Math.floor(p.along / (1 + 2 * hash(row + 40, id)) + hash(row, id + 9) * 3),
         teeth = (hash(run * 7 + row, id * 13 + 5) - 0.5) * 0.22,
-        band = cylinder(clamp(p.u + wob, -1, 1), fs * Math.hypot(light[0], light[1]), light[2], p.half, onRock, teeth)
-      // in the trunk's shadow it is a tone or so darker all over
-      let t = band - (1 - clamp(large * 2, 0, 1)) * 0.07
+        lit = cylinder(clamp(p.u + wob, -1, 1), fs * Math.hypot(light[0], light[1]), light[2], p.half, onRock, teeth)
+      // in the trunk's shadow, near where it leaves the trunk, a whole bark step darker (never below the core), so the
+      // trunk's shadow side runs on into it with the same edge, broken a little along it
+      const band = dim + (hash(Math.floor(p.along / 2), id + 31) - 0.5) * 0.3 > 0.5 ? Math.max(0.2, lit - 0.2) : lit
+      let t = band
       // bark flecks: short strokes along it, a tone lighter or darker than their band; thickest in the light and mid
       // bands, few in the core shadow, and now and then a pixel or two of light caught on the highlight
       for (const k of strokes) {
         if (p.along < k.start || p.along > k.end) continue
         if (Math.abs(p.u - (k.u + Math.sin((p.along / 2) * 0.8 + k.sway) * 0.13)) * p.half >= 0.5) continue
-        if (band <= 0.1 && k.a > 0.3) continue // few in the core shadow
-        if (band >= 0.6 && k.a > 0.25) continue // the highlight only now and then catches more light
+        if (band <= 0.2 && k.a > 0.3) continue // few in the core shadow
+        if (band >= 0.8 && k.a > 0.25) continue // the highlight only now and then catches more light
+        if ((band === 0.6 || band <= 0.2) && k.c > 0.5) continue // half as many on the lit side and in the core, so the bands read first
         // bark keeps only every third tone, so a fleck steps one of those: a step that shows
         // (a darker one never down to the near-black of the shadow edge, which would read as a scratch)
         const q = Math.round((band * 15) / 3) * 3
-        t = (q + (band >= 0.6 || k.b < 0.6 || q < 9 ? 3 : -3)) / 15
+        // the highlight's colour stays in the highlight: the lit band and the highlight take darker flecks, the mid band
+        // and the core lighter ones, never more than the next band up
+        t = (q + (q >= 9 ? -3 : 3)) / 15
         return clamp(t, 0, 1)
       }
       return clamp(t, band - 1 / 15, band + 1 / 15) // its grain never more than a tone off its band
@@ -797,6 +802,27 @@ function plant(patch, { x, w0, flip, sx, sy, pick }, ground, rock, sun) {
     }
   })
 
+  /* Where two roots part, each is a bark step darker along the side that faces the other, a pixel or two in, near the
+     foot: the light can't reach far into the crotch. Never into the near-black. */
+  const parted = []
+  for (let j = 0; j < bh; j++)
+    for (let i = 0; i < bw; i++) {
+      const o = j * bw + i,
+        [X, Y] = [X0 + i, Y0 + j]
+      if (!mat[o] || who[o] < 0 || Y > gy + h * 0.5) continue
+      for (const s of [-1, 1]) {
+        const mine = (k) => at(X + s * k, Y) >= 0 && who[at(X + s * k, Y)] === who[o]
+        const e = mine(1) ? (mine(2) ? 2 : 1) : 0 // how far in from its edge on that side
+        if (e > 1) continue
+        const g = [1, 2, 3, 4, 5].find((k) => {
+          const q = at(X + s * (e + k), Y)
+          return q >= 0 && mat[q] && who[q] >= 0 && who[q] !== who[o]
+        })
+        if (g && (e === 0 || g <= 3)) parted.push(o)
+      }
+    }
+  for (const o of parted) mat[o] = Math.max(BARK + 3, mat[o] - 3)
+
   /* Web the gaps between neighbouring roots and the trunk near its foot with bark, where there is no rock to show, so they
      read as one flaring base rather than fingers. */
   const wood = (X, Y) => {
@@ -845,9 +871,8 @@ function plant(patch, { x, w0, flip, sx, sy, pick }, ground, rock, sun) {
         })
       if (mat[o]) paint.push([X, Y, cast && Y > gy - h * 0.2 ? Math.max(BARK, mat[o] - 3) : mat[o]])
       else {
-        if (cast && Y > gy - 2) shade.push([X, Y, 5 - cast])
-        else if (j > 0 && mat[o - bw] && Y > gy - 2) shade.push([X, Y, 3]) // the dark band where root and rock touch
-        else if (j > 1 && mat[o - 2 * bw] && Y > gy - 1) shade.push([X, Y, 1]) // and its soft edge below
+        if (cast && Y > gy - 2) shade.push([X, Y, [6, 3, 3][cast - 1]]) // in whole rock steps, which the tidying keeps
+        else if (j > 0 && mat[o - bw] && Y > gy - 2) shade.push([X, Y, 3]) // a line of a step where root and rock touch; the shadow proper falls away from the sun (see `grip` in land.js)
         if (Y > gy && isBark(read(X, Y)) && stone(X, Y)) clear(X, Y) // below the ledge, over the rock, the trunk ends; only the roots go on
       }
     }
@@ -876,15 +901,16 @@ const crook = (a, b, k, fine) => {
    core shadow just past where the light leaves it, and on its far edge a pixel of light thrown back, or, where it lies on
    rock, the dark where they meet. A thin root (`half` under 2.5 pixels) keeps only three bands. */
 function cylinder(u, across, lz, half, onRock, nudge = 0) {
-  // the light on it as a share of the brightest it gets, which is where its normal points straight at the sun; `nudge`
-  // shifts it a little, to break the band edges
-  const d = (u * across + Math.sqrt(Math.max(0, 1 - u * u)) * lz) / (Math.hypot(across, lz) || 1) + nudge,
+  // how far across it from its sunlit edge (0) to its far edge (1); `nudge` shifts it a little, to break the band edges
+  const f = clamp((1 - u * (Math.sign(across) || 1)) / 2 - nudge * 0.5, 0, 1),
     edge = (1 - Math.abs(u)) * half < 1 && u * across < 0 // its outermost pixel on the shadow side
-  // its tones two palette steps apart or more, so each band still reads once the picture is in its few colours
-  if (edge) return onRock ? 0.06 : 0.2
-  if (half < 2.5) return d > 0.6 ? 0.45 : d > 0.3 ? 0.28 : 0.1
-  // as a painter bands it, unevenly: over half of it lit, a short mid band, then a sharp drop into a dark core
-  return d > 0.96 && (1 - Math.abs(u)) * half >= 1 ? 0.6 : d > 0.6 ? 0.46 : d > 0.3 ? 0.31 : 0.1
+  // its tones on the steps bark keeps (every third of sixteen: 0.2, 0.4, 0.6, 0.8), one visible step apart, laid out
+  // as a painter bands a cylinder: a lit side about a third of its width with a narrow highlight set in from the edge,
+  // a mid band, and a dark core about a third wide on the far side, whose very edge catches a step of light thrown
+  // back unless it lies on the rock
+  if (edge) return onRock ? 0.2 : 0.4
+  if (half >= 2.5 && f > 0.1 && f < 0.24) return 0.8
+  return f < 0.32 ? 0.6 : f < 0.64 ? 0.4 : 0.2
 }
 
 const hash = (a, b) => {

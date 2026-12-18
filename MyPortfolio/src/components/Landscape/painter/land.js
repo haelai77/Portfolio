@@ -3,7 +3,7 @@
 
 import { pour, spring } from './falls.js'
 import { launch } from './boat.js'
-import { CLEAR, LEAF, MIST, SCRUB, RANGES, TONES, clamp, cut, ease, spread } from './materials.js'
+import { CLEAR, LEAF, MIST, RANGES, TONES, clamp, cut, ease, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
 import { bamboo, footing, tuft } from './plants.js'
 import { noise, rng } from './random.js'
@@ -232,31 +232,9 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
       }
     for (const p of feet) for (const [X, Y, v] of p.paint ?? []) put(X, Y, (o) => (t[o] = v)) // a root base, painted after the tree's tidying
     for (const p of feet) for (const [X, Y, d] of p.shade ?? []) put(X, Y, (o) => (dim[o] = Math.max(dim[o], d))) // under a root base, its contact shadow
-    // and round it a wider, softer shadow on the rock, so the base sits in it rather than on it: a step of the rock's own
-    // darker below and beside its roots, out to five pixels, and two where it lies between two roots, under the crotch;
-    // never above a root, and only on bare rock
     const wood = new Set()
     for (const p of feet) for (const [X, Y] of p.paint ?? []) wood.add(Math.round(Y) * P + Math.round(X))
     if (wood.size) {
-      const near = new Map()
-      for (const o of wood) {
-        const [X, Y] = [o % P, Math.floor(o / P)]
-        for (let dy = -1; dy <= 5; dy++)
-          for (let dx = -5; dx <= 5; dx++) {
-            const d = Math.hypot(dx, Math.max(dy, 0) * 1.2)
-            if (d > 5.5) continue
-            put(X + dx, Y + dy, (q) => !wood.has(q) && near.set(q, Math.min(near.get(q) ?? 9, d)))
-          }
-      }
-      const has = (X, Y) => wood.has(Y * P + X)
-      for (const [o, d] of near) {
-        const [X, Y] = [o % P, Math.floor(o / P)]
-        let [l, r] = [false, false]
-        for (let k = 1; k <= 6 && !(l && r); k++) [l, r] = [l || has(X - k, Y) || has(X - k, Y - 1), r || has(X + k, Y) || has(X + k, Y - 1)]
-        // in whole steps of the six tones rock is tidied to, as smaller ones round away: a step near the roots, two under
-        // the crotch, the step thinning out raggedly by five pixels
-        if (d <= 2 || n(X * 0.6, Y * 0.6, 74) > (d - 2) / 3.5) dim[o] = Math.max(dim[o], l && r ? 6 : 3)
-      }
       // out along its roots, in stretches, the rock's lip laps over a root's lowest pixel, as if it dips into a crack
       const xs = [...wood].map((o) => o % P),
         cx = xs.reduce((s, v) => s + v, 0) / xs.length,
@@ -269,85 +247,49 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
         t[o] = Math.min(15, under[o] + 1)
       }
     }
-    // the roots' own cast shadow on the rock, falling down and away from the sun two to six pixels and fading as it goes:
-    // two of the rock's steps close in, one further out
+    // each root's own shadow on the rock, thrown away from the sun (the sun is on the `lit` side) and down, in the root's own shape: two
+    // of the rock's steps darker and hard-edged right by the root, one step further out, breaking up as it goes. It
+    // simply adds to the rock's tone, so on a plane already in shade it merges into that plane's own shadow, and on a lit
+    // top it shows clearly. Nothing on the sun's side: there the roots keep only their one-pixel contact line.
+    const cast = new Uint8Array(P * H)
+    for (const o of wood) {
+      const [X, Y] = [o % P, Math.floor(o / P)]
+      for (let d = 1; d <= 7; d++) {
+        const [x, y] = [Math.round(X - lit * d * 0.75), Math.round(Y + d * 0.65)]
+        if (x < 0 || x >= P || y < 0 || y >= H) break
+        const q = y * P + x
+        if (wood.has(q)) continue
+        if (d > 3 && n(x * 0.5, y * 0.5, 78) < (d - 3) / 5) break // softening and breaking up further out
+        cast[q] = Math.max(cast[q], d <= 3 ? 6 : 3)
+      }
+    }
+    // occlusion only in tight places: rock with a root close on both sides, under a root that arches over it, or in the
+    // crotch; two steps where it is tightest, one otherwise
+    const has = (X, Y) => wood.has(Y * P + X)
+    for (const o of wood)
+      for (const q of [o - 1, o + 1, o + P]) {
+        if (wood.has(q) || !bare(q)) continue
+        const [X, Y] = [q % P, Math.floor(q / P)],
+          gap = (s) => [1, 2, 3].find((k) => has(X + s * k, Y) || has(X + s * k, Y - 1)) ?? 9,
+          [l, r] = [gap(-1), gap(1)],
+          over = has(X, Y - 1) || has(X, Y - 2)
+        if (l < 9 && r < 9) cast[q] = Math.max(cast[q], l + r <= 3 || over ? 6 : 3)
+        else if (over && (l < 9 || r < 9)) cast[q] = Math.max(cast[q], 3)
+      }
+    for (let o = 0; o < cast.length; o++) if (cast[o]) dim[o] = Math.max(dim[o], cast[o])
     const glow = new Uint8Array(P * H)
     for (const o of wood) {
       const [X, Y] = [o % P, Math.floor(o / P)]
-      for (let d = 1; d <= 6; d++) put(X + lit * d * 0.8, Y + d * 0.6, (q) => !wood.has(q) && (dim[q] = Math.max(dim[q], d <= 3 ? 2 : 1)))
       // a rock lip on the sun's side of a root, just above or beside it, catches a step of light
-      put(X - lit, Y - 1, (q) => !wood.has(q) && wood.has(q + P) && (glow[q] = 1))
-    }
-    // dark rock has no darker step left for the roots' shadow, so there the rock just outside the shadow's edge, one to
-    // eight pixels out, comes up a step (two at most) instead, and the shadow reads against it: in patches that keep to
-    // the rock's own facets, more on facets that face the sun, fading out raggedly; only in the rock's darkest three
-    // tones, never a ring round the tree
-    if (wood.size) {
-      const xs = [...wood].map((o) => o % P),
-        ys = [...wood].map((o) => Math.floor(o / P)),
-        [x0, x1, y0, y1] = [Math.max(2, Math.min(...xs) - 20), Math.min(P - 3, Math.max(...xs) + 20), Math.max(1, Math.min(...ys) - 8), Math.min(H - 2, Math.max(...ys) + 20)],
-        out = new Map() // how far each pixel lies outside the shadow, out to eight
-      let ring = []
-      for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) if (dim[Y * P + X] || wood.has(Y * P + X)) ring.push(Y * P + X)
-      const seen = new Set(ring)
-      for (let e = 1; e <= 8; e++) {
-        const next = []
-        for (const o of ring)
-          for (const q of [o - 1, o + 1, o - P, o + P])
-            if (!seen.has(q) && q % P >= x0 && q % P <= x1 && q >= y0 * P && q <= y1 * P + P) [seen.add(q), next.push(q), out.set(q, e)]
-        ring = next
-      }
-      for (const [o, e] of out) {
-        if (!bare(o) || t[o] < 9) continue // the darkest three of the six tones rock is tidied to
-        const [X, Y] = [o % P, Math.floor(o / P)],
-          sunny = under[o - lit - P] <= under[o] && under[o - 2 * lit] <= under[o], // its facet runs on lighter towards the sun
-          same = [o - 1, o + 1, o - P, o + P].filter((q) => under[q] === under[o]).length, // inside a facet, not on its edge
-          fall = 1 - (e - 1) / 7 + (n(X * 1.7, Y * 1.7, 69) - 0.5) * 0.7, // ragged fade outwards
-          score = n(X * 0.16, Y * 0.28, 66) * 0.5 + (sunny ? 0.3 : 0) + (same >= 3 ? 0.1 : 0) + fall * 0.35
-        if (score > 0.5) t[o] = Math.max(0, t[o] - (score > 0.8 && e < 4 ? 6 : 3)) // whole steps, which the tidying keeps
-      }
+      put(X + lit, Y - 1, (q) => !wood.has(q) && wood.has(q + P) && (glow[q] = 1))
+      // where it presses on the rock, the rock's edge beside it on the sun's side bulges up a step lighter, echoing it
+      if (bare(o + P)) put(X + lit, Y, (q) => !wood.has(q) && bare(q) && (glow[q] = 1))
+      // and shadowed rock right beside its sunlit side takes a step of the light the root throws back
+      for (const k of [1, 2]) put(X + lit * k, Y, (q) => !wood.has(q) && bare(q) && t[q] >= 9 && !cast[q] && n((q % P) * 0.4, Y * 0.4, 79) > 0.5 && (glow[q] = 1))
     }
     for (let o = 0; o < dim.length; o++) if (dim[o] && bare(o)) t[o] = Math.min(15, t[o] + dim[o])
-      else if (glow[o] && bare(o) && n((o % P) * 0.2, Math.floor(o / P) * 0.2, 65) > 0.45) t[o] = Math.max(0, t[o] - 1)
+      else if (glow[o] && bare(o) && n((o % P) * 0.2, Math.floor(o / P) * 0.2, 65) > 0.45) t[o] = Math.max(0, t[o] - 3) // a whole step
     for (const p of feet) for (const s of p.soil ?? []) pocket(t, s, lit)
-    if (wood.size) moss(t, under, wood, lit)
-  }
-  /* Moss where the roots meet the rock: at most two clumps, each a rounded mound six to ten pixels wide and three to five
-     tall, sitting in the crotch between two roots or draped over a root's top where it meets the rock. Dark along its
-     underside, a mid body, lit along its top edge and brightest on the sun's side, its outline a little broken. In the
-     pine pads' greens, which the layer's tidying leaves alone. */
-  const moss = (t, under, wood, lit) => {
-    const rock = (o) => under[o] < TONES && t[o] < TONES && !wood.has(o),
-      spots = []
-    for (const o of wood) {
-      const [X, Y] = [o % P, Math.floor(o / P)]
-      // in a crotch: rock with a root either side of it, close in
-      if (rock(o + P) && [2, 3, 4, 5].some((k) => wood.has(o + P + k)) && [2, 3, 4, 5].some((k) => wood.has(o + P - k)))
-        spots.push({ X, Y: Y + 1, score: n(X * 0.5, Y * 0.5, 67) + 0.3 })
-      // over a root's top where rock rises just behind it
-      else if (rock(o - P) && rock(o - 2 * P)) spots.push({ X, Y, score: n(X * 0.5, Y * 0.5, 67) })
-    }
-    spots.sort((a, b) => b.score - a.score)
-    const kept = []
-    for (const s of spots) {
-      if (kept.length >= 2) break
-      if (!kept.some((k) => Math.hypot(k.X - s.X, k.Y - s.Y) < 16)) kept.push(s)
-    }
-    for (const { X, Y } of kept) {
-      const w = 6 + Math.floor(n(X * 0.9, Y * 0.9, 75) * 4.99),
-        h = 4 + Math.floor(n(X * 0.7, Y * 1.1, 76) * 1.99)
-      for (let i = 0; i < w; i++) {
-        const u = ((i + 0.5) / w) * 2 - 1, // -1..1 across it
-          tall = Math.max(1, Math.round(h * Math.sqrt(Math.sqrt(1 - u * u)) + (n((X + i) * 1.3, Y, 77) - 0.5) * 1.4)), // a little broken
-          x = X - (w >> 1) + i,
-          sunny = u * lit < 0 // its side towards the sun
-        for (let k = 0; k < tall; k++) {
-          const o = (Y - k) * P + x
-          if (o < 0 || o >= t.length) continue
-          t[o] = SCRUB + (k === tall - 1 ? (sunny ? 14 : 12) : k === 0 ? 4 : sunny ? 9 : 8)
-        }
-      }
-    }
   }
   /* A pocket of soil where a root goes into the rock or comes out of it: a small, flattened, ragged patch of dark earth with
      pale grit in it, and clumps of moss on its upper side, lit towards the sun. Painted over the root's end, so the root seems
