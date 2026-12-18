@@ -228,8 +228,8 @@ function sapling(r, x, y, s, lean, tall) {
 }
 
 /* Plan an old trunk: nearly straight stretches that meet in hard elbows, long and leaning at first, shorter and thinner
-   above. Each elbow swells on its outer side, and the base flares
-   into one broad foot, longer to one side (only where it stands upright, or it would balloon sideways). */
+   above. Each elbow swells on its outer side, and the base widens a little, more to one side (only where it stands upright,
+   or it would balloon sideways); the roots give the foot its spread. */
 function spine(r, n, x, y, s, lean, tall) {
   const w0 = s * (0.125 + r() * 0.025),
     side = r() < 0.5 ? -1 : 1,
@@ -279,94 +279,437 @@ function spine(r, n, x, y, s, lean, tall) {
         ) * clamp((y - p.y) / (w0 * 2.4) - 0.3, 0, 1),
       upright = Math.abs(b.y - a.y) / (Math.hypot(b.x - a.x, b.y - a.y) || 1),
       foot = clamp(1 - (y - p.y) / (w0 * 2.1), 0, 1) ** 2 * upright ** 4
-    const lump = (k) => 0.8 + 0.4 * n(i * 0.2 + id, k, 1) + 0.9 * clamp(n(i * 0.5 + id, k + 5, 2) - 0.56, 0, 1)
-    p.l = lump(1) + 0.6 * Math.max(0, bend) + foot * (long ? 1.2 : 0.7)
-    p.r = lump(2) + 0.6 * Math.max(0, -bend) + foot * (long ? 0.7 : 1.2)
+    const lump = (k) => 0.85 + 0.3 * n(i * 0.2 + id, k, 1) + 0.6 * clamp(n(i * 0.5 + id, k + 5, 2) - 0.56, 0, 1) // a gently uneven outline
+    p.l = lump(1) + 0.6 * Math.max(0, bend) + foot * (long ? 0.4 : 0.2)
+    p.r = lump(2) + 0.6 * Math.max(0, -bend) + foot * (long ? 0.2 : 0.4)
   })
   return Object.assign(path, { w0 })
 }
 
-/* Plan the root tips: short, low and tapering, they run out from under the foot and sink into the rock. */
-function roots(r, trunk, x, y, ground) {
-  const w0 = trunk.w0,
-    foot = trunk.find((p) => p.y < y),
-    far = r() < 0.5 ? -1 : 1
-  return [
-    [far, 0.9, 1.5],
-    [-far, 0.9, 0.9],
-    [far, 0.4, 0.5],
-    [-far, 0.5, 0.6],
-  ].map(([side, near, long]) => {
-    const edge = w0 * 0.5 * (side < 0 ? foot.l : foot.r),
-      from = x + side * edge * near * 0.75,
-      w = w0 * (0.2 + r() * 0.12)
-    let reach = w0 * long * (0.8 + r() * 0.5)
-    while (reach > w0 * 0.3 && ground(from + side * (edge * 0.3 + reach)) > y + w0 * 0.6) reach *= 0.85 // it stays on the rock rather than dangling
-    return smooth(
-      [
-        { x: from - side * w0 * 0.2, y: ground(from) - w * 0.9, w },
-        { x: from + side * w0 * 0.06, y: ground(from) - w * 0.3, w },
-        ...[0.35, 0.7, 1].map((t) => {
-          const px = from + side * (edge * 0.3 + reach * t)
-          return { x: px, y: ground(px) + w * (t * 0.5 - 0.2) + (r() - 0.5) * w * 0.5, w: Math.max(1, w * (1.02 - t)) }
-        }),
-      ],
-      6,
-    )
-  })
+/* Root bases for an old pine on bare rock, drawn by hand, in units of the trunk's half-width at the ledge: x out to the right,
+   y down. Points above the ledge (y < 0) are placed from the trunk's foot; the rest lie y below the rock's own surface
+   wherever they are, so a root drapes over the real bumps of the rock and down its face. Each root is a list of points [x, y, width], back to
+   front. They leave the trunk low, where it flares into them, run out as broad buttresses over the top and down the face,
+   and taper only a little, so each ends blunt where it goes into the rock; one short one comes towards the viewer.
+   `plant` picks one design per tree. */
+const ROOT_DESIGNS = [
+  [
+    [[-0.5, -0.6, 0.84], [-0.95, -0.2, 0.78], [-1.6, 0.15, 0.66], [-2.3, 0.3, 0.56], [-2.7, 0.6, 0.48], [-2.9, 0.95, 0.42], [-3.0, 1.25, 0.4]],
+    [[0.5, -0.6, 0.84], [0.95, -0.2, 0.76], [1.5, 0.15, 0.64], [1.95, 0.4, 0.54], [2.2, 0.8, 0.46], [2.3, 1.15, 0.4]],
+    [[-0.15, -0.5, 0.7], [-0.4, 0.15, 0.62], [-0.7, 0.55, 0.5], [-0.85, 0.9, 0.4]],
+  ],
+  [
+    [[-0.5, -0.6, 0.86], [-1.0, -0.15, 0.8], [-1.9, 0.12, 0.68], [-2.8, 0.25, 0.58], [-3.3, 0.55, 0.5], [-3.5, 0.95, 0.42], [-3.6, 1.25, 0.4]],
+    [[0.5, -0.6, 0.82], [0.9, -0.15, 0.74], [1.3, 0.3, 0.62], [1.55, 0.75, 0.5], [1.7, 1.1, 0.42], [1.75, 1.35, 0.38]],
+    [[-0.2, -0.5, 0.68], [-0.55, 0.18, 0.6], [-0.85, 0.6, 0.48], [-1.0, 0.9, 0.38]],
+  ],
+  [
+    [[-0.5, -0.6, 0.82], [-0.9, -0.15, 0.74], [-1.45, 0.2, 0.62], [-2.1, 0.4, 0.52], [-2.45, 0.8, 0.44], [-2.6, 1.15, 0.38]],
+    [[0.5, -0.6, 0.86], [1.0, -0.15, 0.8], [1.8, 0.15, 0.68], [2.6, 0.28, 0.58], [3.1, 0.6, 0.5], [3.35, 1.0, 0.42], [3.45, 1.3, 0.4]],
+    [[0.2, -0.5, 0.68], [0.45, 0.18, 0.6], [0.7, 0.6, 0.48], [0.82, 0.9, 0.38]],
+  ],
+]
+
+/* The bark of an old trunk at a point `a` pixels round a limb from its middle and `b` along it, on wood of shade `form`, `side`
+   going from 1 at the lit edge to -1 at the shadow edge, with the grain drifting `slant` across per pixel along: the same pale
+   strokes, dark pits and creases, in the same tones, as `timber` paints on the trunk, so roots drawn a pixel at a time carry
+   its grain. Strokes lie `cell` pixels apart along a groove and are `len[0]` to `len[0] + len[1]` long. Returns a tone from
+   0 (dark) to 1. */
+function grain(a, b, form, side, slant, id, cell = 9, len = [4, 6]) {
+  const body = Math.max(form, 0.15 + form * 0.25),
+    chance = clamp(0.1 + (form - 0.22) * 2.6, 0.4, 0.88),
+    gx = a + b * slant,
+    col = Math.floor(gx / 2),
+    inCol = gx - col * 2,
+    bb = b + hash(col, id) * 7,
+    row = Math.floor(bb / cell),
+    inRow = bb - row * cell,
+    long = len[0] + hash(row, col) * len[1],
+    wide = 0.9 + hash(col, row + 9) * 0.6,
+    lit = hash(col * 3.1 + id, row) < chance,
+    along = inRow >= 1.2 && inRow < 1.2 + long,
+    stroke = lit && along && inCol < wide,
+    under = (lit && along && inCol >= wide && inCol < wide + 0.8) || (hash(col + 7, row) < 0.08 && inRow < 1.6 && inCol < 1.4),
+    crease = hash(col, id + 51) < 0.25 && inCol > 1 && hash(Math.floor(b / 40 + hash(col, id + 50) * 4), col + 52) < 0.7
+  if (crease) return body * 0.3
+  if (stroke) return body + (side > 0 ? 0.28 : 0.24) + ((inRow - 1.2) / long) * 0.08
+  const tone = body + (hash(col + 3, row * 1.7) - 0.5) * 0.05
+  return under ? Math.min(tone, body * 0.45) : tone
 }
 
-/* Paint old wood. Every small patch gets one tone, from which way it faces, the cracks in its bark (long, wandering,
-   following the grain), deep folds that open toward the foot, one hollow there and one knot higher up. */
-function timber(g, path, n, pens, fine, sun, y, id, old = false) {
+/* Paint a tree's root base, in layer pixels, for `grip` in land.js to lay over the rock once the tree is in: under the trunk
+   at `x`, of foot width `w0`, on the rock whose top is `ground`, design and mirror picked by `pick` and `flip`, stretched by
+   `sx`, `sy`. Each root lies on the rock's own surface and, going down the face, is drawn into the nearest crack. It is
+   shaded as a round limb lit from the sun's side `sun`, as the trunk is, with the trunk's twisting grain running on along it
+   (see `grain`); its tones ease out of the painted trunk where it grows from it and, further out, towards the light of the
+   rock under it. Only its underside is darkened, where it presses on the rock. The gaps between neighbouring roots near the
+   trunk are webbed with bark, and nothing is left hanging: under every root pixel there is rock or bark within a pixel, a
+   short gap being filled and a root over a long one cut. Returns { paint: [x, y, material], soil: small moss pockets where
+   some tips go in, shade: [x, y, how much] for the rock under the roots }. */
+function plant(patch, { x, w0, flip, sx, sy, pick }, ground, rock, sun) {
+  const read = (X, Y) => {
+      const a = X - patch.x,
+        b = Y - patch.y
+      return a < 0 || b < 0 || a >= patch.w || b >= patch.h ? -1 : patch.t[b * patch.w + a]
+    },
+    clear = (X, Y) => {
+      const a = X - patch.x,
+        b = Y - patch.y
+      if (a >= 0 && b >= 0 && a < patch.w && b < patch.h) patch.t[b * patch.w + a] = 0
+    },
+    isBark = (v) => v >= BARK && v < BARK + 16,
+    gy = Math.round(ground(x)),
+    felt = new Map(),
+    /* The rock as `feel` in land.js reads it at (X, Y), remembered, since the same pixels are asked about many times. */
+    feel = (X, Y) => {
+      const k = X * 65536 + Y
+      if (!felt.has(k)) felt.set(k, rock(X, Y))
+      return felt.get(k)
+    },
+    /* Whether there is rock at (X, Y). */
+    stone = (X, Y) => (rock ? feel(X, Y).dark >= 0 : Y >= ground(X))
+  // match the foot to the trunk as painted: the run of bark across x a little above the ledge, if there is one
+  let h = w0 / 2,
+    [l, r] = [x, x]
+  const Yt = Math.round(gy - h * 0.6)
+  while (isBark(read(Math.round(l) - 1, Yt))) l--
+  while (isBark(read(Math.round(r) + 1, Yt))) r++
+  if (r - l > w0 * 0.6) [h, x] = [(r - l + 1) / 2, (l + r) / 2]
+  const surface = (X) => gy + clamp([-2, -1, 0, 1, 2].reduce((a, d) => a + ground(X + d * h * 0.12), 0) / 5 - gy, -0.6 * h, 2.5 * h), // the rock's top under X, smoothed and kept near the trunk's foot
+    /* Whether a root at (X, Y), `w` wide, would be off the rock: none at its middle or just under it, or the page has taken over. */
+    off = (X, Y, w) => {
+      if (!rock) return false
+      const f = feel(Math.round(X), Math.round(Y))
+      return (f.dark < 0 && f.around < 0) || f.fade > 0.95 || (!stone(Math.round(X), Math.round(Y)) && !stone(Math.round(X), Math.round(Y + w / 2 + 1)))
+    },
+    /* The darkest line in the rock within `reach` pixels of X at height Y: a crack for a root to go into. */
+    crack = (X, Y, reach) => {
+      if (!rock) return X
+      let best = X,
+        score = -1
+      for (let d = -reach; d <= reach; d++) {
+        const f = feel(X + d, Y),
+          v = f.low + f.streak * 2 - Math.abs(d) / reach * 0.15
+        if (f.dark >= 0 && v > score) [best, score] = [X + d, v]
+      }
+      return best
+    }
+  // a local canvas of the roots: the material, and which root each pixel is
+  const X0 = Math.floor(x - 4.6 * h * sx),
+    Y0 = Math.floor(gy - 1.4 * h * sy),
+    bw = Math.ceil(9.2 * h * sx),
+    bh = Math.ceil(5.4 * h * sy),
+    mat = new Uint8Array(bw * bh),
+    who = new Int8Array(bw * bh).fill(-1),
+    at = (X, Y) => (X < X0 || Y < Y0 || X >= X0 + bw || Y >= Y0 + bh ? -1 : (Y - Y0) * bw + X - X0),
+    light = [0.5 * sun, -0.62, 0.6].map((v) => v / Math.hypot(0.5, 0.62, 0.6)),
+    twist = (hash(x, 11) < 0.5 ? -1 : 1) * (0.15 + hash(x, 12) * 0.1), // how far the grain drifts round per pixel along, the same way on every root of a tree
+    soil = [],
+    crackLine = [],
+    band = [],
+    sums = new Map()
+  // the trunk's own painted bark just above its foot, row by row (its middle, half-width and height), for the roots to carry
+  // on; and the mean tone at each offset from the middle, which is the trunk's light and shade rather than its grain
+  for (let k = 0; k < h * 4; k++) {
+    const Y = Yt - k
+    let [a, b] = [Math.round(x), Math.round(x)]
+    if (!isBark(read(a, Y))) break
+    while (isBark(read(a - 1, Y))) a--
+    while (isBark(read(b + 1, Y))) b++
+    if (b - a < h) break
+    const c = (a + b) / 2
+    band.push({ Y, c, half: (b - a) / 2 })
+    for (let X = a; X <= b; X++) {
+      const s = sums.get(Math.round(X - c)) ?? [0, 0]
+      sums.set(Math.round(X - c), [s[0] + read(X, Y) - BARK, s[1] + 1])
+    }
+  }
+  const mean = [...sums.values()].reduce((m, [s, n]) => [m[0] + s, m[1] + n], [0, 0]),
+    M = mean[1] ? mean[0] / mean[1] / 15 : 0.4,
+    /* The trunk's grain as a tone about 0, `a` pixels round from a limb's middle and `b` along it from the foot: read off the
+       band above, back and forth along it and round it so it never jumps, drifting round by `twist` per pixel along. */
+    ridge = (a, b, form, side, id) => {
+      const n = band.length
+      if (n < 4) return grain(a, b, form, side, twist, id, 16, [8, 6]) - Math.max(form, 0.15 + form * 0.25) - 0.06
+      const k = Math.abs(Math.round(b)) % (2 * n - 2),
+        row = band[k < n ? k : 2 * n - 2 - k],
+        m = Math.max(1, row.half - 1),
+        w = (((a + b * twist + m) % (4 * m)) + 4 * m) % (4 * m),
+        X = Math.round(row.c + (w < 2 * m ? w - m : 3 * m - w)),
+        [sum, cnt] = sums.get(Math.round(X - row.c)) ?? [0, 0],
+        v = read(X, row.Y)
+      return isBark(v) && cnt ? (v - BARK - sum / cnt) / 15 : 0
+    },
+    /* Shadowed bark for the web between roots and under them, at (X, Y): the trunk's grain carried straight on down. */
+    web = (X, Y) => BARK + clamp(Math.round((M - 0.08 + ridge(X - x, Y - Yt, 0.24, -0.4, 7)) * 15), 0, 15)
+
+  /* Each root: a path through its points, a little bent at random so no two trees match, laid on the rock and then filled
+     pixel by pixel with its distance across (u, -1 to 1) and along. */
+  ROOT_DESIGNS[pick].forEach((pts, id) => {
+    const drawn = smooth(
+      pts.map(([u, v, w], i) => ({ x: u + (hash(id, i + pick * 7) - 0.5) * 0.18 * (i > 0), y: v + (hash(i, id + 3) - 0.5) * 0.1 * (i > 1), w })),
+      6,
+    )
+    let path = drawn.map(({ x: u, y: v, w }) => {
+      const X = x + flip * u * h * sx * 0.75
+      const wide = Math.max(2, w * h * sx * 0.85)
+      return { x: X, y: v < 0 ? gy + v * h * sy : Math.max(gy + v * h * sy, surface(X) + wide * 0.35 + v * h * sy), w: wide, v } // it lies on the rock's face, not along its skyline
+    })
+    // down the face, ease it sideways into the nearest crack, and more so towards the tip
+    const tip = path.at(-1),
+      into = crack(Math.round(tip.x), Math.round(tip.y), Math.round(h * 0.3))
+    path.forEach((p) => (p.x += (into - tip.x) * clamp((p.v - 0.4) / 1.1, 0, 1)))
+    // cut short where it would leave the rock, and narrow what is left a little, so it still ends blunt
+    const end = path.findIndex((p) => p.v > 0.15 && (off(p.x, p.y, p.w) || ground(p.x) - gy > 2.5 * h)) // or would bridge a gap in it
+    if (end >= 0) {
+      if (end < path.length * 0.35) return
+      path = path.slice(0, end).map((p, i, a) => ({ ...p, w: Math.max(2, path[0].w * 0.45, p.w * Math.min(1, (a.length - i) / 8 + 0.6)) }))
+    }
+    const last = path.at(-1),
+      prev = path.at(-3) ?? path[0],
+      run = Math.hypot(last.x - prev.x, last.y - prev.y) || 1
+    for (let k = 0; k < h * 0.3; k++) // the crack it goes into runs on a little past its tip
+      crackLine.push([Math.round(last.x + ((last.x - prev.x) / run) * k), Math.round(last.y + ((last.y - prev.y) / run) * k), k < h * 0.15 ? 5 : 3])
+    if (last.v > 0.8 && hash(last.x, id) < 0.4) soil.push({ x: last.x, y: last.y + 1, w: h * 0.25 }) // now and then moss where it goes in
+    const lens = [0]
+    for (let i = 1; i < path.length; i++) lens.push(lens[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y))
+    const total = lens.at(-1),
+      pad = Math.max(...path.map((p) => p.w)),
+      xs = path.map((p) => p.x),
+      ys = path.map((p) => p.y)
+    /* Where pixel (X, Y) lies on the root, if it does: across (u), along, and the way the root runs there. */
+    const where = (X, Y) => {
+      let best = null
+      for (let i = 0; i + 1 < path.length; i++) {
+        const a = path[i],
+          b = path[i + 1],
+          dx = b.x - a.x,
+          dy = b.y - a.y,
+          l2 = dx * dx + dy * dy || 1,
+          t = clamp(((X - a.x) * dx + (Y - a.y) * dy) / l2, 0, 1),
+          px = a.x + dx * t - X,
+          py = a.y + dy * t - Y,
+          half = lerp(a.w, b.w, t) / 2,
+          d = Math.hypot(px, py)
+        if (d <= half && (!best || d / half < Math.abs(best.u))) {
+          const l = Math.sqrt(l2)
+          best = { u: (px * dy - py * dx) / l / half, along: lens[i] + t * l, tx: dx / l, ty: dy / l, half }
+        }
+      }
+      return best
+    }
+    for (let Y = Math.floor(Math.min(...ys) - pad); Y <= Math.max(...ys) + pad; Y++)
+      for (let X = Math.floor(Math.min(...xs) - pad); X <= Math.max(...xs) + pad; X++) {
+        const o = at(X, Y),
+          p = o < 0 ? null : where(X + 0.5, Y + 0.5)
+        if (!p) continue
+        const trunk = isBark(read(X, Y)),
+          high = (gy - h * 0.35 - Y) / (h * 0.7) // 0 at the trunk's foot, 1 well up it
+        if (high > 0.5 && !trunk) continue // up there a root only flares out of the trunk, never past its side
+        // the round form, shaded as the trunk's is: a cylinder lit from the sun's side and above, darkest along its shadow edge
+        const nx = -p.ty * p.u,
+          ny = p.tx * p.u,
+          nz = Math.sqrt(Math.max(0, 1 - p.u * p.u)),
+          lat = nx * light[0] + ny * light[1],
+          side = clamp(lat * 3, -1, 1),
+          form = 0.3 + lat * 0.42 + 0.18 * nz - clamp((-side - 0.6) * 0.6, 0, 0.18) - clamp((p.along - total + h * 0.6) / (h * 0.6), 0, 1) * 0.1,
+          body = Math.max(form, 0.15 + form * 0.25)
+        let tone = M + form - 0.44 + ridge(Math.asin(clamp(p.u, -1, 1)) * p.half, p.along, form, side, id)
+        // its underside, where it presses on the rock or lies on another root, is as dark as the bark's pits
+        if (!where(X + 0.5, Y + 1.5) && !(Y < gy && isBark(read(X, Y + 1)))) tone = Math.min(tone, body * 0.45)
+        // away from the trunk it takes on the light of the rock it lies on: darker in the rock's shade, lighter in its sun
+        const f = rock ? feel(X, Y) : null,
+          away = clamp((Math.abs(X - x) - h) / h, 0, 1) * clamp((Y - gy + h * 0.3) / h, 0, 1)
+        if (f && f.low >= 0) tone += (0.75 - f.low - 0.4) * 0.45 * away
+        // where it grows out of the trunk, its tones ease from the trunk's own painted bark into the root's
+        const e = clamp((Y - gy + h) / (h * 1.15), 0, 1),
+          take = e * e * (3 - 2 * e)
+        if (trunk) tone = lerp((read(X, Y) - BARK) / 15, tone, take)
+        mat[o] = BARK + clamp(Math.round(tone * 15), 0, 15)
+        who[o] = id
+      }
+  })
+
+  /* Web the gaps between neighbouring roots and the trunk near its foot with bark, where there is no rock to show, so they
+     read as one flaring base rather than fingers. */
+  const wood = (X, Y) => {
+    const o = at(X, Y)
+    return (o >= 0 && mat[o] > 0) || (isBark(read(X, Y)) && !stone(X, Y))
+  }
+  for (let Y = Math.round(gy - h * 0.25); Y <= gy + h * 0.5; Y++) {
+    let last = null
+    for (let X = Math.floor(x - 2.6 * h); X <= x + 2.6 * h; X++) {
+      if (!wood(X, Y)) continue
+      if (last !== null && X - last > 1 && X - last <= h * 0.7)
+        for (let k = last + 1; k < X; k++) if (at(k, Y) >= 0 && !stone(k, Y)) [mat[at(k, Y)], who[at(k, Y)]] = [web(k, Y), 0]
+      last = X
+    }
+  }
+
+  /* Nothing may hang in the air. Going up each column from the bottom, a root pixel, or the trunk's near its foot, must rest
+     on rock or bark within a pixel: a short gap under it is filled with shadowed bark, as a buttress; over a long one a root
+     pixel is dropped, and the trunk is carried down to the rock whatever the gap. */
+  const solid = (X, Y) => stone(X, Y) || wood(X, Y)
+  for (let i = 0; i < bw; i++)
+    for (let j = bh - 2; j >= 0; j--) {
+      const X = X0 + i,
+        Y = Y0 + j,
+        o = j * bw + i,
+        foot = !mat[o] && Y >= gy - h * 0.4 && isBark(read(X, Y)) && !stone(X, Y)
+      if (!(mat[o] || foot) || solid(X, Y + 1)) continue
+      let k = 1
+      while (j + k < bh && !solid(X, Y + k)) k++
+      if (j + k < bh && (foot || k - 1 <= h * 0.5)) for (let m = 1; m < k; m++) [mat[o + m * bw], who[o + m * bw]] = [web(X, Y + m), 0]
+      else if (mat[o]) mat[o] = 0
+    }
+
+  /* Each root throws a shadow on what lies just under it: a root behind it, or the rock. */
+  const paint = [],
+    shade = []
+  for (let j = 0; j < bh; j++)
+    for (let i = 0; i < bw; i++) {
+      const o = j * bw + i,
+        X = X0 + i,
+        Y = Y0 + j,
+        cast = [1, 2, 3].find((d) => {
+          const q = at(X + Math.round(sun * d * 0.6), Y - d) // down and away from the sun
+          return q >= 0 && who[q] > who[o]
+        })
+      if (mat[o]) paint.push([X, Y, cast && Y > gy - h * 0.2 ? Math.max(BARK, mat[o] - 3) : mat[o]])
+      else {
+        if (cast && Y > gy - 2) shade.push([X, Y, 5 - cast])
+        else if (j > 0 && mat[o - bw] && Y > gy - 2) shade.push([X, Y, 3]) // the dark band where root and rock touch
+        if (Y > gy && isBark(read(X, Y)) && stone(X, Y)) clear(X, Y) // below the ledge, over the rock, the trunk ends; only the roots go on
+      }
+    }
+  for (const [X, Y, d] of crackLine) if (!(at(X, Y) >= 0 && mat[at(X, Y)])) shade.push([X, Y, d])
+  return { paint, soil, shade }
+}
+
+/* A twig from a limb out to a pad: thick where it leaves, thin at the tip, with two small elbows so it isn't a ruled line. */
+const crook = (a, b, k, fine) => {
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    len = Math.hypot(dx, dy) || 1,
+    [nx, ny] = [-dy / len, dx / len],
+    bend = (t, j) => (hash(k + j, a.x) - 0.5) * len * 0.22 * Math.sin(t * Math.PI)
+  return [
+    { x: a.x, y: a.y, w: 3.6 * fine },
+    ...[0.35, 0.68].map((t, j) => ({ x: a.x + dx * t + nx * bend(t, j), y: a.y + dy * t + ny * bend(t, j) + len * 0.06, w: (3.3 - t * 2.6) * fine })),
+    { x: b.x, y: b.y, w: 1 * fine },
+  ]
+}
+
+/* A steady pseudo-random number in 0..1 for a pair of numbers, for picking things per bark plate without using `r`. */
+const hash = (a, b) => {
+  const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
+  return h - Math.floor(h)
+}
+
+/* Paint old wood in two passes of thought. First the form: each limb is shaded as one round cylinder, lit on the sun's side and
+   darkest along its shadow edge. Then the bark: short pale strokes, a pixel or two wide and a few long, that follow the slant of the grain and each sit on a
+   small dark pit. They crowd on the lit side and thin out into the shadow. The pattern is laid out in pixels of the finished
+   picture, so it stays crisp at any size. Roots are shaded flatter, as if pressed against the rock: a lit upper edge, a broad
+   even top and a dark underside; their strokes are longer and run straight along them, as ridges. The trunk also gets one
+   knot. */
+function timber(g, path, n, pens, fine, sun, y, id, old = false, root = false) {
   if (g === DRY) return // it uses no random numbers
-  const strips = clamp(Math.round((Math.max(...path.map((p) => p.w)) / fine) * 0.55), 5, 30),
+  /* How far the bark leans from the older painting's long, calm grooves (0) toward the twisting strokes (1).
+     0.2 is variant A (the original, faintly twisted), 0.5 is B (an even blend), 0.8 is C (more twist and strokes). */
+  const BLEND = 0.5
+  const px = fine / 0.3, // one pixel of the finished picture
+    strips = clamp(Math.round(Math.max(...path.map((p) => p.w * Math.max(p.l ?? 1, p.r ?? 1))) / (px * 1.15)), 5, 96), // about one per pixel, flare included
     w0 = path.w0 ?? path[0].w,
-    knot = { v: 4.6 + n(id, 1, 3) * 2, u: n(id, 2, 3) - 0.5 },
-    pit = -sun * 0.3
-  let v = 0
+    twist = 0.15 + BLEND * 1.1, // how much of the full twist the grain keeps
+    slant = (root ? 0.03 : (old ? 0.42 : 0.25) * twist) * (id % 2 ? -1 : 1), // how far the grain drifts across per pixel along, so it twists round
+    cell = root ? 14 : 9, // pixels between strokes along one groove
+    knot = { v: 4.6 + n(id, 1, 3) * 2, u: n(id, 2, 3) - 0.5 }
+  /* A point step t of the way from path step i to the next, at side u. */
+  const at = (i, t, u) => {
+    const a = beside(path, i, u),
+      b = beside(path, i + 1, u)
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]
+  }
+  /* The bark's large shapes at gx pixels round (drifting with the twist) and b along, `foot` 1 where the trunk meets the
+     rock: long, wandering dark grooves, each with a lit lip beside it, broad calm bands of tone, and deep folds that open
+     toward the foot, as the older painting has them. Gives the change of tone and whether this is the groove's dark core. */
+  const broad = (gx, b, foot) => {
+    const gu = (gx * px) / w0, // trunk widths round
+      gv = (b * px) / w0, // trunk widths along
+      crack = Math.abs(n(gu * 9 + id + n(gv * 0.8, id, 6) * 1.6, gv * 0.5, 4) - 0.5),
+      bands = (n(gu * 9 + id * 0.3, gv * 1.1, 5) - 0.5) * 0.5,
+      fold = Math.sin(gu * 15 + id + n(gv * 0.8, id, 7) * 2),
+      deep = crack < 0.065 || fold < -0.7 * (1 - foot * 0.25)
+    let tone = bands + foot * fold * 0.2
+    if (crack < 0.065) tone -= 0.44
+    else if (crack < 0.115) tone += 0.14 // a dark split with a lit lip beside it
+    if (fold < -0.55) tone -= foot * 0.3
+    return { tone, deep }
+  }
+  let v = 0,
+    along = 0
   for (let i = 0; i + 1 < path.length; i++) {
     const p = path[i],
       q = path[i + 1],
       l = Math.hypot(q.x - p.x, q.y - p.y) || 1,
-      next = Math.min(i + 2, path.length - 1),
       facing = (-(q.y - p.y) * sun * 0.62 - (q.x - p.x) * 0.62) / l,
-      foot = old ? clamp(1 - (y - p.y) / (w0 * 2.4), 0, 1) : 0
-    v += l / w0
+      sunk = old ? clamp(1 - (y - p.y) / (w0 * 0.32), 0, 1) * 0.1 : 0, // darker where it meets the rock
+      foot = old ? clamp(1 - (y - p.y) / (w0 * 2.4), 0, 1) : 0, // where the folds open
+      steps = Math.max(1, Math.round(l / (px * 1.3)))
     for (let k = 0; k < strips; k++) {
       const u = ((k + 0.5) / strips) * 2 - 1,
         d = old ? Math.hypot((u - knot.u) * 0.8, (v - knot.v) * 0.9) : 9,
-        bow = u + (d < 1 ? (u - knot.u) * (1 - d) * -0.5 : 0),
-        wide = p.w / w0,
-        grain = n(bow * 4.2 * wide + id + n(v * 0.9, id, 6) * 1.6, v * 0.62, 4),
-        fleck = n(bow * 10 * wide + id, v * 1.9, 5),
-        fold = Math.sin(bow * 8.5 + id + n(v * 0.8, id, 7) * 2)
-      let tone = 0.3 + facing * u * 0.5 + 0.2 * Math.sqrt(1 - u * u) + (fleck - 0.5) * 0.6
-      const crack = Math.abs(grain - 0.5)
-      if (crack < 0.06) tone -= 0.42
-      else if (crack < 0.12) tone += 0.16 // a dark split with a lit lip beside it
-      tone += foot * fold * 0.2
-      if (fold < -0.55) tone -= foot * 0.3
-      if (old) {
-        const inside = Math.hypot(
-          ((u - pit) * wide * ((u < 0 ? p.l : p.r) ?? 1)) / 0.26,
-          (y - p.y - w0 * 0.05) / (w0 * 0.55),
-        )
-        if (inside < 1 + (fleck - 0.5) * 0.5) tone = 0.02 + inside * 0.06
-        if (d < 0.17) tone = 0.03
-        else if (d < 0.3) tone += 0.16
+        bow = u + (d < 1 ? (u - knot.u) * (1 - d) * -0.7 : 0), // the grain bends round the knot
+        a = (Math.asin(clamp(bow, -1, 1)) * p.w * 0.5 * ((u < 0 ? p.l : p.r) ?? 1)) / px, // pixels round the surface from the middle, so a swollen side or the flared foot isn't smeared
+        side = u * Math.sign(facing || 1), // 1 at the lit edge, -1 at the shadow edge
+        top = (-u * (q.x - p.x)) / l, // 1 along a root's upper edge, -1 along its underside, 0 where it runs straight down
+        form = root
+          ? 0.3 + facing * u * 0.3 + clamp((top - 0.45) * 0.45, 0, 0.16) - clamp((-top - 0.35) * 0.5, 0, 0.2)
+          : 0.3 + facing * u * 0.55 + 0.18 * Math.sqrt(1 - u * u) - clamp((-side - 0.5) * 0.7, 0, 0.22),
+        flat = root ? Math.max(form - 0.04, 0.1 + form * 0.22) : Math.max(form - 0.06, 0.04 + form * 0.15) // the shadow side runs down toward the darkest brown
+      for (let j = 0; j < steps; j++) {
+        const b = (along + (l * j) / steps) / px, // pixels along the limb
+          gx = a + b * slant,
+          big = root ? { tone: 0, deep: false } : broad(gx, b, foot),
+          body = flat + big.tone, // the big grooves and bands come first; the strokes only sit on them
+          col = Math.floor(gx / 2),
+          inCol = gx - col * 2,
+          bb = b + hash(col, id) * 7,
+          row = Math.floor(bb / cell),
+          inRow = bb - row * cell,
+          len = (root ? 5 : 4) + hash(row, col) * (root ? 7 : 6),
+          wide = 0.9 + hash(col, row + 9) * 0.6,
+          ridge = root ? clamp(0.1 + (form - 0.22) * 2.6, 0.4, 0.88) : clamp((body - 0.46) * 4, 0, 1) * (0.1 + BLEND * 0.7), // strokes catch the light only on lit ridges
+          lit = !big.deep && side > -0.2 && hash(col * 3.1 + id, row) < ridge,
+          stroke = lit && inCol < wide && inRow >= 1.2 && inRow < 1.2 + len,
+          under = lit && inRow >= 1.2 && inRow < 1.2 + len && inCol >= wide && inCol < wide + 0.8, // a groove beside it, so it reads as a ridge, not a bump
+          run = Math.floor(b / 40 + hash(col, id + 50) * 4), // long stretches of one groove
+          crease = (root || body > 0.42) && hash(col, id + 51) < (root ? 0.18 : 0.06 + BLEND * 0.1) && inCol > 1 && hash(run, col + 52) < 0.7 // on lit wood some grooves run on as thin dark lines, then break off
+        let tone = body
+        if (stroke) tone += 0.1 + BLEND * 0.08 + ((inRow - 1.2) / len) * 0.05 // pale, brightest at its upper end, quiet beside the big grooves
+        else if (crease) tone = body * (root ? 0.3 : 0.5) // a fine dark line along the twist
+        else if (under) tone = Math.min(tone, body * 0.55) // the dark pit it sits on
+        if (old) {
+          if (d < 0.17) tone = Math.min(tone - 0.22, 0.06) // the knot's eye
+          else if (d < 0.3) tone += 0.14
+        }
+        g.fillStyle = pens.bark(clamp(tone * (1 - sunk * 2.5), 0.02, 0.95))
+        const bump = stroke && side > 0 && hash(row, col + 60) < 0.35 ? px / (p.w * 0.5) : 0, // now and then a lit stroke breaks the outline by a pixel
+          lo = u - 1 / strips - (k === 0 ? bump : 0),
+          hi = Math.min(1, u + 1.5 / strips) + (k === strips - 1 ? bump : 0),
+          t0 = j / steps,
+          t1 = (j + 1.5) / steps
+        g.beginPath()
+        g.lineTo(...at(i, t0, lo))
+        g.lineTo(...at(i, t0, hi))
+        g.lineTo(...at(i, t1, hi))
+        g.lineTo(...at(i, t1, lo))
+        g.closePath()
+        g.fill()
       }
-      g.fillStyle = pens.bark(clamp(tone - (y - p.y < w0 * 0.16 && old ? 0.14 : 0), 0.02, 0.9))
-      g.beginPath()
-      const a = u - 1 / strips,
-        b = Math.min(1, u + 1.5 / strips)
-      g.lineTo(...beside(path, i, a))
-      g.lineTo(...beside(path, i, b))
-      g.lineTo(...beside(path, next, b))
-      g.lineTo(...beside(path, next, a))
-      g.closePath()
-      g.fill()
     }
+    v += l / w0
+    along += l
   }
 }
 
@@ -382,9 +725,9 @@ function leader(trunk, masses) {
   const path = smooth(
     [
       { x: top.x, y: top.y, w: top.w },
-      { ...on, w: top.w * 0.8 },
-      { x: lerp(on.x, end.x, 0.5), y: lerp(on.y, end.y, 0.6), w: top.w * 0.45 },
-      { ...end, w: top.w * 0.12 },
+      { ...on, w: top.w * 0.88 },
+      { x: lerp(on.x, end.x, 0.5), y: lerp(on.y, end.y, 0.6), w: top.w * 0.62 }, // a gentle taper, so the trunk doesn't pinch into a stalk
+      { ...end, w: top.w * 0.25 },
     ],
     6,
   )
@@ -394,8 +737,35 @@ function leader(trunk, masses) {
   })
 }
 
-/* Grow the whole tree. `ground(x)` gives the height of the rock it stands on. */
-export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', ground = () => y) {
+/* Plan a big limb from `from` on the trunk to `end` under its pad: it leaves the trunk, dips, then climbs in a few elbows that
+   turn it one way and the other, as an old pine's limbs do. */
+function elbows(r, from, end, side, gap, wide, s) {
+  const dx = end.x - from.x,
+    dy = end.y - from.y,
+    len = Math.hypot(dx, dy) || 1,
+    [nx, ny] = [-dy / len, dx / len], // across the limb
+    turn = r() < 0.5 ? -1 : 1
+  return smooth(
+    [
+      { x: from.x, y: from.y + gap * 0.5, w: wide * 1.9 },
+      { x: from.x + side * gap * 0.9, y: from.y + gap * 0.1, w: wide * 1.7 },
+      ...[0.24, 0.44, 0.62, 0.8].map((t, k) => {
+        const kink = (k % 2 ? turn : -turn) * len * (0.03 + r() * 0.03) // each elbow throws it the other way
+        return {
+          x: from.x + side * gap * (1 - t) + dx * t + nx * kink,
+          y: from.y + dy * t + ny * kink + len * 0.08 * Math.sin(t * PI) + (r() - 0.5) * s * 0.015, // it sags, then lifts to the pad
+          w: wide * (1.3 - t * 1.05),
+        }
+      }),
+      { ...end, w: wide * 0.25 },
+    ],
+    4,
+  )
+}
+
+/* Grow the whole tree. `ground(x)` gives the height of the rock it stands on, and `rock(x, y)`, if given, what that rock is like
+   (see `roots`). Returns the box its paint fills, with its roots as `feet`. */
+export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', ground = () => y, rock = null) {
   const n = s < 40 * fine ? null : noise(`bark${r()}`).n
   g.save()
   g.lineCap = g.lineJoin = 'round'
@@ -426,6 +796,12 @@ export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', grou
       }
     })
   if (!small)
+    for (const m of masses) {
+      const at = trunk.reduce((a, b) => (Math.abs(b.y - m.y) < Math.abs(a.y - m.y) ? b : a)),
+        out = m.x - at.x
+      if (Math.abs(out) > s * 0.3) m.x = at.x + out * 0.8 // a long limb would run out nearly straight, so its pad comes in
+    }
+  if (!small)
     masses
       .sort((a, b) => b.y - a.y)
       .forEach((m, i) => {
@@ -435,7 +811,8 @@ export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', grou
   if (!small) for (const m of masses) m.y = Math.max(m.y, top.y - s * 0.03 + m.h * 0.2) // the crown sits on the trunk, never on a bare pole
   const limbs = [],
     twigs = [],
-    feet = []
+    feet = [],
+    extra = [] // small pads on the sub-branches of long limbs
   for (const m of masses) {
     const want = m.y + s * (0.06 + (Math.abs(m.x - top.x) * 0.12) / s),
       from = (small ? trunk : trunk.filter((p) => p.y < y - s * 0.25)).reduce((a, b) =>
@@ -465,19 +842,7 @@ export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', grou
           ],
           3,
         )
-      : smooth(
-          [
-            { x: from.x, y: from.y + gap * 0.5, w: wide * 1.9 },
-            { x: from.x + side * gap * 0.9, y: from.y + gap * 0.1, w: wide * 1.7 },
-            ...[0.2, 0.34, 0.5, 0.66, 0.82].map((t, k) => ({
-              x: from.x + side * gap * (1 - t) + dx * t + (r() - 0.5) * s * 0.03,
-              y: from.y + dy * (t + (k % 2 ? 0.04 : -0.03)) + (r() - 0.5) * s * 0.025,
-              w: wide * (1.3 - t * 1.05),
-            })),
-            { ...end, w: wide * 0.25 },
-          ],
-          5,
-        ) // it begins inside the trunk, and kinks on its way out
+      : elbows(r, from, end, side, gap, wide, s) // it begins inside the trunk, and kinks on its way out
     if (!small) {
       limb.forEach((p, i) => {
         p.l = 0.84 + 0.4 * n(i * 0.4, at, 1)
@@ -489,6 +854,30 @@ export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', grou
       }
     } // the trunk swells where a limb leaves it
     limbs.push(limb)
+    const len = Math.hypot(dx, dy)
+    if (!small && len > s * 0.22) {
+      const fork = limb[(limb.length * (0.42 + r() * 0.12)) | 0],
+        pad = { x: fork.x + side * len * (0.12 + r() * 0.1), y: fork.y - len * (0.3 + r() * 0.12), w: m.w * 0.5, h: m.w * 0.15, up: m.up },
+        sub = smooth(
+          [
+            { x: fork.x - side * fork.w * 0.3, y: fork.y, w: fork.w * 0.75 },
+            { x: lerp(fork.x, pad.x, 0.45) - side * len * 0.05, y: lerp(fork.y, pad.y, 0.5), w: fork.w * 0.5 },
+            { x: pad.x, y: pad.y + pad.h * 0.3, w: fork.w * 0.22 },
+          ],
+          5,
+        ) // a sub-branch rising to a small pad of its own
+      limbs.push(sub)
+      extra.push(pad)
+      for (let i = 0; i < 3; i++) {
+        const a = sub[(sub.length * (0.6 + r() * 0.3)) | 0]
+        twigs.push(
+          smooth(
+            crook(a, { x: pad.x + (i - 1) * pad.w * 0.3, y: pad.y - pad.h * 0.3 }, i, fine),
+            4,
+          ),
+        )
+      }
+    }
     if (!small)
       for (let i = 0; i < 5; i++) {
         const a = limb[(limb.length * (0.6 + r() * 0.36)) | 0],
@@ -496,60 +885,62 @@ export function pine(g, r, x, y, s, lean, pens, fine = 1, kind = 'snaking', grou
           by = m.y - m.h * (0.26 + r() * 0.12)
         twigs.push(
           smooth(
-            [
-              { x: a.x, y: a.y, w: 1.5 * fine },
-              { x: lerp(a.x, bx, 0.5), y: lerp(a.y, by, 0.4) + s * 0.012, w: 1.1 * fine },
-              { x: bx, y: by, w: 0.7 * fine },
-            ],
+            crook(a, { x: bx, y: by }, i + 7, fine),
             4,
           ),
         )
       }
   }
   if (!small) leader(trunk, masses)
+  masses.push(...extra)
   const behind = masses.filter((m, i) => i % 2 === 1),
     front = masses.filter((m) => !behind.includes(m)).sort((a, b) => a.y - b.y)
   for (const m of behind) mass(g, r, m, q, pens, fine, way)
   if (small) wood(g, r, [trunk, ...limbs], pens, fine, -way)
   else {
-    // twigs, limbs and root tips go behind the trunk, so every join is hidden under its bark
-    feet.push(...roots(r, trunk, x, y, ground))
-    const parts = [...limbs, ...feet]
+    // twigs and limbs go behind the trunk, so every join is hidden under its bark; on rock the root base is stamped on later
+    if (!rock) for (const p of trunk) p.w *= 1 + 0.5 * clamp((p.y - y + trunk.w0 * 0.5) / (trunk.w0 * 0.5), 0, 1) ** 2 // the foot flares out
+    for (let k = 0; k < 21; k++) r() // the numbers the old grown roots drew, so the rest of the tree keeps its layout
+    const k = trunk.w0 / 16 // a cell of the root base (see `plant`), with room for its stretch
+    if (rock) feet.push([{ x: x - 44 * k, y: y + 18 * k, w: 0 }, { x: x + 44 * k, y: y - 12 * k, w: 0 }])
     wood(g, r, twigs, pens, fine, -way)
-    for (const p of feet)
-      ribbon(
-        g,
-        p.map((q) => ({ ...q, y: q.y + fine * 3 })),
-        -1,
-        1,
-        pens.bark(0.01),
-      )
-    for (const p of parts) ribbon(g, p, -1, 1, pens.bark(0.02), fine * 0.8)
-    parts.forEach((p, i) => timber(g, p, n, pens, fine, way, y, i * 7))
+    /* Keep only what lies above the rock, so the trunk ends at it. */
+    const onRock = () => {
+      g.beginPath()
+      g.rect(x - s * 2, y - s * 2, s * 4, s * 1.8)
+      for (let px = x - s * 0.7; px < x + s * 0.7; px += 2 * fine)
+        g.rect(
+          px,
+          y - s * 0.21,
+          2 * fine + 0.5,
+          ground(px) + fine * 2 + trunk.w0 * 0.34 * n((px / trunk.w0) * 2.2, 3, 9) - y + s * 0.21,
+        )
+      g.clip()
+    }
+    // every outline goes down before any bark, so where a limb leaves the trunk the two woods meet with no dark seam between
     g.save()
-    g.beginPath()
-    g.rect(x - s * 2, y - s * 2, s * 4, s * 1.8)
-    for (let px = x - s * 0.7; px < x + s * 0.7; px += 2 * fine)
-      g.rect(
-        px,
-        y - s * 0.21,
-        2 * fine + 0.5,
-        ground(px) + fine * 2 + trunk.w0 * 0.34 * n((px / trunk.w0) * 2.2, 3, 9) - y + s * 0.21,
-      )
-    g.clip() // the trunk ends at the rock
-    ribbon(g, trunk, -1, 1, pens.bark(0.02), fine * 0.8)
+    onRock()
+    ribbon(g, trunk, -1, 1, pens.bark(0.06), fine * 0.8)
+    g.restore()
+    for (const p of limbs) ribbon(g, p, -1, 1, pens.bark(0.06), fine * 0.8)
+    limbs.forEach((p, i) => timber(g, p, n, pens, fine, way, y, i * 7))
+    g.save()
+    onRock()
     timber(g, trunk, n, pens, fine, way, y, 50, true)
     g.restore()
-    for (const p of feet)
-      if (r() < 0.8)
-        for (let k = 0, at = r() < 0.5 ? -1 : (-p.length * (0.3 + r() * 0.3)) | 0; k < 5; k++) {
-          const q = p.at(Math.max(-p.length, at - ((r() * 5) | 0)))
-          tuft(g, r, q.x + (r() - 0.5) * s * 0.02, q.y + fine * 2, s * 0.015, pens, 0.3 + r() * 0.3, fine)
-        } // moss laps over some ends
+    for (let m = 0; m < 4; m++) // the numbers the old moss tufts drew; the root base brings its own moss
+      if (r() < 0.8) {
+        if (r() >= 0.5) r()
+        for (let k = 0; k < 5; k++) {
+          r()
+          r()
+          tuft(DRY, r, 0, 0, 1, pens, 0.3 + r() * 0.3, fine)
+        }
+      }
   }
   for (const m of front) mass(g, r, m, q, pens, fine, way)
   g.restore()
-  return reach([trunk, ...limbs, ...twigs, ...feet], masses, q)
+  return Object.assign(reach([trunk, ...limbs, ...twigs, ...feet], masses, q), { base: !small && rock && { x, y, w0: trunk.w0 } })
 }
 
 /* Where a tree's paint can be: left, top, right and bottom, from everything it is made of. */
@@ -572,8 +963,9 @@ const reach = (parts, masses, q) => {
 /* Paint the tree K times too large, then shrink it onto the pixel grid. Each pixel becomes needles or bark, whichever fills
    more of it, in the average tone of that material, so it reads as a detailed painting seen through pixels. Returns a patch
    of materials: { x, y, w, h, t }, 0 where there is no tree. On a `fine` grid its lines
-   are thicker to match, and it is large enough already to be painted at its own size. */
-export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, fine = 1, K = fine > 1 ? 1 : s < 45 ? 3 : 4) {
+   are thicker to match, and it is large enough already to be painted at its own size. `rock(x, y)` in layer pixels, if given,
+   lets the roots feel the rock (see `roots`); the patch then also carries `feet`, the roots in layer pixels. */
+export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, fine = 1, K = fine > 1 ? 1 : s < 45 ? 3 : 4, rock = null) {
   const x0 = Math.floor(x - s * 1.5),
     y0 = Math.floor(y - s * 1.3),
     W = Math.ceil(s * 3),
@@ -590,6 +982,7 @@ export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, 
     K * fine * 0.3,
     kind,
     (px) => (ground(px / K + x0) - y0) * K,
+    rock && ((px, py) => rock(px / K + x0, py / K + y0)),
   )
   if (dry) return null
   const a = clamp(Math.floor(box[0] / K), 0, W - 1),
@@ -625,7 +1018,19 @@ export function pixelled(r, x, y, s, lean, kind, ground = () => y, dry = false, 
             ? BARK + clamp(Math.round(Math.floor(wt / wood) / 17), 0, 15)
             : LEAF + clamp(Math.round(Math.floor(lt / leaf) / 17), 0, 15)
     }
-  return { x: x0 + a, y: y0 + b, w, h, t }
+  const patch = { x: x0 + a, y: y0 + b, w, h, t, feet: [] }
+  if (box.base) {
+    const bx = box.base.x / K + x0,
+      { paint, soil, shade } = plant(
+        patch,
+        { x: bx, w0: box.base.w0 / K, flip: hash(bx, 3) < 0.5 ? -1 : 1, sx: 0.92 + hash(bx, 4) * 0.2, sy: 0.9 + hash(bx, 5) * 0.2, pick: Math.floor(hash(bx, 6) * ROOT_DESIGNS.length) },
+        ground,
+        rock,
+        Math.sign(lean) || 1,
+      )
+    patch.feet.push(Object.assign([], { paint, soil, shade })) // for the rock to answer (see `grip` in land.js)
+  }
+  return patch
 }
 
 /* The ways a pine can grow, by name. */

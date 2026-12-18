@@ -133,7 +133,7 @@
   font-size: 1rem;
 }
 
-.landscape-panel .is-turning {
+.landscape-picker .is-turning {
   animation: landscape-dice 1s linear infinite;
 }
 

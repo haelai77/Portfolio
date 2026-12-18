@@ -6,7 +6,8 @@ import { rng } from './random.js'
 /* The shapes a mountain can take. `rise`: how high it stands at `u`, -1 to 1 across, given its `power`. `half`: how wide it is
    at depth d below the top, which every line on it follows. `crag`: how broken its skyline is. `fold`: how deeply it is
    creased from the summit down. `grow`: how much grows on it. */
-const FLARE = 1 / (1 + 2.1 ** 2.4)
+const SWEEP = 3.6, // how full the peak's shoulders are: higher squares them off, below about 2.6 the summit comes to a point
+  FLARE = 1 / (1 + 2.1 ** SWEEP)
 const FORMS = {
   // a sheer pillar, blocky or rounded
   block: {
@@ -18,8 +19,8 @@ const FORMS = {
   },
   // a peak whose slopes sweep out to a wide foot
   peak: {
-    rise: (u) => (1 / (1 + (2.1 * u) ** 2.4) - FLARE) / (1 - FLARE),
-    half: (d) => Math.max(0.1, (1 / Math.max(FLARE, 1 - d * (1 - FLARE)) - 1) ** (1 / 2.4) / 2.1),
+    rise: (u) => (1 / (1 + Math.abs(2.1 * u) ** SWEEP) - FLARE) / (1 - FLARE),
+    half: (d) => Math.max(0.14, (1 / Math.max(FLARE, 1 - d * (1 - FLARE)) - 1) ** (1 / SWEEP) / 2.1),
     crag: 0.45,
     fold: 1,
     grow: 0.45,
@@ -182,8 +183,9 @@ const across = ({ w, skew }, i) => {
 
 /* Folds in a mountain: ribs that start at the summit and fan out as they come down, splitting as they go. Returns the light
    each side of a rib catches, -1 to 1, and how much ink lies in the crease beside it. `s` is the place across, as a part of
-   the width at depth d; `wide` is that width in pixels. */
-function folds(n, s, d, id, wide, U, lit) {
+   the width at depth d; `wide` is that width in pixels. On `sharp` (near) rock a crease runs straight and turns at corners,
+   as a fracture does; far off it sweeps like a brush. */
+function folds(n, s, d, id, wide, U, lit, sharp) {
   let light = 0,
     ink = 0
   for (const [many, from, to, z] of [
@@ -191,7 +193,7 @@ function folds(n, s, d, id, wide, U, lit) {
     [6.5, 0.12, 0.45, 62],
   ]) {
     const here = ease(from, to, d),
-      at = s * many + (n(s * 1.3 + id, d * 2.6, z) - 0.5) * 2.2 + id,
+      at = s * many + ((sharp ? bent(n, s * 1.3 + id, d * 4, z) : n(s * 1.3 + id, d * 2.6, z)) - 0.5) * 2.2 + id,
       part = at - Math.floor(at),
       away = (Math.min(part, 1 - part) * wide) / many / U, // how far the nearest crease is
       press = n(Math.round(at) * 7.7 + id, d * 5, z + 4) // the brush presses and lifts
@@ -201,41 +203,48 @@ function folds(n, s, d, id, wide, U, lit) {
   return [light, ink]
 }
 
-/* Cracks in the rock. Most run down from the top: each starts thin, swells and fades out, leans with the rock, jogs from side
-   to side and may fork. They darken whatever tone is there, so they are faint in the sun and deep in the shade, and the rock
-   beside them catches the light. They crowd the shaded side and leave the sunny face nearly bare. */
+/* Cracks in the rock. Most run down from the top: each starts thin, swells and fades out, leans with the rock and may fork.
+   Rock breaks along joints, so a crack is a few straight runs meeting at corners, now and then stepping sideways along a
+   bed. They darken whatever tone is there, so they are faint in the sun and deep in the shade, and the rock beside them
+   catches the light. They crowd the shaded side and leave the sunny face nearly bare. */
 function inkLines(t, W, H, n, rock, lit, U) {
   const { x0, base, w, h, top, id, deep, form } = rock,
     { half: width } = FORMS[form]
   const r = rng(Math.round(id * 1000), 'ink'),
     was = new Map(), // the tone of each cracked pixel before it was
-    /* Noise in straight runs with a corner where they meet, as rock breaks. */
-    bent = (v, seed) => {
-      const at = Math.floor(v),
-        [a, b] = [at, at + 1].map((knot) => n(knot * 1.7 + seed, 1, 31))
-      return a + (b - a) * (v - at)
-    },
     draw = (c, from, long, thick, drift, forks) => {
       const seed = r() * 900,
         steps = Math.max(4, long * h, Math.abs(drift) * w * 0.6) | 0
       let split = forks ? 0.3 + r() * 0.35 : 2,
-        crest = null
+        crest = null,
+        run = 0, // which straight run this is
+        next = 0, // the step at which the next run begins
+        slope = 0, // pixels across per step, held for the whole run
+        off = 0, // how far the runs have carried the crack off its line
+        wet = 1, // how hard the brush presses on this run
+        prev = null // the column one step up, to join a sideways step
       for (let k = 0; k < steps; k++) {
         const f = k / steps,
           d = from + f * long
         if (d > 1) return
-        const u =
-            (c +
-              drift * f +
-              (bent((k * 0.07) / U, seed) - 0.5) * 0.1 +
-              (bent((k * 0.25) / U, seed + 50) - 0.5) * 0.025) *
-            width(d),
-          i = Math.round(column(rock, u))
+        if (k >= next) {
+          // a new straight run: a fresh lean, and now and then a step sideways along a bedding joint first
+          const a = n(run * 1.7 + seed, 1, 31),
+            b = n(run * 1.7 + seed, 3, 34)
+          if (run && b > 0.7) off += (a < 0.5 ? -1 : 1) * (1.5 + (b - 0.7) * 12) * U * (0.5 + deep * 0.5)
+          slope = Math.sign(a - 0.5) * Math.abs(a * 2 - 1) ** 2 * 0.6 // mostly near upright, now and then a steep slant
+          wet = n(run * 2.3 + seed, 2, 32)
+          next = k + (5 + n(run * 3.1 + seed, 4, 35) * 13) * U
+          run++
+        }
+        off += slope
+        const u = (c + drift * f) * width(d),
+          i = Math.round(column(rock, u) + off)
         if (i < 0 || i >= top.length) return
         if (f > split) {
           split = 2
           draw(
-            c + drift * f,
+            c + drift * f + (off * 2) / w / width(d),
             d,
             long * (1 - f) * (0.6 + r() * 0.5),
             thick * 0.7,
@@ -243,31 +252,34 @@ function inkLines(t, W, H, n, rock, lit, U) {
             0,
           )
         }
-        const wet = n((k * 0.11) / U + seed, 2, 32),
-          swell = Math.sin(Math.PI * Math.min(1, f * 0.85 + 0.12)) ** 0.7,
-          half = (thick * swell * (0.45 + wet * 0.8)) / 2,
+        const swell = Math.sin(Math.PI * Math.min(1, f * 0.85 + 0.12)) ** 0.7,
+          half = (thick * swell * (0.5 + wet * 0.6)) / 2,
           y = Math.round((crest ??= top[i]) + d * h)
         if (y > base || y >= H || y < 0) continue
         const reach = Math.floor(half),
-          lip = deep > 0.4 && wet > 0.4 ? -lit * (reach + 1) : 0
-        for (let dx = -reach - 1; dx <= reach + 1; dx++) {
-          const X = x0 + i + dx
-          if (X < 0 || X >= W || i + dx < 0 || i + dx >= top.length || y < top[i + dx]) continue
+          lip = deep > 0.4 && wet > 0.4 ? -lit * (reach + 1) : 0,
+          lo = Math.min(i, prev ?? i), // a sideways step is drawn along the row, so the corner is square
+          hi = Math.max(i, prev ?? i)
+        prev = i
+        for (let X = x0 + lo - reach - 1; X <= x0 + hi + reach + 1; X++) {
+          const at = X - x0,
+            out = at < lo ? lo - at : at > hi ? at - hi : 0
+          if (X < 0 || X >= W || at < 0 || at >= top.length || y < top[at]) continue
           const o = y * W + X
-          if (Math.abs(dx) > reach) {
-            if (dx === lip && !was.has(o)) t[o] = Math.max(0, t[o] - 2)
+          if (out > reach) {
+            if ((at < lo ? -out : out) === lip && !was.has(o)) t[o] = Math.max(0, t[o] - 2)
             continue
           }
           if (!was.has(o)) was.set(o, t[o])
-          const depth = (1.4 + deep * 4.2) * swell * (0.6 + wet * 0.6) * (1 - (Math.abs(dx) / (half + 1)) * 0.5)
+          const depth = (1.1 + deep * 3.1) * swell * (0.6 + wet * 0.6) * (1 - (out / (half + 1)) * 0.5)
           t[o] = Math.min(15, Math.max(t[o], Math.round(was.get(o) + depth)))
         }
       }
     }
-  for (let k = 0, many = (w / U) * (0.06 + deep * 0.08); k < many; k++) {
+  for (let k = 0, many = (w / U) * (0.045 + deep * 0.06); k < many; k++) {
     const c = r() * 2 - 1,
       dark = c * lit < 0.1
-    if (!dark && n(c * 3 + id, 5, 33) < 0.52) continue
+    if (!dark && n(c * 3 + id, 5, 33) < 0.66) continue // the lit face keeps only a few cracks
     draw(
       c,
       r() < 0.65 ? r() * 0.06 : r() * 0.5,
@@ -296,16 +308,24 @@ function relief(n, c, v, id, lit) {
   return lump(c - lit * 3) - lump(c + lit * 3)
 }
 
+/* Noise along `s` in straight runs that meet at corners, as rock breaks, rather than in smooth curves: the noise at each whole
+   step of `s`, joined by straight lines. `q` is the other place it is read at. */
+const bent = (n, q, s, z) => {
+  const at = Math.floor(s),
+    a = n(q, at, z)
+  return a + (n(q, at + 1, z) - a) * (s - at)
+}
+
 /* Rock breaks into blocks: uneven columns, each snapped across at its own heights, on a slant. Returns how far the face of the
    block at (c, v) is turned toward the sun, -0.5 to 0.5, how much ink lies in the joint round it, and how much light its edge
    catches, 0 to 1. */
 function blocks(n, c, v, id, lit) {
-  const wander = (n(c * 0.05 + id, v * 0.035, 71) - 0.5) * 2.6 + (n(c * 0.2, v * 0.16 + id, 72) - 0.5) * 0.5,
+  const wander = (bent(n, c * 0.05 + id, v * 0.035, 71) - 0.5) * 2.6 + (bent(n, c * 0.2, v * 0.06 + id, 72) - 0.5) * 0.35,
     across = c * 0.085 + wander + id,
     column = Math.floor(across),
     x = across - column,
     own = n(column * 7.7 + id, 3, 73), // each column breaks in its own way
-    down = v * (0.034 + own * 0.04) + (x - 0.5) * (own - 0.5) * 1.6 + (n(c * 0.16 + id, v * 0.05, 74) - 0.5) * 0.35 + own * 9,
+    down = v * (0.034 + own * 0.04) + (x - 0.5) * (own - 0.5) * 1.6 + (bent(n, v * 0.05, c * 0.16 + id, 74) - 0.5) * 0.35 + own * 9,
     row = Math.floor(down),
     y = down - row,
     face = n(column * 5.3 + id, row * 3.9, 75) - 0.5,
@@ -406,16 +426,16 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
       const edge = deep > 0.15 && deep < 0.9 && y - top[i] < (0.8 + n(c * 0.2, id, 53)) * U ? 0.2 : 0, // a brushed line along far skylines
         gap = deep < 0.9 && end < base ? 0.26 * Math.exp((y - end) / (9 * U)) : 0 // air between a far block and the one in front of it
       const [face, joint, glance] = deep > 0.15 && deep < 1 ? blocks(n, c / size, v / size, id, lit) : [0, 0, 0]
-      const [side, crease] = fold ? folds(n, u / half(d), d, id, w * half(d), U, lit) : [0, 0]
+      const [side, crease] = fold ? folds(n, u / half(d), d, id, w * half(d), U, lit, deep > 0.9) : [0, 0]
       const wash =
           0.13 +
           shade * 0.48 +
           pool +
-          slab * 0.16 -
+          slab * (0.16 + deep * 0.08) -
           face * 0.75 * (1 - shade * 0.4) -
           glance * 0.2 +
           joint * (0.5 + shade * 0.15) -
-          relief(n, c, v, id, lit) * (0.44 + deep * 0.31) * (1 - shade * 0.5) -
+          relief(n, c, v, id, lit) * (0.44 + deep * 0.24) * (1 - shade * 0.5) -
           rim +
           edge -
           gap -
@@ -425,8 +445,8 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
       t[y * W + X] = Math.round(
         clamp(
           wash +
-            crease * fold * (0.3 + deep * 0.6) +
-            dry * (0.25 + 3 * wash * (1 - wash)) * (0.35 + deep * 0.5) +
+            crease * fold * (0.3 + deep * 0.6) * (deep > 0.9 ? 0.7 : 1) + // near rock keeps broad faces rather than many creases
+            dry * (0.25 + 3 * wash * (1 - wash)) * (0.35 + deep * 0.5) * (0.8 - deep * 0.25) +
             (1 - deep) * 0.05,
           0,
           1,
@@ -447,10 +467,10 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
 /* A massif: a tall narrow block with lower ones crowded round it, stepping down to either side. A few far hills are peaks or
    domes instead, for variety. Returns its buttresses, back to front. */
 export function massif(n, r, x, base, w, h, deep, U) {
-  const power = 2.4 + r() * 2.6,
+  const power = 3.4 + r() * 2.2, // never below about 3, or a pillar narrows to a triangle
     kind = deep < 0.3 ? r() : 1,
     form = kind < 0.2 ? 'peak' : kind < 0.35 ? 'dome' : 'block',
-    slim = form === 'block' ? 0.62 : 1,
+    slim = form === 'block' ? 0.62 : form === 'peak' ? 1.5 : 1, // a peak needs a broad foot, or a tall one reads as a spike
     all = [{ x, base, w: w * slim * (0.66 + r() * 0.16), h, power, deep, form }],
     many = deep < 0.15 ? 1 : 2 + ((r() * 2) | 0) + (deep > 0.4 ? 2 : 0)
   let side = r() < 0.5 ? -1 : 1
@@ -461,7 +481,7 @@ export function massif(n, r, x, base, w, h, deep, U) {
       base,
       w: w * slim * (0.56 - f * 0.18 + r() * 0.14),
       h: h * (0.9 - f * 0.58 + r() * 0.18),
-      power: power * (0.7 + r() * 0.4),
+      power: Math.max(3, power * (0.7 + r() * 0.4)),
       deep,
       form,
     })

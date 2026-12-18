@@ -4,6 +4,7 @@ import { painted } from './brush.js'
 import { DIP, css } from './colour.js'
 import { CLEAR, SPEED, clamp } from './materials.js'
 import { page } from './page.js'
+import { rng } from './random.js'
 import { floatAt } from './tackle.js'
 
 const COS = Float32Array.from({ length: 4096 }, (_, i) => Math.cos((i / 4096) * Math.PI * 2)),
@@ -12,8 +13,9 @@ const COS = Float32Array.from({ length: 4096 }, (_, i) => Math.cos((i / 4096) * 
 /* How far the swell pushes one row of the water sideways, in picture pixels. Rows near the viewer move most. */
 const swell = (s, row) => {
   const fine = s.H / 320,
-    y = s.shore + row,
-    near = (row + 3) / (s.H - s.shore)
+    near = (row + 3) / (s.H - s.shore),
+    slab = Math.max(1, Math.round((1 + near * 3) * fine)), // rows move together in slabs, thicker near the viewer, so edges step
+    y = s.shore + row - (row % slab)
   return (
     (Math.sin((y * 0.42) / fine - s.t * 1.1) + 0.6 * Math.sin((y * 1.1) / fine + s.t * 0.8)) * (0.3 + near * 2.1) * fine
   )
@@ -72,8 +74,8 @@ export function sparkle(s) {
 /* The boat as it looks right now; only its flag changes. */
 export const boatNow = (s) => s.boats[((s.t * 7) | 0) % s.boats.length]
 
-/* How far the boat rides up or down on the swell. It is never rounded, so the boat glides; all that is aboard must move with it. */
-export const bob = (s) => ((Math.sin(s.t * 0.8) + Math.sin(s.t * 1.3 + 1) * 0.25) * s.H) / 400
+/* How far the boat rides up or down. The lake is calm, so it sits still; kept as one place to change if it ever should move. */
+export const bob = () => 0
 
 /* Extra water reflected past each side of the view, so the swell never pulls in an empty edge. */
 export const SPILL = 12
@@ -116,7 +118,7 @@ export function reflect(s) {
   for (let row = 0, y = 0; y < deep; row++, y += big)
     page.g.drawImage(
       glass,
-      SPILL * big + Math.round(swell(s, row) * big),
+      SPILL * big + Math.round(swell(s, row)) * big, // whole pixels, so the reflection breaks into steps rather than bending
       y,
       page.out.width,
       big,
@@ -125,6 +127,83 @@ export function reflect(s) {
       page.out.width,
       big,
     )
+  shimmer(s)
+}
+
+/* The colour-cycling loop, as in Mark Ferrari's water: each step is a shade laid over the water, from slightly dark through
+   nothing to slightly light and back. A pixel keeps its place and only walks through these, starting at its own phase. */
+const LOOP = [0, 0, 0, 0.45, 1, 0.45, 0, 0, 0, -0.4, -0.75, -0.4],
+  NONE = 255 // a pixel outside every ripple
+
+/* Lay the open water out in thin ripples, once per picture: dashes along each row, long and spaced out near the viewer, short and
+   crowded towards the horizon, with their ends broken up in a checker. Each pixel gets the phase it starts the loop at. Phases
+   fall back a step every few rows of depth, so a light band seems to roll slowly in towards the viewer. */
+function phases(s) {
+  const { W, H, shore } = s,
+    deep = H - shore,
+    fine = H / 320,
+    r = rng(`${s.seed}`, 'shimmer'),
+    map = new Uint8Array(W * deep).fill(NONE),
+    n = LOOP.length
+  for (let y = 1; y < deep; y++) {
+    const near = (y + 3) / deep,
+      z = 1 / near, // distance into the picture
+      long = (4 + near * 34) * fine,
+      gap = (3 + near * 16) * fine,
+      every = near < 0.2 ? 1 : near < 0.5 ? 2 : 3 // nearer, fewer rows carry a ripple, so they read as spaced out
+    if (y % every) continue
+    for (let x = -Math.round(r() * gap); x < W; ) {
+      const size = Math.round(long * (0.5 + r())),
+        start = (((-z * 2.2 + r() * 2.5) % n) + n) % n, // shared by the dash: the roll in from the horizon, loosely kept
+        frayed = Math.max(1, Math.round(size * 0.18))
+      for (let i = 0; i < size; i++) {
+        const c = x + i
+        if (c < 0 || c >= W) continue
+        const end = Math.min(i, size - 1 - i)
+        if (end < frayed && (c + y + (end < frayed / 2 ? 0 : 1)) & 1) continue // dithered ends
+        map[y * W + c] = Math.floor(start + i / (size * 0.9)) % n // the far end runs a step ahead, so light slides along it
+      }
+      x += size + Math.round(gap * (0.4 + r() * 1.2))
+    }
+  }
+  return map
+}
+
+/* Cycle the ripples: map every pixel's phase and the time through the loop, blending between steps so it moves smoothly, and lay
+   the result over the water in soft light, which darkens and lightens what is under it, the reflections most of all.
+   Only the small table of shades is worked out each time; the pixels are a straight lookup, redone about 15 times a second. */
+function shimmer(s) {
+  const { W, H, shore, big, pads } = s,
+    deep = H - shore,
+    step = s.t * 1.6, // steps a second: a full loop takes about seven
+    now = Math.floor(step * 10)
+  if (!pads.shimmer) {
+    s.phase = phases(s)
+    s.ripple = new ImageData(W, deep)
+    pads.shimmer = new OffscreenCanvas(W, deep)
+  }
+  if (s.rippled !== now) {
+    s.rippled = now
+    const n = LOOP.length,
+      k = Math.floor(step),
+      f = step - k,
+      shade = new Uint32Array(256), // phase -> shade; NONE stays clear
+      px = new Uint32Array(s.ripple.data.buffer),
+      map = s.phase
+    for (let p = 0; p < n; p++) {
+      const v = LOOP[(p + k) % n] * (1 - f) + LOOP[(p + k + 1) % n] * f,
+        g = Math.round(128 + v * 100)
+      shade[p] = Math.abs(v) < 0.04 ? 0 : (g | (g << 8) | (g << 16) | (255 << 24)) >>> 0
+    }
+    for (let o = 0; o < map.length; o++) px[o] = shade[map[o]]
+    pads.shimmer.getContext('2d').putImageData(s.ripple, 0, 0)
+  }
+  page.g.save()
+  page.g.globalCompositeOperation = 'soft-light'
+  page.g.globalAlpha = 1
+  page.g.imageSmoothingEnabled = false
+  page.g.drawImage(pads.shimmer, 0, shore * big, W * big, deep * big)
+  page.g.restore()
 }
 
 /* Rings on the water round the fishing float. They widen, fade and fall behind as the boat pulls it along. */

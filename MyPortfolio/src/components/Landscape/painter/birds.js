@@ -202,7 +202,8 @@ export function birds(s) {
   s.sitters = []
   if (s.ready) settle(s)
   for (const [i, b] of (flock?.birds ?? []).entries()) {
-    const inked = i < painted(s, 'birds') * flock.birds.length // while the picture is painted in, the birds come last
+    const shown = clamp((painted(s, 'birds') - (i / flock.birds.length) * 0.6) / 0.4, 0, 1), // while the picture is painted in, the birds come last, one after another, each fading in
+      inked = shown > 0
     const want = b.spot ? Math.min(3, b.spot.k) : b.z > 76 ? 1 : b.z > 34 ? 2 : 3 // one about to land comes to its tree's depth
     b.layer ??= want
     const aim = clamp(b.z, ...DEPTHS[b.layer])
@@ -244,7 +245,8 @@ export function birds(s) {
         : b
     const size = w ? near + (sizeAt(PERCH[b.layer]) - near) * w : near
     b.seen = [X, Y]
-    if (inked) swift(s, px[b.layer - 1], pose, X, Y, size, s.look.birds[Math.min(3, b.layer)])
+    const ink = s.look.birds[Math.min(3, b.layer)]
+    if (inked) swift(s, px[b.layer - 1], pose, X, Y, size, shown < 1 ? ((ink & 0xffffff) | (Math.round(shown * 255) << 24)) >>> 0 : ink)
   }
   s.pads.air ??= air.map((a) => new OffscreenCanvas(W, a.height))
   s.pads.air.forEach((c, i) => c.getContext('2d').putImageData(air[i], 0, 0))

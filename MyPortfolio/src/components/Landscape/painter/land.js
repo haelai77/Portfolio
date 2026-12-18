@@ -3,7 +3,7 @@
 
 import { pour, spring } from './falls.js'
 import { launch } from './boat.js'
-import { CLEAR, MIST, RANGES, clamp, cut, ease, spread } from './materials.js'
+import { CLEAR, LEAF, MIST, RANGES, TONES, clamp, cut, ease, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
 import { bamboo, footing, tuft } from './plants.js'
 import { noise, rng } from './random.js'
@@ -113,8 +113,8 @@ function crop(seed, name) {
 
 /* The tools for painting land into layers P pixels wide, for a view of W x H. Given no layer, they paint nothing but still
    use up the same random numbers, so several workers can each paint one part of the same view. On a `fine` grid every length
-   here is that many times longer. */
-function studio(seed, r, n, P, W, H, shore, fine = 1) {
+   here is that many times longer. On a `calm` (wide) view the picture fades into the page down its right side. */
+function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
   ;[P, W, H] = [P, W, H].map((v) => v * fine)
   const U = H / 300
   const wet = new Set() // layers with a waterfall: one is enough
@@ -166,6 +166,94 @@ function studio(seed, r, n, P, W, H, shore, fine = 1) {
         if (t[o] < 16 && from >= 0 && tree[from]) t[o] += Math.round(4 * clamp(1.15 - t[o] / 11, 0, 1)) // rock already in shade barely changes, so its detail survives
       }
   }
+  /* What the rock painted on a layer is like at (X, Y), for the pine's roots to feel their way over: `dark` from 0 (pale) to 1
+     (ink), or -1 off the rock; `around`, the mean of the rock a few pixels round it; `crack`, how much darker it is than
+     that; `streak`, how much darker a short upright line through it is than lines either side, for a root running down the
+     face to follow; `low`, its tone smoothed over five pixels; and `fade`, how far the picture has melted into the page there (0 to 1). */
+  const feel = (t, fade) => (X, Y) => {
+    const at = (x, y) => {
+      const v = t[clamp(Math.round(y), 0, H - 1) * P + clamp(Math.round(x), 0, P - 1)]
+      return v < TONES ? v / 15 : -1
+    }
+    const dark = at(X, Y)
+    let sum = 0,
+      k = 0
+    for (const [i, j] of [[-3, 0], [3, 0], [-6, 1], [6, 1], [0, 3]]) {
+      const v = at(X + i * U, Y + j * U)
+      if (v >= 0) [sum, k] = [sum + v, k + 1]
+    }
+    const around = k ? sum / k : dark,
+      line = (x) => {
+        const v = [-2, 0, 2, 4, 6].map((j) => at(x, Y + j * U)).filter((v) => v >= 0)
+        return v.length ? v.reduce((a, b) => a + b, 0) / v.length : -1
+      },
+      [mid, left, right] = [line(X), line(X - 4 * U), line(X + 4 * U)],
+      streak = mid < 0 ? 0 : mid - ((left < 0 ? mid : left) + (right < 0 ? mid : right)) / 2
+    let lit = 0,
+      m = 0
+    for (let j = -2; j <= 2; j++)
+      for (let i = -2; i <= 2; i++) {
+        const v = at(X + i, Y + j)
+        if (v >= 0) [lit, m] = [lit + v, m + 1]
+      }
+    const low = m ? lit / m : dark // the rock's tone smoothed over a few pixels, so a valley shows through the pixel noise
+    return { dark, around, low, crack: dark >= 0 && k ? dark - around : 0, streak, fade: fade(X) }
+  }
+  /* Make the rock answer the pine's roots, which lie on it in layer pixels. Where a root runs down the face it lies sunk in its
+     valley: now and then the rock's edge laps over the root's rim on either side, the lip on the sun's side catches a pixel of
+     light, and a soft shadow, three pixels wide, falls on its downhill side away from the sun. Only bare rock is shaded. A root
+     base (see `plant` in pine.js) is laid on last, with its contact shadow and the small pockets where its tips go in. */
+  const grip = (t, under, feet, lit) => {
+    const dim = new Uint8Array(P * H),
+      bare = (o) => under[o] < TONES && t[o] < TONES,
+      put = (X, Y, f) => {
+        const [x, y] = [Math.round(X), Math.round(Y)]
+        if (x >= 0 && x < P && y >= 0 && y < H) f(y * P + x)
+      }
+    for (const p of feet)
+      for (let j = p.length >> 3; j + 1 < p.length; j++) {
+        const a = p[j],
+          b = p[j + 1],
+          l = Math.hypot(b.x - a.x, b.y - a.y) || 1,
+          steps = Math.ceil(l) + 1,
+          [nx, ny] = [-(b.y - a.y) / l, (b.x - a.x) / l],
+          down = ny - nx * lit > 0 ? 1 : -1 // the side facing downhill and away from the sun
+        for (let k = 0; k < steps; k++) {
+          const x = a.x + ((b.x - a.x) * k) / steps,
+            y = a.y + ((b.y - a.y) * k) / steps,
+            half = Math.max(a.w, 1) / 2
+          ;[3, 2, 1].forEach((d, i) => put(x + nx * down * (half + i + 1), y + ny * down * (half + i + 1), (o) => (dim[o] = Math.max(dim[o], d))))
+          if (!b.sink) continue
+          for (const u of [-1, 1]) {
+            if (n(x * 0.12, y * 0.12, 63) > 0.5) put(x + nx * u * (half - 0.5), y + ny * u * (half - 0.5), (o) => under[o] < TONES && (t[o] = under[o])) // in stretches, the rock laps over the rim
+            if (u === -down) put(x + nx * u * (half + 1), y + ny * u * (half + 1), (o) => bare(o) && (t[o] = Math.max(0, t[o] - 2))) // the lit lip of the valley
+          }
+        }
+      }
+    for (const p of feet) for (const [X, Y, v] of p.paint ?? []) put(X, Y, (o) => (t[o] = v)) // a root base, painted after the tree's tidying
+    for (const p of feet) for (const [X, Y, d] of p.shade ?? []) put(X, Y, (o) => (dim[o] = Math.max(dim[o], d))) // under a root base, its contact shadow
+    for (let o = 0; o < dim.length; o++) if (dim[o] && bare(o)) t[o] = Math.min(15, t[o] + dim[o])
+    for (const p of feet) for (const s of p.soil ?? []) pocket(t, s, lit)
+  }
+  /* A pocket of soil where a root goes into the rock or comes out of it: a small, flattened, ragged patch of dark earth with
+     pale grit in it, and clumps of moss on its upper side, lit towards the sun. Painted over the root's end, so the root seems
+     to go in under it. Only where there is rock or tree already, never in the air. */
+  const pocket = (t, { x, y, w }, lit) => {
+    const rx = clamp(w * 0.55, 2.5, 7 * U),
+      ry = rx * 0.6
+    for (let Y = Math.floor(y - ry * 1.4); Y <= y + ry * 1.4; Y++)
+      for (let X = Math.floor(x - rx * 1.4); X <= x + rx * 1.4; X++) {
+        if (X < 0 || X >= P || Y < 0 || Y >= H) continue
+        const o = Y * P + X,
+          u = (X - x) / rx,
+          v = (Y - y) / ry
+        if (t[o] === CLEAR || u * u + v * v + (n(X * 0.3, Y * 0.3, 81) - 0.5) * 1.4 > 1) continue
+        const moss = n(X * 0.35, Y * 0.35, 82) - v * 0.3 > 0.52
+        t[o] = moss
+          ? LEAF + clamp(Math.round(7 + u * lit * 3 - v * 2 + (n(X * 0.9, Y * 0.9, 83) - 0.5) * 5), 2, 12)
+          : n(X * 0.8, Y * 0.8, 84) > 0.66 ? 9 : 13 + (n(X * 0.5, Y * 0.5, 85) > 0.5 ? 1 : 0) // earth, with a little grit
+      }
+  }
   /* Boulders in front, bearing a pine, bamboo or grass where the rock is high and level. Returns the patch of mist behind it. */
   const front = (t, x, w, h, size, way, name, [lo, hi], low = false) => {
     const base = waterline(shore, RANGES[4].drop, U),
@@ -183,7 +271,7 @@ function studio(seed, r, n, P, W, H, shore, fine = 1) {
             base,
             w: W * w * (0.34 + r() * 0.3),
             h: H * h * (1 - u * u * 0.55) * (0.7 + r() * 0.4),
-            power: 2.4 + r() * 2,
+            power: 3.4 + r() * 1.6,
             deep: 0.5,
           },
           U,
@@ -224,12 +312,15 @@ function studio(seed, r, n, P, W, H, shore, fine = 1) {
       bamboo(t, P, H, own, best, ground, Math.min(size * (low ? 0.9 : 1.05), W * 0.42), way, U, foot) // on a phone it leaves the sun in sight
       return { x: best, y: ground(best) - size * 0.4, r: size * 0.95 }
     }
-    const under = t.slice()
-    lay(t, P, H, pixelled(rng(`${seed}/pine`, name), best, ground(best) + U, size, way, kind, ground), 0, 0)
+    const under = t.slice(),
+      fade = (X) => (calm ? clamp(((X - lo) / W - 0.91) / 0.09, 0, 1) : 0), // the page's fade down the right of a wide view
+      tree = pixelled(rng(`${seed}/pine`, name), best, ground(best) + U, size, way, kind, ground, false, 1, undefined, feel(under, fade))
+    lay(t, P, H, tree, 0, 0)
     unhang(t, under, P, H)
     bristle(t, under, P, H, n, 2.3 * U, -way)
     unhang(t, null, P, H, 60 * U)
     shadow(t, under, ground(best), way)
+    grip(t, under, tree.feet, way)
     return mist
   }
   return { U, place, perch, front }
@@ -252,6 +343,7 @@ function veil({ x, y, r }, f) {
           0.62,
         ) *
           0.6 *
+          clamp(Math.min(i, w - 1 - i, j, w - 1 - j) / (w * 0.18), 0, 1) * // thins to nothing before the edge of its square
           MIST,
       )
   return { x: x0, y: y0, w, h: w, m }
@@ -282,7 +374,7 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
     paper = (part) => (job.includes(part) ? new Uint8Array(P * H * fine(part) ** 2).fill(CLEAR) : null),
     tones = [0, 1, 2, 3, 'right', 'left'].map(paper),
     ranges = [0, 1, 2, 3].map((k) => studio(seed, r, n, P, W, H, shore, fine(k))),
-    { U, front } = studio(seed, r, n, P, W, H, shore),
+    { U, front } = studio(seed, r, n, P, W, H, shore, 1, calm),
     room = (x) => (calm ? ease(0.36, 0.62, x) : 1)
   const set = (k, x, w, h) => ranges[k].place(tones[k], k, M + W * x, w, h, gap < x ? -1 : 1),
     mids = [],

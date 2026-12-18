@@ -166,10 +166,14 @@ export function dye(s, c) {
       ].flatMap(([far, near]) => {
         const body = mix(far, near, deep),
           haze = mix(k.haze, body, (0.3 + deep * 0.7) * k.solid)
-        /* Shade fades with distance, as the air in between lightens it. */
-        return Array.from({ length: TONES }, (_, t) =>
-          pack(t < 8 ? mix(haze, body, t / 8) : mix(body, mix(body, night, 0.15 + deep * 0.85), (t - 8) / 7)),
-        )
+        /* Shade fades with distance, as the air in between lightens it. The sunlit tones lean toward the warm light and the
+           deepest shade toward the cool second rock colour, so light and shadow differ in hue as well as in value. */
+        return Array.from({ length: TONES }, (_, t) => {
+          const plain = t < 8 ? mix(haze, body, t / 8) : mix(body, mix(body, night, 0.15 + deep * 0.85), (t - 8) / 7)
+          if (t < 4) return pack(mix(plain, k.rim, (1 - t / 4) * (0.03 + deep * 0.06) * (c.dark ? 0.35 : 1))) // a dark sky lends little warmth
+          if (t > 8) return pack(mix(plain, k.near2, ((t - 8) / 7) * 0.26 * deep))
+          return pack(plain)
+        })
       })
     for (let t = 0; t < TONES; t++) ramp[SAIL + t] = pack(mix(mix(along(k.sail, t / 15), k.ink, 0.16), k.haze, 0.06))
     for (let t = 0; t < TONES; t++) {
@@ -260,6 +264,8 @@ export function dye(s, c) {
     damp,
     haze,
     glint: pack(k.glint),
+    rim: pack(k.rim),
+    rimmed: c.dark ? 0.35 : 1, // how strongly sunlit edges catch the rim colour: faint under a dark sky
     lanterns: c.lanterns,
     warm: pack(k.warm),
     paper: pack(k.paper),
@@ -403,17 +409,18 @@ export function colour(s, p, k) {
     base = s.bases[k],
     foot = Math.max(1, base - p.y),
     second = spread(p.w, p.h, 3 * fine, (x, y) => s.look.hue((x / fine) * 0.016, (y / fine) * 0.03, k) * 0.8 + 0.36 * ease(0.4, 1, y / fine / foot)),
-    hued = (v, x, y) => (v < TONES && !p.loose?.[y * p.w + x] && second[y * p.w + x] + bayer(x, y) * 0.16 > (k > 3 ? 0.86 : 0.72) ? v + TONES : v), // patches of the second rock colour, most at the foot
+    hued = (v, x, y) => (v < TONES && !p.loose?.[y * p.w + x] && second[y * p.w + x] + bayer(x, y) * 0.16 > (k > 3 ? 0.86 : 0.72) ? v + TONES : v), // patches of the second rock colour, most at the foot, dithered where they meet the first
     ramp = s.look.ramps[k],
     tints = s.look.tints[k],
     foam = noise(`${s.seed}/foam`).n,
     from = Math.max(0, base - shore - (k === 5 ? DIP : 0)),
     rows = clamp(Math.ceil((base - p.y) / 1.12) + base - shore + 1 + (p.dips ? 2 * Math.max(...p.dips) : 0), from + 1, H - shore) - from
+  const lit = lighting(s, p, k)
   p.art = pad(
     p.w,
     p.h,
     (px) => {
-      for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = ramp[hued(p.t[o], o % p.w, (o / p.w) | 0)]
+      for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = lit(o, ramp[hued(p.t[o], o % p.w, (o / p.w) | 0)])
     },
     big / fine,
   )
@@ -447,6 +454,29 @@ export function colour(s, p, k) {
         }),
       big,
     )
+}
+
+/* The one light on a piece, as a function from a pixel and its colour to the colour it shows: rock catches a warm rim along
+   its edges that face the sun and along its top. Leaves and bark are left as they are. */
+function lighting(s, p, k) {
+  const { t, w, fine } = p,
+    deep = RANGES[k]?.deep ?? 1,
+    rim = s.look.rim,
+    strong = (0.12 + deep * 0.2) * s.look.rimmed,
+    toward = s.sun.x // the sun's side of each pixel decides which edge is lit
+  if (k > 4) return (o, c) => c
+  return (o, c) => {
+    const v = t[o]
+    if (v >= LEAF) return c
+    const x = o % w,
+      up = o >= w * fine ? t[o - w * fine] : CLEAR,
+      way = p.x + x / fine < toward ? fine : -fine,
+      side = x + way >= 0 && x + way < w ? t[o + way] : CLEAR,
+      near = side === CLEAR || up === CLEAR,
+      next = !near && (x + way * 2 < 0 || x + way * 2 >= w || t[o + way * 2] === CLEAR)
+    if ((near || next) && v % TONES < 7) return blend(c, rim, near ? strong : strong * 0.5) // only rock already in the light
+    return c
+  }
 }
 
 /* Colour everything else that does not change from frame to frame. */

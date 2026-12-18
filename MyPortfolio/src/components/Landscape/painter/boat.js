@@ -143,7 +143,7 @@ const WAVES = 8 // pictures in one ripple of the flags
    with the points where the `float`, the `stern` and the `bow` meet the water, and the fishing `tackle`, for drawing it live. */
 export function launch(n, W, H, x, water, s) {
   const t = new Uint8Array(W * H).fill(CLEAR),
-    deck = water - Math.round(s * 0.12),
+    deck = water - Math.round(s * 0.07), // low in the water, as a loaded junk sits
     X = (a) => x + a * s,
     Y = (b) => deck + b * s,
     dot = (a, b, v, to = t) => {
