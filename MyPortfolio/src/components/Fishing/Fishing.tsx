@@ -188,15 +188,15 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
         {ABOUT}
         <button ref={start} type="button" className="fishing__start" aria-label="Go fishing" title="Go fishing" onClick={() => begin()}>
           <span>
-            {/* a bent rod with its reel, and a fish hanging from the line */}
-            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {/* a bent rod with its reel, and a fish hanging from the line; the view is nudged down so it sits centred */}
+            <svg viewBox="0 0.8 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4.6 17.5C6 10.200 11 4.600 18.500 3v4.800" />
               <path d="M3.400 21.600 4.800 16.800" strokeWidth="2.800" />
               <circle cx="7.300" cy="17.200" r="1.300" />
               <path d="M18.500 7.800c2.900 2.200 2.900 6.300 0 9-2.900-2.700-2.900-6.800 0-9ZM18.500 16.800l-2.300 3.700h4.600Z" />
-              <path d="M16.800 11.900c1.100.700 2.300.700 3.400 0" />
-              <circle cx="18.500" cy="10.200" r="0.500" fill="currentColor" stroke="none" />
+              <circle cx="18.500" cy="10.600" r="0.750" fill="currentColor" stroke="none" />
             </svg>
+            <b>Go fishing</b>
           </span>
         </button>
         {any && (
@@ -211,6 +211,7 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
               <path d="M3 12c3-4.500 9-5.500 13.500 0C12 17.500 6 16.500 3 12ZM16.500 12 21 8v8Z" />
               <circle cx="7" cy="11.300" r="0.800" fill="currentColor" stroke="none" />
             </svg>
+            <b>Catches</b>
           </button>
         )}
         {card}

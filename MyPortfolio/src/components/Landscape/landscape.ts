@@ -5,7 +5,7 @@ import makerUrl from './painter/maker.js?worker&url'
 import { THEMES, type ThemeName } from './themes'
 
 /** Weather laid over any theme. Only one at a time; none is clear. */
-export type Weather = 'snow'
+export type Weather = 'snow' | 'rain'
 /** String lights: plain warm white, or Christmas colours. */
 export type Lights = 'warm' | 'christmas'
 /** What is painted: a seed always gives the same place. String lights go with any weather. */
@@ -115,7 +115,7 @@ function makeLandscape(onBusy: OnBusy): Landscape {
       wide: Math.round((wide * drawn) / big),
       high: Math.round((high * drawn) / big),
       calm: w > WIDE,
-      colours: { ...paint, paper: page.paper, dark, ...(want.weather === 'snow' && { snow: true }), ...(want.lights && { lights: want.lights }) },
+      colours: { ...paint, paper: page.paper, dark, ...(want.weather && { [want.weather]: true }), ...(want.lights && { lights: want.lights }) },
     })
   }
   painter.onmessage = ({ data }) => data.id === id && (data.settled ? onBusy(false, undefined, true) : onBusy(false, data.spots))

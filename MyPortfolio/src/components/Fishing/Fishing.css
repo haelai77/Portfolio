@@ -23,7 +23,7 @@
   cursor: pointer;
 }
 
-.fishing__start span {
+.fishing__start > span {
   display: grid;
   place-items: center;
   width: 52px; /* the chat button's size and shadow, as the two sit in opposite corners */
@@ -34,11 +34,31 @@
   box-shadow: var(--shadow-float);
 }
 
-.fishing__start:hover span {
-  border-color: var(--accent);
+/* The focus ring follows the button's round shape, not the page's usual squarer one. */
+.fishing__start,
+.fishing__start:focus-visible {
+  border-radius: 26px;
 }
 
-.fishing__start:active span {
+.fishing__start > span,
+.fishing__catches {
+  transition: border-color 0.15s, color 0.15s, translate 0.15s;
+}
+
+/* As "How it's made": the accent on hover, and only where there is a pointer, so a tap doesn't leave it on. */
+@media (hover: hover) {
+  .fishing__start:hover > span,
+  .fishing__catches:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.fishing__catches:active {
+  translate: 0 1px;
+}
+
+.fishing__start:active > span {
   translate: 0 1px;
 }
 
@@ -78,12 +98,9 @@
 .fishing__catches::after {
   content: '';
   position: absolute;
-  inset: -10px -10px -2px -2px;
+  inset: -14px -14px -2px -2px; /* 44px to press */
 }
 
-.fishing__catches:hover {
-  border-color: var(--accent);
-}
 
 /* Playing: the whole picture is the button, and the rest of the hero steps aside. */
 .fishing-close {
@@ -296,5 +313,48 @@ body:has(.fishing-close) .chat-button,
 @media (max-width: 768px) {
   .fishing {
     left: calc(var(--side) + var(--space-4));
+  }
+}
+
+/* The buttons' words show only on a wide screen, as the chat button's do; elsewhere the icons stand alone. */
+.fishing b {
+  display: none;
+  font-weight: 600;
+}
+
+@media (min-width: 1024px) {
+  .fishing {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .fishing b {
+    display: block;
+  }
+
+  .fishing__start > span {
+    display: flex;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-4) 0 var(--space-3);
+    border-radius: 26px;
+  }
+
+  .fishing__catches {
+    position: static;
+    display: flex;
+    gap: var(--space-2);
+    width: auto;
+    height: 52px; /* as tall as "Go fishing", and second to it by its fill: see-through, with no shadow */
+    padding: 0 var(--space-4) 0 var(--space-3);
+    border-radius: 26px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    box-shadow: none;
+    font-size: var(--fs-small);
+  }
+
+  .fishing__catches::after {
+    content: none;
   }
 }

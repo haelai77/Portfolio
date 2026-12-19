@@ -24,13 +24,13 @@ type Choice = Omit<Look, 'theme' | 'weather' | 'lights'> & {
 }
 const FIRST: Choice = { seed: 'lantern-55', tune: USUAL }
 
-/** What the season brings by itself: Christmas lights from 1 December to 6 January, and snow through the
- *  (northern) winter, from the solstice on 21 December to the equinox on 20 March. */
-export function seasonNow(day = new Date()): { weather?: Weather; lights: boolean } {
+/** What the season brings by itself: Christmas, with its snow and coloured lights, from 1 December to 6 January, and
+ *  snow through the (northern) winter, from the solstice on 21 December to the equinox on 20 March. */
+export function seasonNow(day = new Date()): { weather?: Weather; christmas: boolean } {
   const [month, date] = [day.getMonth() + 1, day.getDate()]
-  const lights = month === 12 || (month === 1 && date <= 6)
+  const christmas = month === 12 || (month === 1 && date <= 6)
   const snow = (month === 12 && date >= 21) || month === 1 || month === 2 || (month === 3 && date <= 20)
-  return { weather: snow ? 'snow' : undefined, lights }
+  return { weather: snow ? 'snow' : undefined, christmas }
 }
 
 /** A seed nobody has to think up. */
@@ -41,10 +41,10 @@ export const randomSeed = () =>
 function saved(): Choice {
   try {
     const choice = { ...FIRST, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
-    if (choice.weather !== 'snow' && choice.weather !== 'none') delete choice.weather // weather this version doesn't know is left out
-    if (choice.lights === true) choice.lights = 'christmas' // as lights were kept before there were warm ones
-    if (![false, 'warm', 'christmas'].includes(choice.lights)) delete choice.lights
-    if (choice.christmas !== true) delete choice.christmas
+    if (!['snow', 'rain', 'none'].includes(choice.weather)) delete choice.weather // weather this version doesn't know is left out
+    if (choice.lights === true || choice.lights === 'christmas') choice.lights = 'warm' // coloured ones are Christmas's now
+    if (![false, 'warm'].includes(choice.lights)) delete choice.lights
+    if (typeof choice.christmas !== 'boolean') delete choice.christmas // false is Christmas switched off in its season
     delete choice.theme // earlier versions kept the theme between visits
     return choice
   } catch {
@@ -58,12 +58,9 @@ export function useLandscape() {
   const [now] = useState(themeForNow) // once a visit, so it doesn't change while you're reading
   const theme = choice.theme ?? now
   const [season] = useState(() => seasonNow())
-  const weather = choice.christmas ? 'snow' : choice.weather === 'none' ? undefined : (choice.weather ?? season.weather)
-  const lights = choice.christmas
-    ? 'christmas'
-    : choice.lights === false
-      ? undefined
-      : (choice.lights ?? (season.lights ? 'christmas' : undefined))
+  const christmas = choice.christmas ?? season.christmas
+  const weather = christmas ? 'snow' : choice.weather === 'none' ? undefined : (choice.weather ?? season.weather)
+  const lights = christmas ? 'christmas' : choice.lights || undefined
   const [painting, setBusy] = useState(false)
   const [spots, setSpots] = useState<Spots>()
   const [changing, setChanging] = useState(false) // from a new picture being asked for until it has spread right over the old one
@@ -89,7 +86,7 @@ export function useLandscape() {
     }
   }, [theme])
 
-  return { ...choice, theme, weather, lights, change, painting, changing, setPainting, spots }
+  return { ...choice, theme, weather, lights, christmas, change, painting, changing, setPainting, spots }
 }
 
 export type LandscapeChoice = ReturnType<typeof useLandscape>

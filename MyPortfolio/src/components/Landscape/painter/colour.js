@@ -73,7 +73,10 @@ function light({ seed, shore, sun }, c) {
           .map(([key, v]) => [key, Array.isArray(v) ? v.map(rgb) : rgb(v)]),
       ),
     },
-    glow = steps((t) => along(k.sky, t)).map((c) => steps((t) => mix(c, k.glow, t))),
+    grey = k.sky[0].reduce((a, b) => a + b) / 3,
+    cast = mix(k.sky[0], [grey, grey, grey], 0.6).map((v) => v * 0.72), // an overcast: the top of the sky, greyer and heavier
+    air = (t) => (c.rain ? mix(along(k.sky, t), cast, (1 - t) ** 1.3 * 0.6) : along(k.sky, t)), // rain has it hang from the top
+    glow = steps(air).map((c) => steps((t) => mix(c, k.glow, t))),
     inked = glow.map((row) => row.map(pack)),
     disc = steps((t) => along(k.sun, t)),
     disk = disc.map(pack),
@@ -85,7 +88,8 @@ function light({ seed, shore, sun }, c) {
       bands = c.misty ? 12 : 7,
       streak = c.misty ? clamp(Math.round(veil * 12 + b * 0.6) / 12, 0, 1) : veil,
       j = at(Math.round(tone * bands) / bands, b * 0.6) // flat bands, dithered where they meet
-    return [j, streak ? blend(disk[j], inked[i][at(0.55, b)], streak) : disk[j]]
+    const shown = streak ? blend(disk[j], inked[i][at(0.55, b)], streak) : disk[j]
+    return [j, c.rain ? blend(shown, inked[i][at(0.3, b)], 0.5) : shown] // rain veils it with the sky
   }
   return { k, glow, inked, disc, disk, sunAt }
 }
@@ -120,6 +124,14 @@ function snowy(k, c, deep) {
   return [lit, body, under, shade].map((v) => mix(v, air, (1 - deep) ** 1.4 * 0.7))
 }
 
+/* The two tones of a ring that a raindrop leaves on `water`, a packed colour: the shade of its far half and the light on its
+   near half. Pale water shows the shade and dark water the light, so each is pushed furthest where it has to carry the ring. */
+function ringed(k, water) {
+  const c = [water & 255, (water >> 8) & 255, (water >> 16) & 255],
+    pale = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 150
+  return [mix(c, k.ink, pale ? 0.6 : 0.5), mix(c, k.glint, pale ? 0.9 : 0.75)]
+}
+
 /* Work out every colour for this scene: the sky with sun and clouds, a ramp for each range, and the whole reflection. */
 export function dye(s, c) {
   const { wide, H, shore, sun, cloud } = s,
@@ -151,7 +163,7 @@ export function dye(s, c) {
       } else {
         const ring = c.halo ? (c.misty ? 0.11 : 0.2) * Math.exp(-(((d - 2.2) / 0.06) ** 2)) : 0, // ice in thin cloud bends light into a ring
           warm = c.misty ? 0.62 * Math.exp(-(d - 1) * 0.55) + 0.36 * Math.exp(-(d - 1) * 4) : 0.5 * Math.exp(-(d - 1) * 0.9) + 0.4 * Math.exp(-(d - 1) * 7),
-          j = at(warm + ring, b)
+          j = at((warm + ring) * (c.rain ? 0.55 : 1), b) // its glow is dimmer through rain
         plain[y * wide + x] = inked[i][j]
         sky[y * wide + x] =
           kind === 3
@@ -167,9 +179,10 @@ export function dye(s, c) {
     }
   const shown = c.moon
     ? stars(s, (o, t) => {
-        for (const px of [sky, plain]) px[o] = blend(px[o], disk[0], cloud[o] ? t * 0.3 : t)
+        for (const px of [sky, plain]) px[o] = blend(px[o], disk[0], (cloud[o] ? t * 0.3 : t) * (c.rain ? 0.12 : 1)) // rain all but hides them
       })
     : []
+  const grey = pack(mix(k.haze, k.sky.at(-1), 0.5)) // the air on a wet day
   /* Falling water at a distance, from bright to a little of the rock's own colour. */
   const water = (deep, rock) => mix(k.haze, mix(k.glint, k.far, rock), 0.3 + deep * 0.7)
   const ramps = RANGES.map(({ deep }) => {
@@ -237,18 +250,20 @@ export function dye(s, c) {
     })
     ramp[FALL] = pack(water(deep, 0.42))
     if (c.snow) snowy(k, c, deep).forEach((c, i) => (ramp[SNOW + i] = pack(c)))
+    if (c.rain) ramp.forEach((v, i) => (ramp[i] = blend(v, grey, (1 - deep) ** 2 * 0.62))) // rain greys far land into the sky
     return Uint32Array.from({ length: KINDS_MAX }, (_, v) => ramp[v] ?? 0)
   })
   const deepest = H - shore,
     pool = new Uint32Array(wide * deepest),
+    [own, lent] = c.rain ? [0.62, 0.38] : [0.8, 0.2], // how much of itself a colour keeps in the water, and how much the water lends it: rain softens it
     tint = (v, y) => {
       const depth = y / (H - shore)
       const f = 0.1 + depth * 0.24,
         c = k.pool
       return pack([
-        ((v & 255) * 0.8 + c[0] * 0.2) * (1 - f) + k.tint[0] * f,
-        (((v >> 8) & 255) * 0.8 + c[1] * 0.2) * (1 - f) + k.tint[1] * f,
-        (((v >> 16) & 255) * 0.8 + c[2] * 0.2) * (1 - f) + k.tint[2] * f,
+        ((v & 255) * own + c[0] * lent) * (1 - f) + k.tint[0] * f,
+        (((v >> 8) & 255) * own + c[1] * lent) * (1 - f) + k.tint[1] * f,
+        (((v >> 16) & 255) * own + c[2] * lent) * (1 - f) + k.tint[2] * f,
       ])
     }
   for (let y = 0; y < H - shore; y++)
@@ -270,7 +285,7 @@ export function dye(s, c) {
     hue: noise(`${s.seed}/hue`).n,
     sky,
     plain,
-    stars: shown,
+    stars: c.rain ? [] : shown, // none flare through rain
     star: disk[0],
     ramps,
     falls: RANGES.map(({ deep }) => [pack(water(deep, 0.12)), pack(water(deep, 0.68))]),
@@ -283,6 +298,9 @@ export function dye(s, c) {
     rimmed: c.dark ? 0.35 : 1, // how strongly sunlit edges catch the rim colour: faint under a dark sky
     lanterns: c.lanterns,
     snow: c.snow,
+    rain: c.rain,
+    streak: c.rain && [mix(k.glint, k.haze, 0.3), mix(k.ink, k.haze, 0.3)].map((v) => css(pack(v))), // a streak's light run and the shade beside it
+    ring: c.rain && ringed(k, tint(pack(k.pool), deepest >> 1)).map(pack), // against the open water half way down
     lights: c.lights && { dark: !!c.dark, warm: c.lights === 'warm' }, // string lights, warm white or Christmas colours; they glow more under a dark sky
     flake: c.snow && css(pack(snowy(k, c, 1)[0])),
     warm: pack(k.warm),
@@ -456,7 +474,7 @@ export function colour(s, p, k) {
           const j = (Math.min(k < 5 ? line - 1 / fine : H, mirrored(s, y, line, fine)) - p.y) * fine
           if (j < 0 || j >= p.h) continue
           const v = p.t[j * p.w + x]
-          if (v === CLEAR) continue
+          if (v === CLEAR || (s.look.rain && foam((p.x + x / fine) * 0.04, y * 0.8, 9) > 0.64)) continue // rain breaks it into dashes
           const lapped = k === 4 && y === line - shore && foam(x * 0.16) > 0.5
           px[o] = lapped ? s.look.glint : tints[(y | 0) * KINDS_MAX + tone(v, x, j)]
         }
@@ -503,7 +521,8 @@ function lighting(s, p, k) {
 /* Colour everything else that does not change from frame to frame. */
 export function pads(s) {
   const { W, H, shore, big, quiet, fade } = s,
-    deep = H - shore
+    deep = H - shore,
+    thick = s.look.rain ? 1.45 : 1 // rain thickens the mist at the foot of each range
   return {
     sky: pad(W, shore, (px) => px.set(s.look.sky)),
     hush: pad(W, shore, (px) => {
@@ -514,7 +533,7 @@ export function pads(s) {
       (m, k) =>
         m &&
         pad(W, s.bases[k] + 1 - s.tops[k], (px) => {
-          for (let o = 0, from = s.tops[k] * W; o < px.length; o++) px[o] = hazy(s, m[from + o] / (MIST * 1.1))
+          for (let o = 0, from = s.tops[k] * W; o < px.length; o++) px[o] = hazy(s, (m[from + o] / (MIST * 1.1)) * thick)
         }),
     ),
     pool: pad(W, deep, (px) => px.set(s.look.pool)),

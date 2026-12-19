@@ -24,19 +24,20 @@ const SLIDERS: { key: keyof Tune; label: string; min: number; max: number }[] = 
 /** Small line icons for the weather buttons, drawn on a 24-unit square in the text colour. */
 const ICONS = {
   snow: 'M12 2.8L12 21.2M14.2 19.5L12 17.6L9.8 19.5M20 7.4L4 16.6M6.6 17.7L7.2 14.8L4.4 13.8M20 16.6L4 7.4M4.4 10.2L7.2 9.2L6.6 6.3M9.8 4.5L12 6.4L14.2 4.5M17.4 6.3L16.8 9.2L19.6 10.2M19.6 13.8L16.8 14.8L17.4 17.7', // six arms, each with a pair of barbs
+  rain: 'M6.5 14.5a4.6 4.6 0 0 1-.4-9.2 6.3 6.3 0 0 1 12.2 1.5 3.9 3.9 0 0 1-.6 7.7ZM7.9 17.6l-1.2 3.6M12.4 17.6l-1.2 3.6M16.9 17.6l-1.2 3.6', // a cloud over three slanting drops
   lights: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',
   christmas: 'M12 3 7 10h3l-4 6h4l-3 4h10l-3-4h4l-4-6h3l-5-7ZM12 20v2',
 }
 
-/** One round weather button with its icon and label below. When `held` it shows as on but can't be changed, because
- *  Christmas has it on. */
+/** One round weather button with its icon and label below. When `held` it can't be changed, because Christmas has it
+ *  on, or off in the case of rain. */
 const Chip = ({ icon, label, on, held, toggle }: { icon: keyof typeof ICONS; label: string; on: boolean; held?: boolean; toggle: () => void }) => (
   <button
     type="button"
     className="landscape-chip"
     aria-pressed={on}
     aria-disabled={held}
-    title={held ? `${label} is part of Christmas` : label}
+    title={held ? (on ? `${label} is part of Christmas` : `${label} is off during Christmas`) : label}
     onClick={held ? undefined : toggle}
   >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -116,6 +117,8 @@ const Panel = ({ seed, theme, weather, lights, christmas, tune, painting, changi
       </span>
       <div className="landscape-panel__weather" role="group" aria-labelledby="landscape-weather">
         <Chip icon="snow" label="Snow" on={weather === 'snow'} held={christmas} toggle={() => change({ weather: weather === 'snow' ? 'none' : 'snow' })} />
+        {/* Rain is never part of Christmas, so choosing it there leaves Christmas for rain in one press. */}
+        <Chip icon="rain" label="Rain" on={weather === 'rain'} toggle={() => change({ weather: weather === 'rain' ? 'none' : 'rain', christmas: false })} />
         <Chip icon="lights" label="Lights" on={!!lights} held={christmas} toggle={() => change({ lights: lights ? false : 'warm' })} />
         <Chip icon="christmas" label="Christmas" on={!!christmas} toggle={() => change({ christmas: !christmas })} />
       </div>

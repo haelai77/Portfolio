@@ -6,7 +6,7 @@
 
 import { birds, spread } from './birds.js'
 import { HUES } from './boat.js'
-import { DAWN, PARTS, brushed, dawnSun, inkOn, over, repaint, risen, sketch, spreading, sunOf, sunrise } from './brush.js'
+import { DAWN, PARTS, brushed, dawnSun, inkOn, over, painted, repaint, risen, sketch, spreading, sunOf, sunrise } from './brush.js'
 import { climb, route, suit } from './climber.js'
 import { closeUp, look, move, spots } from './camera.js'
 import { addShare, askCoat, wear } from './coat.js'
@@ -20,6 +20,7 @@ import { rigged, strung } from './lights.js'
 import { GAPS, SPEED, kept } from './materials.js'
 import { page } from './page.js'
 import { noise, rng } from './random.js'
+import { rainfall, rings } from './rain.js'
 import { play, tackle } from './tackle.js'
 import { DEPTHS, slid, snowfall } from './snow.js'
 import { SPILL, boatNow, bob, lap, reflect, ripples, sparkle, wake } from './water.js'
@@ -332,6 +333,12 @@ function snowing(s, k) {
   if (s.look.snow) DEPTHS.forEach((d, i) => d.k === k && snowfall(s, i, page.g, slid(s, i)))
 }
 
+/* The rain falling at the depth of range k, if it is raining. While the brush is still painting that depth in there is none,
+   as a streak takes its tone from what lies under it. */
+function raining(s, k) {
+  if (s.look.rain && painted(s, k === 5 ? 'boat' : k) === 1) rainfall(s, k)
+}
+
 const boxes = new WeakMap() // the box round what is set in each mask, once worked out
 
 /* The smallest box, [left, top, right, bottom], round the set values of a mask `W` wide. */
@@ -389,6 +396,7 @@ function paint(s) {
   brushed(s, 'water', () => {
     reflect(s)
     flat(pads.sparks[1], shore)
+    if (s.look.rain) rings(s, css)
   })
   s.layers.forEach((list, k) => {
     const gone = s.sail * SPEED[k]
@@ -404,6 +412,7 @@ function paint(s) {
       if (pads.mists[k]) roll(pads.mists[k], s.tops[k], k)
       if (k > 2) for (const p of list) lap(s, p, k)
       snowing(s, k)
+      raining(s, k)
       if (k === 1 || k === 3) {
         // a band of drifting fog in the far range, and a fainter, quicker one low in front of the near cliffs
         const near = k === 3,
@@ -442,6 +451,7 @@ function paint(s) {
     tackle(s)
     ripples(s)
     snowing(s, 5)
+    raining(s, 5)
   }) // the water hides the bottom of the hull, so the boat floats rather than hovers
   lanterns(s, s.bases[5], s.H)
   page.g.restore()

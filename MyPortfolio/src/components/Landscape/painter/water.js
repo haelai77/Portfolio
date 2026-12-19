@@ -29,7 +29,7 @@ export function sparkle(s, from = 0, to = 1) {
     { glint, warm } = s.look,
     [path, top] = s.sparks.map((i) => new Uint32Array(i.data.buffer)),
     thin = (c, a) => ((c & 0xffffff) | (a << 24)) >>> 0,
-    lit = thin(warm, 184),
+    lit = thin(warm, s.look.rain ? 84 : 184), // through rain the sun's path is faint
     fine = H / 320,
     deep = H - shore,
     [first, last] = [from, to].map((f) => shore + Math.round(f * deep))
@@ -66,7 +66,7 @@ export function sparkle(s, from = 0, to = 1) {
       const o = (y - shore) * W,
         end = o + Math.min(W, c + cell)
       path.fill(glow ? lit : 0, o + c, end)
-      top.fill(mark ? thin(mark, 128) : 0, o + c, end)
+      top.fill(mark ? thin(mark, s.look.rain ? 72 : 128) : 0, o + c, end)
     }
   }
   const [row0, rows] = s.pads.sparks ? [first - shore, last - first] : [0, deep] // new canvases need every row
