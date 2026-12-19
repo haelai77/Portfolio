@@ -8,7 +8,7 @@ import { birds, spread } from './birds.js'
 import { HUES } from './boat.js'
 import { DAWN, PARTS, brushed, dawnSun, inkOn, over, painted, repaint, risen, sketch, spreading, sunOf, sunrise } from './brush.js'
 import { climb, route, suit } from './climber.js'
-import { closeUp, look, move, spots } from './camera.js'
+import { aim, closeUp, look, move, spots } from './camera.js'
 import { addShare, askCoat, wear } from './coat.js'
 import { colour, css, pad, sunAlone } from './colour.js'
 import { falling } from './falls.js'
@@ -385,6 +385,7 @@ function paint(s) {
       page.g.imageSmoothingEnabled = true
       if (x * big < page.out.width && x * big + c.width > 0) page.g.drawImage(c, x * big, y * big)
     }
+  const shot = s.zoom ? aim(s) : null // the camera is in, or on its way
   if (s.ink !== undefined) {
     page.g.fillStyle = s.look.page
     page.g.fillRect(0, 0, page.out.width, page.out.height)
@@ -439,8 +440,8 @@ function paint(s) {
   brushed(s, 'sky', () => flat(pads.hush, 0, s.quiet && boxOf(s.quiet, s.W))) // behind the words the land melts into the sky
   page.g.globalAlpha = 1
   lanterns(s, s.bases[4], s.bases[5])
-  page.g.save()
-  s.scale = s.zoom ? closeUp(s) : 1
+  if (!shot) page.g.save()
+  s.scale = shot ? closeUp(s, shot) : 1
   brushed(s, 'boat', () => {
     page.g.save()
     page.g.beginPath()

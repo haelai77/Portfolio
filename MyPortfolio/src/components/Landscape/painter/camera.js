@@ -6,7 +6,8 @@ import { page } from './page.js'
 const SECONDS = 1.1 // to move in, or back out
 const level = ({ W, H }) => (W < H ? 0.51 : 0.64) // how far down the view the boat floats: higher on a phone, where the words below need room
 let wanted = 0, // 1 to be close
-  middle = 0.5 // the middle of what can be seen, as a part of the picture's width
+  middle = 0.5, // the middle of what can be seen, as a part of the picture's width
+  aside = null // where the picture is painted while the camera is in, before it is enlarged onto the page
 
 /* Ask to move in, to look at the middle given, or to move back out. */
 export function look({ close, middle: at }) {
@@ -39,12 +40,28 @@ export function spots(s) {
   return { float: seen(float, s.bases[5]), hat: seen(...hat) }
 }
 
-/* Enlarge what has been drawn so far, and have what comes next drawn to the same scale. Returns that scale. */
-export function closeUp(s) {
-  const { z, x, y } = frame(s, ease(0, 1, s.zoom)),
+/* With the camera in, have what comes next painted aside, and only the part of it the camera takes in: the rest would be
+   work for nothing, and most of the picture is out of sight. Returns the view, for `closeUp` to end it with. */
+export function aim(s) {
+  const view = frame(s, ease(0, 1, s.zoom)),
     { g, out } = page
+  if (aside?.canvas.width !== out.width || aside.canvas.height !== out.height) aside = new OffscreenCanvas(out.width, out.height).getContext('2d')
+  aside.save()
+  aside.beginPath()
+  aside.rect(view.x * s.big, view.y * s.big, Math.ceil(out.width / view.z), Math.ceil(out.height / view.z))
+  aside.clip()
+  Object.assign(page, { g: aside, out: aside.canvas })
+  return { ...view, g, out }
+}
+
+/* Enlarge what has been painted aside onto the page, and have what comes next drawn there to the same scale, which is
+   returned. The page's state is saved first, for the caller to restore. */
+export function closeUp(s, { z, x, y, g, out }) {
+  aside.restore()
+  Object.assign(page, { g, out })
   g.imageSmoothingEnabled = false
-  g.drawImage(out, x * s.big, y * s.big, out.width / z, out.height / z, 0, 0, out.width, out.height)
+  g.drawImage(aside.canvas, x * s.big, y * s.big, out.width / z, out.height / z, 0, 0, out.width, out.height)
+  g.save()
   g.setTransform(z, 0, 0, z, Math.round(-x * s.big * z), Math.round(-y * s.big * z)) // between screen pixels, seams would show
   return z
 }

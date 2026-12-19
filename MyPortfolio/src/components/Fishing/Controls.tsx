@@ -1,5 +1,7 @@
 /** Pixel pictures of what to press in the fishing game: the left mouse button or the space bar, or a finger on a touch screen. */
 
+import { memo } from 'react'
+
 export type Down = 'pointer' | 'key' | '' // what is being held down
 
 const TOUCH = window.matchMedia('(hover: none)').matches
@@ -70,8 +72,8 @@ const Pixels = ({ rows, pressed }: { rows: string[]; pressed: boolean }) => {
   )
 }
 
-/** What to press. Grey until it's `time` to hold. */
-const Controls = ({ time, down }: { time: boolean; down: Down }) => (
+/** What to press. Grey until it's `time` to hold. The game draws itself again on every frame, and this only when it changes. */
+const Controls = memo(({ time, down }: { time: boolean; down: Down }) => (
   <div className={`fishing-keys ${time ? 'time' : ''}`} aria-hidden="true">
     <Pixels rows={TOUCH ? HAND : MOUSE} pressed={down === 'pointer'} />
     {!TOUCH && (
@@ -81,6 +83,6 @@ const Controls = ({ time, down }: { time: boolean; down: Down }) => (
       </>
     )}
   </div>
-)
+))
 
 export default Controls
