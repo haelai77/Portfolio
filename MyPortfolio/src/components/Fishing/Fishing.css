@@ -292,9 +292,9 @@ body:has(.fishing-close) .chat-button,
   }
 }
 
-/* On a phone it is as far from the left edge as the chat button is from the right. */
+/* On a narrow screen it is as far from the picture's left edge, past any side panel, as the chat button is from the right. */
 @media (max-width: 768px) {
   .fishing {
-    left: var(--space-4);
+    left: calc(var(--side) + var(--space-4));
   }
 }
