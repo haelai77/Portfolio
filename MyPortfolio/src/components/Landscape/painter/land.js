@@ -3,7 +3,7 @@
 
 import { pour, spring } from './falls.js'
 import { launch } from './boat.js'
-import { CLEAR, LEAF, MIST, RANGES, TONES, clamp, cut, ease, spread } from './materials.js'
+import { CLEAR, LEAF, MIST, RANGES, TONES, clamp, cut, ease, kept, spread } from './materials.js'
 import { HABIT_NAMES, pixelled } from './pine.js'
 import { bamboo, footing, tuft } from './plants.js'
 import { noise, rng } from './random.js'
@@ -21,8 +21,8 @@ function lay(t, W, H, p, x, y, ax = 0, ay = 0, way = 1) {
 }
 
 /* Plant a pine on a range. These are far off, so a few are painted per size and reused, sometimes mirrored. With no layer to
-   paint on it only uses up the same random numbers. */
-const distant = (t, W, H, r, x, y, s, pool, fine) => {
+   paint on it only uses up the same random numbers; not `shown`, it is painted for the others to reuse, but not laid. */
+const distant = (t, W, H, r, x, y, s, pool, fine, shown = true) => {
   const size = Math.max(8, Math.round(s / fine / 6) * 6) * fine,
     key = `${size}/${(r() * 3) | 0}`,
     way = r() < 0.5 ? -1 : 1,
@@ -32,7 +32,7 @@ const distant = (t, W, H, r, x, y, s, pool, fine) => {
       key in pool
         ? pool[key]
         : (pool[key] = pixelled(r, size * 1.5 + 2, size * 1.5, size, 1, HABIT_NAMES[(r() * 4) | 0], undefined, !t, fine))
-  if (t) lay(t, W, H, art, Math.round(x), Math.round(y), ax, ay, way)
+  if (t && shown) lay(t, W, H, art, Math.round(x), Math.round(y), ax, ay, way)
 }
 
 /* Mist at the feet of a layer: a bank that frays upward, and loose wisps drifting across the rock. 0 clear .. MIST thick. */
@@ -120,8 +120,9 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
   const wet = new Set() // layers with a waterfall: one is enough
 
   /* One massif on range k, centred on x; w and h are parts of the view. Returns its buttresses.
-     `odds` is the chance of a waterfall, if it is near enough for one. */
-  const place = (t, k, x, w, h, lit, odds = 0.8) => {
+     `odds` is the chance of a waterfall, if it is near enough for one. A buttress that `out` picks is left out: not painted,
+     but still worked out, so the rest of the land stays as it was. */
+  const place = (t, k, x, w, h, lit, odds = 0.8, out = () => false) => {
     const { deep, drop } = RANGES[k],
       tall = H * h,
       base = (waterline(shore, drop, U / fine) + 1) * fine - 1, // the last row of the painted pixel at the water
@@ -129,8 +130,9 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
       fall = t && k === 3 && !wet.has(t) && spring(seed, parts, U, lit, odds)
     if (fall) wet.add(t)
     parts.forEach((p, i) => {
-      const wild = 0.8 + r() * 0.5
-      if (!t) return
+      const wild = p.wild ?? 0.8 + r() * 0.5 // a far massif's shoulders bring their own
+      p.left = !t || out(p)
+      if (p.left) return
       paintRock(t, P, H, n, { ...p, fine }, lit, U, wild, null, parts.slice(i + 1))
       if (fall?.part === i) pour(t, P, n, p, fall.i, U)
     })
@@ -146,8 +148,8 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
         const at = (b.top.length * (0.25 + r() * 0.5)) | 0
         if (!fits((b.x0 + at) / fine, b.top[at] / fine)) continue
         const foot = [b.x0 + at, b.top[at] + 5 * U, (13 + r() * 10) * U * (0.5 + RANGES[k].deep * 0.6)]
-        distant(t, P, H, r, ...foot, pool, fine)
-        feet.push(foot)
+        distant(t, P, H, r, ...foot, pool, fine, !b.left) // no tree stands on rock that was left out
+        if (!b.left) feet.push(foot)
       }
     if (t) {
       unhang(t, under, P, H, 24 * U * fine)
@@ -366,7 +368,7 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
       }
       if (grows === 'grass') return { x, y: base - H * 0.1, r: H * 0.2 }
       bamboo(t, P, H, own, best, ground, Math.min(size * (low ? 0.9 : 1.05), W * 0.42), way, U, foot) // on a phone it leaves the sun in sight
-      return { x: best, y: ground(best) - size * 0.4, r: size * 0.95 }
+      return { x: best, y: ground(best) - size * 0.4, r: size * 0.95, grows } // so Christmas lights know there is a grove to hang on
     }
     const under = t.slice(),
       fade = (X) => (calm ? clamp(((X - lo) / W - 0.91) / 0.09, 0, 1) : 0), // the page's fade down the right of a wide view
@@ -377,7 +379,7 @@ function studio(seed, r, n, P, W, H, shore, fine = 1, calm = false) {
     unhang(t, null, P, H, 60 * U)
     shadow(t, under, ground(best), way)
     grip(t, under, tree.feet, way)
-    return mist
+    return { ...mist, grows } // so Christmas lights know there is a pine to hang on
   }
   return { U, place, perch, front }
 }
@@ -421,7 +423,7 @@ export function compose(seed, W, H, calm) {
 export const JOBS = [[2], [3], ['right'], [0, 1, 'left', 'boat']]
 
 export function landscape(seed, W, H, calm, job = JOBS.flat()) {
-  const { r, shore, host, gap } = compose(seed, W, H, calm),
+  const { r, shore, host, gap, sun } = compose(seed, W, H, calm),
     M = Math.round(W * 0.2),
     P = W + M * 2,
     f = noise(`${seed}/karst`),
@@ -432,9 +434,19 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
     ranges = [0, 1, 2, 3].map((k) => studio(seed, r, n, P, W, H, shore, fine(k))),
     { U, front } = studio(seed, r, n, P, W, H, shore, 1, calm),
     room = (x) => (calm ? ease(0.36, 0.62, x) : 1)
-  const set = (k, x, w, h) => ranges[k].place(tones[k], k, M + W * x, w, h, gap < x ? -1 : 1),
+  /* One massif of range k. Left out, it is not painted, but is still worked out, so the rest of the land stays as it was. */
+  const set = (k, x, w, h, left = false) =>
+      ranges[k].place(left ? null : tones[k], k, M + W * x, w, h, gap < x ? -1 : 1, undefined, calm || k === 3 ? undefined : hides(k)), // the great cliff stays whole
     mids = [],
     tall = []
+  /* On a narrow view, whether a buttress of a far range k would stand in front of the sun, which is kept clear of them there: far
+     hills may reach a little way up its foot. `fine` is the range's grid. */
+  const hides = (k) => (p) => {
+    const q = fine(k),
+      low = (sun.y + sun.r * (k ? 1 : 0.55)) * q
+    return p.top.some((y, i) => y < low && Math.abs((p.x0 + i) / q - M - sun.x) < sun.r * 1.3)
+  }
+  for (const k of [1, 2, 3]) if (!kept(calm, k)) tones[k] = null
   for (let x = -0.02; x < 1.04; x += 0.07 + r() * 0.09) set(0, x, 0.08 + r() * 0.09, 0.07 + r() * 0.1 + 0.05 * room(x))
   for (let x = r() * 0.1; x < 1.05; x += 0.15 + r() * 0.12)
     if (Math.abs(x - gap) > 0.07) set(1, x, 0.09 + r() * 0.07, 0.12 + r() * 0.07 + (0.04 + r() * 0.1) * room(x))
@@ -447,6 +459,7 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
       host > 0.5 ? r() * 0.07 : 0.95 + r() * 0.06,
       0.17 + r() * 0.07,
       calm ? 0.19 + r() * 0.05 : 0.26 + r() * 0.1,
+      !calm, // a narrow view has room for the one great massif only
     ),
   )
   ;[mids, tall].forEach((parts, i) =>
@@ -485,6 +498,7 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
             k: Math.min(i, 4),
             ...cut(t, P * fine(i), H * fine(i), -M, true, fine(i)),
             veils: veils[i] ? [veil({ ...veils[i], x: veils[i].x - M }, f)] : [],
+            grows: veils[i]?.grows,
           },
         ]
       : [],
@@ -499,7 +513,7 @@ export function landscape(seed, W, H, calm, job = JOBS.flat()) {
     bases,
     ...(job.includes('boat') && {
       boats: launch(n, W, H, at, water, size),
-      mists: RANGES.map((q, k) => (q.mist ? bank(f, W, H, bases[k], q.mist, k, U) : null)),
+      mists: RANGES.map((q, k) => (q.mist && kept(calm, k) ? bank(f, W, H, bases[k], q.mist, k, U) : null)),
     }),
   }
 }
@@ -522,5 +536,5 @@ export function ahead(seed, k, i, W, H, shore) {
     const parts = place(t, k, P / 2, w, h, -1, 0.35) // fewer waterfalls here, as many more cliffs go by
     if (k > 1) perch(t, k, parts, () => true)
   }
-  return { ...cut(t, P * fine, H * fine, -Math.round(P / 2), true, fine), veils: veils.map((v) => veil({ ...v, x: v.x - Math.round(P / 2) }, f)) }
+  return { ...cut(t, P * fine, H * fine, -Math.round(P / 2), true, fine), grows: veils[0]?.grows, veils: veils.map((v) => veil({ ...v, x: v.x - Math.round(P / 2) }, f)) }
 }

@@ -3,13 +3,14 @@
 import { sitting } from './birds.js'
 import { SHELL } from './boat.js'
 import { flow } from './falls.js'
-import { BARK, CLEAR, FALL, LEAF, MIST, RANGES, SAIL, SCRUB, TONES, clamp, ease, spread } from './materials.js'
+import { BARK, CLEAR, FALL, LEAF, MIST, RANGES, SAIL, SCRUB, SNOW, TONES, clamp, ease, spread } from './materials.js'
 import { moonlit } from './moon.js'
 import { reeds } from './plants.js'
+import { settle } from './snow.js'
 import { bayer, noise, rng } from './random.js'
 import { stars } from './stars.js'
 
-const KINDS_MAX = FALL + 1 // one more than the largest material number
+const KINDS_MAX = SNOW + 4 // one more than the largest material number
 
 /* Mix two packed colours. */
 const blend = (a, b, t) => {
@@ -104,6 +105,19 @@ export function sunAlone(s, c) {
     }),
   )
   return { art, left, top, shown: 1 }
+}
+
+/* Lying snow at depth `deep`, in the theme's own light: a warm white where the sun or moon catches it, a white body taking a little
+   of the sky, a cool blue-grey underside from the second rock colour, and the shade tone. Far off it fades into the air as the
+   rock does. */
+function snowy(k, c, deep) {
+  const white = c.dark ? mix(mix([238, 242, 250], k.rim, 0.35), k.haze, 0.42) : [250, 250, 247],
+    lit = mix(white, k.glow, c.dark ? 0.12 : 0.22),
+    body = mix(white, k.sky.at(-1), 0.25),
+    under = mix(body, k.near2, c.dark ? 0.5 : 0.42),
+    shade = mix(k.near2, under, 0.35),
+    air = mix(k.haze, k.far, 0.5)
+  return [lit, body, under, shade].map((v) => mix(v, air, (1 - deep) ** 1.4 * 0.7))
 }
 
 /* Work out every colour for this scene: the sky with sun and clouds, a ramp for each range, and the whole reflection. */
@@ -222,6 +236,7 @@ export function dye(s, c) {
       ramp[SHELL + i] = pack(c)
     })
     ramp[FALL] = pack(water(deep, 0.42))
+    if (c.snow) snowy(k, c, deep).forEach((c, i) => (ramp[SNOW + i] = pack(c)))
     return Uint32Array.from({ length: KINDS_MAX }, (_, v) => ramp[v] ?? 0)
   })
   const deepest = H - shore,
@@ -267,6 +282,9 @@ export function dye(s, c) {
     rim: pack(k.rim),
     rimmed: c.dark ? 0.35 : 1, // how strongly sunlit edges catch the rim colour: faint under a dark sky
     lanterns: c.lanterns,
+    snow: c.snow,
+    lights: c.lights && { dark: !!c.dark, warm: c.lights === 'warm' }, // string lights, warm white or Christmas colours; they glow more under a dark sky
+    flake: c.snow && css(pack(snowy(k, c, 1)[0])),
     warm: pack(k.warm),
     paper: pack(k.paper),
     page: c.paper,
@@ -275,7 +293,7 @@ export function dye(s, c) {
 }
 
 /* Which row of the picture the water shows at this depth, for something standing on row `base`; to part of a row on a `fine` grid. */
-const mirrored = (s, row, base, fine = 1) => base - Math.round((s.shore + row - base) * 1.12 * fine) / fine
+export const mirrored = (s, row, base, fine = 1) => base - Math.round((s.shore + row - base) * 1.12 * fine) / fine
 
 /* A still picture, filled by `paint(pixels)`. With `times`, each pixel becomes a square that many pixels wide. */
 export function pad(w, h, paint, times = 1) {
@@ -415,12 +433,15 @@ export function colour(s, p, k) {
     foam = noise(`${s.seed}/foam`).n,
     from = Math.max(0, base - shore - (k === 5 ? DIP : 0)),
     rows = clamp(Math.ceil((base - p.y) / 1.12) + base - shore + 1 + (p.dips ? 2 * Math.max(...p.dips) : 0), from + 1, H - shore) - from
-  const lit = lighting(s, p, k)
+  const lit = lighting(s, p, k),
+    snow = s.look.snow && k < 5 ? (p.snow ??= settle(s, p, k)) : null, // the step of lying snow on each pixel, kept with the piece as no colour changes it
+    tone = snow ? (v, x, y) => (snow[y * p.w + x] ? SNOW + snow[y * p.w + x] - 1 : hued(v, x, y)) : hued
   p.art = pad(
     p.w,
     p.h,
     (px) => {
       for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = lit(o, ramp[hued(p.t[o], o % p.w, (o / p.w) | 0)])
+      if (snow) for (let o = 0; o < p.t.length; o++) if (snow[o]) px[o] = ramp[SNOW + snow[o] - 1]
     },
     big / fine,
   )
@@ -437,7 +458,7 @@ export function colour(s, p, k) {
           const v = p.t[j * p.w + x]
           if (v === CLEAR) continue
           const lapped = k === 4 && y === line - shore && foam(x * 0.16) > 0.5
-          px[o] = lapped ? s.look.glint : tints[(y | 0) * KINDS_MAX + hued(v, x, j)]
+          px[o] = lapped ? s.look.glint : tints[(y | 0) * KINDS_MAX + tone(v, x, j)]
         }
       }
     },

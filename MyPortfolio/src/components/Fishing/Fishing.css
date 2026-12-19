@@ -1,20 +1,20 @@
-/* The way into the fishing game, hung below the float in the picture, and its controls once the camera has moved in. */
+/* The way into the fishing game, in the picture's bottom left corner, and its controls once the camera has moved in. */
 
+/* Lined up with the words, clear of the side panel, and level with "About me" and the chat button. "My catches" is a small
+   fish on the button's top right shoulder. */
 .fishing {
   position: absolute;
-  top: var(--y);
-  left: clamp(var(--side) + 84px, var(--x), 100% - 84px); /* clear of the side panel */
+  bottom: var(--space-4); /* as the chat button's */
+  left: calc(var(--side) + clamp(20px, 5vw, 72px));
   z-index: 1;
-  display: grid;
-  justify-items: center;
-  translate: -50%;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: start;
 }
 
-/* The button covers the float as well as its own label, so either can be pressed. */
 .fishing__start {
   width: max-content;
-  margin-top: -24px;
-  padding: 40px 12px 0;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text);
@@ -26,13 +26,12 @@
 .fishing__start span {
   display: grid;
   place-items: center;
-  min-width: 112px;
-  height: 36px;
-  padding-inline: var(--space-4);
+  width: 52px; /* the chat button's size and shadow, as the two sit in opposite corners */
+  height: 52px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--raised);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-float);
 }
 
 .fishing__start:hover span {
@@ -56,6 +55,34 @@
   text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg);
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* The catches so far: a badge on the fishing button's shoulder, with a wider area to press. */
+.fishing__catches {
+  position: absolute;
+  bottom: 34px;
+  left: 34px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  cursor: pointer;
+}
+
+.fishing__catches::after {
+  content: '';
+  position: absolute;
+  inset: -10px -10px -2px -2px;
+}
+
+.fishing__catches:hover {
+  border-color: var(--accent);
 }
 
 /* Playing: the whole picture is the button, and the rest of the hero steps aside. */
@@ -217,16 +244,8 @@ body:has(.fishing-close) .chat-button,
 
 /* Phones: the words are above the picture, not on it, so they stay. */
 @media (max-width: 600px) {
-  .fishing {
-    left: max(68px, var(--x));
-  }
-
-  .fishing__start {
-    padding-inline: 0;
-  }
-
-  .fishing__start span {
-    padding-inline: var(--space-3);
+  .fishing-close__help {
+    top: calc(var(--space-4) + 32px); /* the picture now starts behind the hero's buttons */
   }
 
   .fishing-close__stop {
@@ -270,5 +289,12 @@ body:has(.fishing-close) .chat-button,
   .hero:has(.fishing-close) > .hero-words {
     opacity: 1;
     visibility: visible;
+  }
+}
+
+/* On a phone it is as far from the left edge as the chat button is from the right. */
+@media (max-width: 768px) {
+  .fishing {
+    left: var(--space-4);
   }
 }

@@ -346,7 +346,17 @@ function moment({ bolts, acts }, n, now, U, t) {
   return { x, high, lengths, held, lift, hands, sling }
 }
 
-/* The best line up a near cliff: tall, mostly bare and clear of any waterfall. In the `opening` view it is one as
+/* Whether there is rock behind the climbers all the way up a line: a body's width either side of column `i` from row `top` down
+   to `foot`, and out to the left at the foot, where the belayer hangs with the spare rope. `at(i, j)` is the piece's material
+   there. Without this a line near the side of a cliff, or up a thin spire, leaves them hanging in the air. */
+function backed(at, wide, i, top, foot) {
+  const air = (x, y) => x < 0 || x >= wide || (at(x, y) ?? CLEAR) === CLEAR
+  for (let y = top; y <= foot; y += 3) for (let x = i - 8; x <= i + 8; x += 4) if (air(x, y)) return false
+  for (let y = foot - 22; y <= foot + 2; y += 3) for (let x = i + BELAY[0] + BRAKE[0] - 4; x < i - 8; x += 4) if (air(x, y)) return false
+  return true
+}
+
+/* The best line up a near cliff: tall, mostly bare, with rock behind the whole of it, and clear of any waterfall. In the `opening` view it is one as
    little hidden by what is in front as can be. After that it is one still to come, so the climbers arrive with their cliff. Returns the piece it is on, its column, the row of the ledge it starts from, and the plan for it; or nothing. */
 export function route(s, opening) {
   const U = s.H / 300,
@@ -372,7 +382,7 @@ export function route(s, opening) {
       }
       const top = j + Math.round(6 * U),
         tall = foot - top
-      if (tall < 42 * U) continue
+      if (tall < 42 * U || !backed(at, p.w, i, top, foot)) continue
       let wet = false,
         hidden = 0 // how much of it is behind something
       for (let y = top - 10; y < foot && !wet; y += 5) {

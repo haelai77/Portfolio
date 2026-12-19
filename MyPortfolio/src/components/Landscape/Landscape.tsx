@@ -7,7 +7,7 @@ import type { LandscapeChoice } from './useLandscape'
 type Props = { landscape: LandscapeChoice; className: string }
 
 const Landscape = ({ landscape, className }: Props) => {
-  const { seed, theme, tune, setPainting } = landscape
+  const { seed, theme, weather, lights, tune, setPainting } = landscape
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -28,8 +28,8 @@ const Landscape = ({ landscape, className }: Props) => {
   }, [tune, setPainting])
 
   useEffect(() => {
-    if (host.current?.hasChildNodes()) getLandscape(setPainting).show({ seed, theme })
-  }, [seed, theme, setPainting])
+    if (host.current?.hasChildNodes()) getLandscape(setPainting).show({ seed, theme, weather, lights })
+  }, [seed, theme, weather, lights, setPainting])
 
   return (
     <div

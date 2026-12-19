@@ -34,30 +34,38 @@
   }
 }
 
-/* The robot's routine, over and over: a wave hello, a glance each way, and blinks in between. Its
-   antenna sends out waves while it works. */
+/* The robot's routine: a wave hello, a glance each way, and blinks in between, twice over and then at rest, as an
+   endless loop repaints the page every frame and slows phones. Hovering the button plays it again. Its antenna sends
+   out waves while it works. */
 .agent {
   flex: none;
 }
 
 .agent__eyes {
   transform-origin: 32px 36.5px;
-  animation: agent-blink 5s infinite;
+  animation: agent-blink 5s 5;
 }
 
 .agent__face {
-  animation: agent-glance 12s ease-in-out infinite;
+  animation: agent-glance 12s ease-in-out 2;
 }
 
 .agent__hand {
   transform-origin: 47px 37px;
   transform: translate(-9px, 12px); /* tucked behind the head */
-  animation: agent-wave 12s ease-in-out infinite;
+  animation: agent-wave 12s ease-in-out 2;
 }
 
 .agent__waves {
   transform-origin: 32px 15px;
-  animation: agent-hush 12s infinite; /* makes room for the hand */
+  animation: agent-hush 12s 2; /* makes room for the hand */
+}
+
+.chat-button:hover .agent__eyes,
+.chat-button:hover .agent__face,
+.chat-button:hover .agent__hand,
+.chat-button:hover .agent__waves {
+  animation-iteration-count: infinite;
 }
 
 .agent--busy .agent__waves {

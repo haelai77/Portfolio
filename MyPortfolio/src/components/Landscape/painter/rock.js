@@ -408,7 +408,7 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
       const rim = deep > 0.9 && y - top[i] < (1 + n(c * 0.2, id, 53) * 2) * U ? 0.16 * (1 - shade) : 0 // the top edge catches the sky
       const edge = deep > 0.15 && deep < 0.9 && y - top[i] < (0.8 + n(c * 0.2, id, 53)) * U ? 0.2 : 0, // a brushed line along far skylines
         gap = deep < 0.9 && end < base ? 0.26 * Math.exp((y - end) / (9 * U)) : 0 // air between a far block and the one in front of it
-      const [face, joint, glance] = deep > 0.15 && deep < 1 ? blocks(n, c / size, v / size, id, lit) : [0, 0, 0]
+      const [face, joint, glance] = deep < 1 ? blocks(n, c / size, v / size, id, lit) : [0, 0, 0]
       const [side, crease] = fold ? folds(n, u / half(d), d, id, w * half(d), U, lit) : [0, 0]
       const wash =
           0.13 +
@@ -417,7 +417,7 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
           slab * 0.16 -
           face * 0.75 * (1 - shade * 0.4) -
           glance * 0.2 +
-          joint * (0.5 + shade * 0.15) -
+          joint * (0.5 + shade * 0.15) * (deep < 0.15 ? 0.5 : 1) - // on the far hills a joint is only a hint
           relief(n, c, v, id, lit) * (0.44 + deep * 0.31) * (1 - shade * 0.5) -
           rim +
           edge -
@@ -452,7 +452,8 @@ export function paintRock(t, W, H, n, rock, lit, U, wild = 1, bare = null, front
 export function massif(n, r, x, base, w, h, deep, U) {
   const power = 2.4 + r() * 2.6,
     kind = deep < 0.3 ? r() : 1,
-    form = kind < 0.2 ? 'peak' : kind < 0.35 ? 'dome' : 'block',
+    far = deep < 0.15, // the furthest range: the same blocky karst as the cliffs in front of it, never a smooth cone
+    form = far || kind >= 0.35 ? 'block' : kind < 0.2 ? 'peak' : 'dome',
     slim = form === 'block' ? 0.62 : 1,
     all = [{ x, base, w: w * slim * (0.66 + r() * 0.16), h, power, deep, form }],
     many = deep < 0.15 ? 1 : 2 + ((r() * 2) | 0) + (deep > 0.4 ? 2 : 0)
@@ -470,7 +471,21 @@ export function massif(n, r, x, base, w, h, deep, U) {
     })
     side = -side
   }
-  return all.sort((a, b) => b.h - a.h).map((b) => buttress(n, r, b, U))
+  const made = all.sort((a, b) => b.h - a.h).map((b) => buttress(n, r, b, U))
+  if (far) made.push(...shoulders(n, made[0], w * slim, h, power, U))
+  return made.sort((a, b) => b.h - a.h)
+}
+
+/* Two lower buttresses for a far massif, one on each side of its `main` one, so it steps down as the nearer cliffs do instead of
+   standing as a lone spire. Their chances come from the main one's own number, not from `r`, so the rest of the land stays as it
+   was; each brings its own `wild`, how overgrown it is, for the same reason. */
+function shoulders(n, main, w, h, power, U) {
+  const r = rng(Math.round(main.id * 1000), 'shoulders'),
+    side = r() < 0.5 ? -1 : 1
+  return [0.45, 0.8].map((f, i) => ({
+    ...buttress(n, r, { x: main.x + (i ? -side : side) * w * (0.16 + f * 0.24), base: main.base, w: w * (0.44 - f * 0.16 + r() * 0.14), h: h * (0.74 - f * 0.5 + r() * 0.2), power: power * (0.7 + r() * 0.4), deep: main.deep }, U),
+    wild: 0.8 + r() * 0.5,
+  }))
 }
 
 /* Take away bits of tree that hang in the air: every patch of leaf and bark joined to fewer than `least` pixels goes back to

@@ -110,6 +110,14 @@ const STEPS: Step[] = [
     ],
   },
   {
+    picture: 'roots',
+    title: 'Rooting it in the rock',
+    text: [
+      'The roots are separate curves that start at the foot of the trunk and follow the rock below. Each one is shaded as a lit cylinder, using the same sun as the trunk. A pixel’s tone comes from how far round the root it is from the side facing that sun, which gives a narrow highlight set in from the lit edge, a lit band, a mid band, a dark core and a slightly lighter reflected edge where the root isn’t lying on the rock.',
+      'Where a root meets the rock, it casts a short shadow away from the sun. Apart from that shadow, the rock is only darkened in the tight gaps between roots.',
+    ],
+  },
+  {
     part: 'The birds',
     picture: 'birds',
     title: 'The flocking algorithm',

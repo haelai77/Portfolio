@@ -5,7 +5,7 @@
   height: min(100dvh, 900px);
   min-height: 600px;
   margin: calc(-1 * var(--page-pad));
-  padding: 76px clamp(20px, 5vw, 72px); /* below the landscape's controls */
+  padding: 88px clamp(20px, 5vw, 72px); /* below the landscape's controls, with air between */
   overflow: hidden;
 }
 
@@ -36,8 +36,7 @@
   max-width: 30rem;
 }
 
-.hero-words > p,
-.hero-link {
+.hero-words > p {
   text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg); /* readable when a cliff sails behind */
 }
 
@@ -56,21 +55,9 @@
   text-wrap: balance;
 }
 
-.hero-words .btn-row {
-  gap: var(--space-2) var(--space-5);
-}
-
-.hero-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  text-decoration: underline 1px;
-  text-underline-offset: 0.25em;
-}
-
-.hero-link:hover {
-  color: var(--accent);
+/* The second button is an outline, on a wash of the page colour so it reads when a cliff sails behind. */
+.hero-words .btn--ghost {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
 
 /* How the picture is made, and whose work it follows: small, in the corner of the sky. */
@@ -88,7 +75,9 @@
 }
 
 .hero-credit > p {
-  max-width: 17rem;
+  max-width: 15rem;
+  color: var(--text-faint); /* a footnote to the picture, quieter than the words on the left */
+  font-size: 0.75rem;
   text-wrap: balance;
 }
 
@@ -142,8 +131,30 @@
   cursor: pointer;
 }
 
+/* The arrow gets the same glow of the page colour as the words, so both read over the water's ripples. */
 .hero-more svg {
-  animation: hero-more 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px var(--bg));
+}
+
+/* On a phone it stays centred, and closes up to clear "Go fishing" in the bottom left corner. */
+@media (max-width: 480px) {
+  .hero-more {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* On the narrowest phones it closes up, to stay clear of the buttons either side. */
+@media (max-width: 340px) {
+  .hero-more {
+    padding-inline: var(--space-1);
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-indent: 0.08em;
+  }
+}
+
+.hero-more svg {
+  animation: hero-more 1.6s ease-in-out 1s 4; /* a few nods, then still: an endless loop repaints every frame */
 }
 
 .hero-more:hover {
@@ -231,26 +242,60 @@
   gap: var(--space-5) var(--space-3);
 }
 
+/* The page's last row: where to go from here. */
+.home-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+/* A small red label, like the names of the kinds of work above. */
+.home-next h2 {
+  color: var(--accent);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
 /* On phones the words come first, and the picture fades in below them. */
 @media (max-width: 600px) {
+  /* With the menu bar above it, the hero just fills the screen, so the foot of the picture is in view. */
   .hero {
-    height: auto;
-    min-height: 0;
-    padding: 68px 20px 0;
+    height: calc(100vh - 64px);
+    height: calc(100svh - 64px);
+    min-height: min-content; /* on a short screen it grows, so the words are never squeezed up under the colours */
+    padding: 70px 20px 0; /* below the landscape's controls, and the seal's question mark clear of "How it's made" */
   }
 
+  /* The picture takes the room the words leave. Its top is faded out, so it can start behind the buttons. */
   .hero-scene {
     position: relative;
+    flex: 1 0 260px;
     width: calc(100% + 40px);
-    height: 420px;
-    margin: var(--space-2) -20px 0;
+    height: auto;
+    margin: -24px -20px 0;
     mask-image: linear-gradient(transparent, #000 22%);
   }
 
   .hero-credit {
-    top: auto;
+    top: var(--space-4);
     right: 20px;
-    bottom: 356px; /* the sky at the top of the picture */
+    z-index: 3; /* on the controls' first line, across from the cog, as on a wide screen */
+  }
+
+  /* A little shorter, so it clears the colours below; it can still be pressed over the full 44px. */
+  .hero-credit .story-open {
+    position: relative;
+    height: 36px;
+  }
+
+  .hero-credit .story-open::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
   }
 
   .hero-credit > p {

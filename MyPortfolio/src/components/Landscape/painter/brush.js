@@ -122,22 +122,28 @@ function follow(b, f) {
     hi = Math.max(reach, b.reach)
   b.at = f
   b.reach = reach
-  if (b.soft) wash(b, reach, lo - LAG, hi)
+  const rows = [Infinity, -1] // the first and last row set
+  if (b.soft) wash(b, reach, lo - LAG, hi, rows)
   else {
-    wash(b, reach, lo, hi)
-    wash(b, reach, lo - LAG, hi - LAG)
+    wash(b, reach, lo, hi, rows)
+    wash(b, reach, lo - LAG, hi - LAG, rows)
   }
-  b.mask.getContext('2d').putImageData(b.image, 0, 0)
+  const { width } = b.image,
+    [top, bottom] = rows.map((o) => Math.floor(o / width))
+  if (bottom >= top) b.mask.getContext('2d').putImageData(b.image, 0, 0, 0, top, width, bottom - top + 1) // only the rows the brush changed
 }
 
-/* Set the pixels of a mask whose wet edge lies between `lo` and `hi`, for the brush at `reach`. */
-function wash({ image, key, pixels, starts, soft }, reach, lo, hi) {
+/* Set the pixels of a mask whose wet edge lies between `lo` and `hi`, for the brush at `reach`, widening `rows`, the first and
+   last pixel set, to take them in. */
+function wash({ image, key, pixels, starts, soft }, reach, lo, hi, rows) {
   const px = new Uint32Array(image.data.buffer),
     to = starts[Math.min(BANDS, bandOf(hi) + 2)]
   for (let i = starts[Math.max(0, bandOf(lo) - 1)]; i < to; i++) {
     const o = pixels[i],
       left = reach - key[o]
     px[o] = (soft ? ease(0, LAG, left) * 255 : left > LAG ? 255 : left > 0 ? WASH : 0) << 24
+    if (o < rows[0]) rows[0] = o
+    if (o > rows[1]) rows[1] = o
   }
 }
 

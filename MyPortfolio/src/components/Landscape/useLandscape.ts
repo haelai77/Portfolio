@@ -1,7 +1,7 @@
 /** The visitor's choice of landscape, remembered between visits. The page takes its colours from it too. */
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import type { Look, Spots, Tune } from './landscape'
+import type { Lights, Look, Spots, Tune, Weather } from './landscape'
 import { THEMES, themeForNow, type ThemeName } from './themes'
 
 const KEY = 'landscape'
@@ -11,9 +11,27 @@ const WORDS =
   )
 
 export const USUAL: Tune = { birds: 1, flight: 1, sail: 4 }
-/** No theme until one is picked: until then the colours follow the time of day. */
-type Choice = Omit<Look, 'theme'> & { theme?: ThemeName; tune: Tune }
-const FIRST: Choice = { seed: 'lantern-55', theme: 'jade', tune: USUAL }
+/** No theme until one is picked: until then the colours follow the time of day, and a picked one lasts only for the
+ *  visit, so the next visit follows the clock again. Likewise weather and lights follow the
+ *  season until they are switched on or off; 'none' is weather switched off and false is lights switched off. */
+type Choice = Omit<Look, 'theme' | 'weather' | 'lights'> & {
+  theme?: ThemeName
+  weather?: Weather | 'none'
+  lights?: Lights | false
+  /** Christmas: snow and coloured lights whatever the other two say, which come back when it is turned off. */
+  christmas?: boolean
+  tune: Tune
+}
+const FIRST: Choice = { seed: 'lantern-55', tune: USUAL }
+
+/** What the season brings by itself: Christmas lights from 1 December to 6 January, and snow through the
+ *  (northern) winter, from the solstice on 21 December to the equinox on 20 March. */
+export function seasonNow(day = new Date()): { weather?: Weather; lights: boolean } {
+  const [month, date] = [day.getMonth() + 1, day.getDate()]
+  const lights = month === 12 || (month === 1 && date <= 6)
+  const snow = (month === 12 && date >= 21) || month === 1 || month === 2 || (month === 3 && date <= 20)
+  return { weather: snow ? 'snow' : undefined, lights }
+}
 
 /** A seed nobody has to think up. */
 export const randomSeed = () =>
@@ -23,7 +41,12 @@ export const randomSeed = () =>
 function saved(): Choice {
   try {
     const choice = { ...FIRST, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
-    return !choice.theme || choice.theme in THEMES ? choice : FIRST
+    if (choice.weather !== 'snow' && choice.weather !== 'none') delete choice.weather // weather this version doesn't know is left out
+    if (choice.lights === true) choice.lights = 'christmas' // as lights were kept before there were warm ones
+    if (![false, 'warm', 'christmas'].includes(choice.lights)) delete choice.lights
+    if (choice.christmas !== true) delete choice.christmas
+    delete choice.theme // earlier versions kept the theme between visits
+    return choice
   } catch {
     return FIRST
   }
@@ -34,15 +57,24 @@ export function useLandscape() {
   const [choice, setChoice] = useState(saved)
   const [now] = useState(themeForNow) // once a visit, so it doesn't change while you're reading
   const theme = choice.theme ?? now
+  const [season] = useState(() => seasonNow())
+  const weather = choice.christmas ? 'snow' : choice.weather === 'none' ? undefined : (choice.weather ?? season.weather)
+  const lights = choice.christmas
+    ? 'christmas'
+    : choice.lights === false
+      ? undefined
+      : (choice.lights ?? (season.lights ? 'christmas' : undefined))
   const [painting, setBusy] = useState(false)
   const [spots, setSpots] = useState<Spots>()
-  const setPainting = useCallback((busy: boolean, at?: Spots) => {
+  const [changing, setChanging] = useState(false) // from a new picture being asked for until it has spread right over the old one
+  const setPainting = useCallback((busy: boolean, at?: Spots, settled?: boolean) => {
     setBusy(busy)
+    if (busy || settled) setChanging(busy)
     if (at) setSpots(at)
   }, [])
   const change = useCallback((part: Partial<Choice>) => setChoice((before) => ({ ...before, ...part })), [])
 
-  useEffect(() => localStorage.setItem(KEY, JSON.stringify(choice)), [choice])
+  useEffect(() => localStorage.setItem(KEY, JSON.stringify({ ...choice, theme: undefined })), [choice])
 
   useLayoutEffect(() => {
     const { page, dark } = THEMES[theme]
@@ -57,7 +89,7 @@ export function useLandscape() {
     }
   }, [theme])
 
-  return { ...choice, theme, change, painting, setPainting, spots }
+  return { ...choice, theme, weather, lights, change, painting, changing, setPainting, spots }
 }
 
 export type LandscapeChoice = ReturnType<typeof useLandscape>

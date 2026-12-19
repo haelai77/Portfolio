@@ -1,7 +1,7 @@
 /* The water: reflections bent by the swell, the sun's path, and what the boat stirs up. */
 
 import { painted } from './brush.js'
-import { DIP, css } from './colour.js'
+import { DIP, css, mirrored } from './colour.js'
 import { CLEAR, SPEED, clamp } from './materials.js'
 import { page } from './page.js'
 import { rng } from './random.js'
@@ -22,16 +22,18 @@ const swell = (s, row) => {
 }
 
 /* Light on the water: the sun's broken path goes into `path`; long bright ripples, and flashes where a wave is tilted just
-   right to bounce the sun at you, go into `top`. Flashes crowd under the sun and gusts decide which patches sparkle. */
-export function sparkle(s) {
+   right to bounce the sun at you, go into `top`. Flashes crowd under the sun and gusts decide which patches sparkle. Only the
+   rows from `from` to `to` of the way down the water are redone, so the work can be shared out over more than one frame. */
+export function sparkle(s, from = 0, to = 1) {
   const { W, H, shore, sun, gust, t } = s,
     { glint, warm } = s.look,
     [path, top] = s.sparks.map((i) => new Uint32Array(i.data.buffer)),
     thin = (c, a) => ((c & 0xffffff) | (a << 24)) >>> 0,
     lit = thin(warm, 184),
     fine = H / 320,
-    deep = H - shore
-  for (let y = shore; y < H; y++) {
+    deep = H - shore,
+    [first, last] = [from, to].map((f) => shore + Math.round(f * deep))
+  for (let y = first; y < last; y++) {
     const near = (y - shore + 3) / deep,
       far = 1 / near,
       Z = far * 9,
@@ -67,8 +69,9 @@ export function sparkle(s) {
       top.fill(mark ? thin(mark, 128) : 0, o + c, end)
     }
   }
+  const [row0, rows] = s.pads.sparks ? [first - shore, last - first] : [0, deep] // new canvases need every row
   s.pads.sparks ??= s.sparks.map((i) => new OffscreenCanvas(i.width, i.height))
-  s.pads.sparks.forEach((c, i) => c.getContext('2d').putImageData(s.sparks[i], 0, 0))
+  s.pads.sparks.forEach((c, i) => c.getContext('2d').putImageData(s.sparks[i], 0, 0, 0, row0, W, rows))
 }
 
 /* The boat as it looks right now; only its flag changes. */
@@ -80,6 +83,16 @@ export const bob = () => 0
 /* Extra water reflected past each side of the view, so the swell never pulls in an empty edge. */
 export const SPILL = 12
 
+/* The rows of the water that the reflection of range k's bank of mist can reach, [first, last]: from the foot of the range
+   down to where the water shows the top of the bank. Below that its picture is clear. */
+function damped(s, k) {
+  const base = s.bases[k],
+    first = Math.max(0, base - s.shore)
+  let last = first - 1
+  while (last + 1 < s.H - s.shore && mirrored(s, last + 1, base) >= s.tops[k]) last++
+  return [first, last]
+}
+
 /* Draw the water: every piece upside down exactly where it stands now, then each row pushed sideways by the swell. */
 export function reflect(s) {
   const { big, W, shore, pads } = s,
@@ -90,6 +103,12 @@ export function reflect(s) {
     still = (c, x = 0, w = wide) => {
       m.imageSmoothingEnabled = false
       m.drawImage(c, x, 0, w, deep)
+    },
+    /* The reflection of a bank of mist, only over the rows it can reach. */
+    misty = (c, k) => {
+      const [first, last] = ((s.damped ??= [])[k] ??= damped(s, k))
+      m.imageSmoothingEnabled = false
+      if (last >= first) m.drawImage(c, 0, first, c.width, last - first + 1, 0, first * big, wide, (last - first + 1) * big)
     }
   const echo = (p, k, gone, dy = 0) => {
     m.globalAlpha = painted(s, k === 5 ? 'boat' : k)
@@ -105,7 +124,7 @@ export function reflect(s) {
       still(pads.sparks[0], SPILL * big, W * big)
     }
     for (const p of list) echo(p, k, s.sail * SPEED[k])
-    if (pads.damp[k]) still(pads.damp[k])
+    if (pads.damp[k]) misty(pads.damp[k], k)
   }) // near land stands in the sun's path
   if (s.ready) {
     m.save()
@@ -115,18 +134,14 @@ export function reflect(s) {
     echo(boatNow(s), 5, 0, -bob(s) - DIP)
     m.restore()
   }
-  for (let row = 0, y = 0; y < deep; row++, y += big)
-    page.g.drawImage(
-      glass,
-      SPILL * big + Math.round(swell(s, row)) * big, // whole pixels, so the reflection breaks into steps rather than bending
-      y,
-      page.out.width,
-      big,
-      0,
-      shore * big + y,
-      page.out.width,
-      big,
-    )
+  for (let row = 0, y = 0; y < deep; ) {
+    const shift = Math.round(swell(s, row)) // whole pixels, so the reflection breaks into steps rather than bending
+    let rows = 1
+    while (y + rows * big < deep && Math.round(swell(s, row + rows)) === shift) rows++ // rows pushed alike go in one copy
+    page.g.drawImage(glass, (SPILL + shift) * big, y, page.out.width, rows * big, 0, shore * big + y, page.out.width, rows * big)
+    row += rows
+    y += rows * big
+  }
   shimmer(s)
 }
 

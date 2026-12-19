@@ -240,9 +240,9 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
 }
 
-/** The colours for the time of day: jade by day, ember around dusk, then night. */
+/** The colours for the time of day: jade from 6 in the morning, ember from 7 in the evening, night from 10. */
 export function themeForNow(): ThemeName {
   const hour = new Date().getHours()
-  if (hour >= 6 && hour < 17) return 'jade'
-  return hour >= 17 && hour < 20 ? 'ember' : 'night'
+  if (hour >= 6 && hour < 19) return 'jade'
+  return hour >= 19 && hour < 22 ? 'ember' : 'night'
 }

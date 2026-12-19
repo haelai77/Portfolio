@@ -21,6 +21,31 @@ const SLIDERS: { key: keyof Tune; label: string; min: number; max: number }[] = 
   { key: 'sail', label: 'Boat speed', min: 0, max: 4 },
 ]
 
+/** Small line icons for the weather buttons, drawn on a 24-unit square in the text colour. */
+const ICONS = {
+  snow: 'M12 2.8L12 21.2M14.2 19.5L12 17.6L9.8 19.5M20 7.4L4 16.6M6.6 17.7L7.2 14.8L4.4 13.8M20 16.6L4 7.4M4.4 10.2L7.2 9.2L6.6 6.3M9.8 4.5L12 6.4L14.2 4.5M17.4 6.3L16.8 9.2L19.6 10.2M19.6 13.8L16.8 14.8L17.4 17.7', // six arms, each with a pair of barbs
+  lights: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',
+  christmas: 'M12 3 7 10h3l-4 6h4l-3 4h10l-3-4h4l-4-6h3l-5-7ZM12 20v2',
+}
+
+/** One round weather button with its icon and label below. When `held` it shows as on but can't be changed, because
+ *  Christmas has it on. */
+const Chip = ({ icon, label, on, held, toggle }: { icon: keyof typeof ICONS; label: string; on: boolean; held?: boolean; toggle: () => void }) => (
+  <button
+    type="button"
+    className="landscape-chip"
+    aria-pressed={on}
+    aria-disabled={held}
+    title={held ? `${label} is part of Christmas` : label}
+    onClick={held ? undefined : toggle}
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d={ICONS[icon]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+    <span>{label}</span>
+  </button>
+)
+
 /** Any theme but the one on show, so a roll always looks different. */
 const otherTheme = (theme: ThemeName) => {
   const others = (Object.keys(THEMES) as ThemeName[]).filter((name) => name !== theme)
@@ -45,8 +70,20 @@ const Dice = ({ theme, painting, change }: Pick<LandscapeChoice, 'theme' | 'pain
   </button>
 )
 
-/** The box behind the cog: the seed, a dice for a random one in other colours, how many birds there are and how fast things move. */
-const Panel = ({ seed, theme, tune, painting, change }: LandscapeChoice) => {
+/** The colours to pick from, as round swatches. They sit in the row on a wide screen and in the cog's box on a phone. */
+const Colours = ({ theme, change }: Pick<LandscapeChoice, 'theme' | 'change'>) => (
+  <div className="landscape-picker__colours" role="group" aria-label="Colours">
+    {(Object.keys(THEMES) as ThemeName[]).map((name) => (
+      <button key={name} type="button" aria-pressed={name === theme} title={THEMES[name].name} onClick={() => change({ theme: name })}>
+        <i style={{ '--a': THEMES[name].page.paper, '--b': THEMES[name].paint.near } as CSSProperties} />
+        <span>{THEMES[name].name}</span>
+      </button>
+    ))}
+  </div>
+)
+
+/** The box behind the cog: the colours on a phone, the seed, a dice for a random one in other colours, how many birds there are and how fast things move. */
+const Panel = ({ seed, theme, weather, lights, christmas, tune, painting, changing, change }: LandscapeChoice) => {
   const [word, setWord] = useState(seed)
   useEffect(() => setWord(seed), [seed])
 
@@ -58,7 +95,9 @@ const Panel = ({ seed, theme, tune, painting, change }: LandscapeChoice) => {
   }
 
   return (
-    <form id="landscape-panel" className="landscape-panel" aria-label="Landscape settings" onSubmit={take}>
+    <form id="landscape-panel" className="landscape-panel" aria-label="Landscape settings" aria-busy={changing} onSubmit={take}>
+      <span className="landscape-panel__label landscape-panel__colours">Colours</span>
+      <Colours theme={theme} change={change} />
       <label htmlFor="landscape-seed">Landscape seed</label>
       <div className="landscape-panel__row">
         <input
@@ -71,6 +110,14 @@ const Panel = ({ seed, theme, tune, painting, change }: LandscapeChoice) => {
           maxLength={40}
         />
         <Dice theme={theme} painting={painting} change={change} />
+      </div>
+      <span className="landscape-panel__label" id="landscape-weather">
+        Weather
+      </span>
+      <div className="landscape-panel__weather" role="group" aria-labelledby="landscape-weather">
+        <Chip icon="snow" label="Snow" on={weather === 'snow'} held={christmas} toggle={() => change({ weather: weather === 'snow' ? 'none' : 'snow' })} />
+        <Chip icon="lights" label="Lights" on={!!lights} held={christmas} toggle={() => change({ lights: lights ? false : 'warm' })} />
+        <Chip icon="christmas" label="Christmas" on={!!christmas} toggle={() => change({ christmas: !christmas })} />
       </div>
       {SLIDERS.map(({ key, label, min, max }) => (
         <label key={key} className="landscape-panel__slider">
@@ -134,19 +181,7 @@ const LandscapePicker = ({ landscape }: { landscape: LandscapeChoice }) => {
         </svg>
       </button>
       <Dice theme={theme} painting={landscape.painting} change={change} />
-      <div className="landscape-picker__colours" role="group" aria-label="Colours">
-        {(Object.keys(THEMES) as ThemeName[]).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={name === theme}
-            onClick={() => change({ theme: name })}
-          >
-            <i style={{ '--a': THEMES[name].page.paper, '--b': THEMES[name].paint.near } as CSSProperties} />
-            <span>{THEMES[name].name}</span>
-          </button>
-        ))}
-      </div>
+      <Colours theme={theme} change={change} />
       {open ? <Panel {...landscape} /> : null}
     </div>
   )

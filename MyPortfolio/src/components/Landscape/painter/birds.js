@@ -6,8 +6,9 @@ import { pad } from './colour.js'
 import { BARK, CLEAR, LEAF, SCRUB, SPEED, clamp, ease } from './materials.js'
 import { rng } from './random.js'
 
-/* One swift: two sickle wings and a slim body with a forked tail, turned in 3D by heading and bank. */
-function swift(s, px, b, x, y, near, ink) {
+/* One swift: two sickle wings and a slim body with a forked tail, turned in 3D by heading and bank. `box` grows to take in
+   every pixel it sets. */
+function swift(s, px, box, b, x, y, near, ink) {
   const { W } = s,
     H = s.air[0].height
   const v = Math.hypot(b.vx, b.vy, b.vz) || 1,
@@ -33,7 +34,12 @@ function swift(s, px, b, x, y, near, ink) {
   const dot = (a, b) => {
       a = Math.round(x + a * S)
       b = Math.round(y + b * S)
-      if (a >= 0 && a < W && b >= 0 && b < H) px[b * W + a] = ink
+      if (a < 0 || a >= W || b < 0 || b >= H) return
+      px[b * W + a] = ink
+      if (a < box[0]) box[0] = a
+      if (b < box[1]) box[1] = b
+      if (a > box[2]) box[2] = a
+      if (b > box[3]) box[3] = b
     },
     fine = 0.6 / S
   for (const k of [-1, 1])
@@ -191,14 +197,34 @@ export const spread = (W, H) => {
   return { u, from: 360 - W / u }
 }
 
+/* The smallest box, [left, top, right, bottom], holding both boxes `a` and `b`. An empty box has its right left of its left. */
+const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]
+
+/* Clear what the birds left in an air buffer last time, or all of it the first time, and start its box again. */
+function wipe(air) {
+  const px = new Uint32Array(air.data.buffer),
+    { width } = air,
+    [x0, y0, x1, y1] = air.box ?? [0, 0, width - 1, air.height - 1]
+  for (let y = y0; y <= y1; y++) px.fill(0, y * width + x0, y * width + x1 + 1)
+  air.box = [width, air.height, -1, -1]
+  return px
+}
+
+/* Copy an air buffer onto its canvas: only the part where birds were or are now, as the rest is clear on both. A canvas that
+   has not been drawn by this yet (`held` unset) gets all of it. */
+function show(c, air) {
+  const [x0, y0, x1, y1] = c.held ? union(c.held, air.box) : [0, 0, air.width - 1, air.height - 1]
+  c.held = air.box
+  if (x1 >= x0 && y1 >= y0) c.getContext('2d').putImageData(air, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+}
+
 /* Paint the swifts. A bird moves between depths only in open sky, and until then keeps the size of the depth it is at, so a
    bird over a cliff is always plainly in front of it and a small far one always goes behind. */
 export function birds(s) {
   const { W, H, flock, air } = s,
     { u, from } = spread(W, H),
     v = (H / 204) * 1.02,
-    px = air.map((a) => new Uint32Array(a.data.buffer))
-  px.forEach((p) => p.fill(0))
+    px = air.map(wipe)
   s.sitters = []
   if (s.ready) settle(s)
   for (const [i, b] of (flock?.birds ?? []).entries()) {
@@ -246,8 +272,8 @@ export function birds(s) {
     const size = w ? near + (sizeAt(PERCH[b.layer]) - near) * w : near
     b.seen = [X, Y]
     const ink = s.look.birds[Math.min(3, b.layer)]
-    if (inked) swift(s, px[b.layer - 1], pose, X, Y, size, shown < 1 ? ((ink & 0xffffff) | (Math.round(shown * 255) << 24)) >>> 0 : ink)
+    if (inked) swift(s, px[b.layer - 1], air[b.layer - 1].box, pose, X, Y, size, shown < 1 ? ((ink & 0xffffff) | (Math.round(shown * 255) << 24)) >>> 0 : ink)
   }
   s.pads.air ??= air.map((a) => new OffscreenCanvas(W, a.height))
-  s.pads.air.forEach((c, i) => c.getContext('2d').putImageData(air[i], 0, 0))
+  s.pads.air.forEach((c, i) => show(c, air[i]))
 }

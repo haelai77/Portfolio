@@ -41,7 +41,7 @@ const Home = ({ landscape }: { landscape: LandscapeChoice }) => {
           <p>Software engineer working across <span className="whitespace-nowrap">full-stack</span> development, machine learning and AI engineering.</p>
           <div className="btn-row">
             <Link className="btn btn--primary" to="/cv">View CV</Link>
-            <Link className="hero-link" to="/projects">See projects</Link>
+            <Link className="btn btn--ghost" to="/projects">See projects</Link>
           </div>
         </div>
         <div className="hero-credit">
@@ -115,6 +115,14 @@ const Home = ({ landscape }: { landscape: LandscapeChoice }) => {
             </div>
           ))}
         </section>
+
+        <nav className="home-next fade-up" aria-labelledby="home-next-title">
+          <h2 id="home-next-title">More on this site</h2>
+          <div className="btn-row">
+            <Link className="btn btn--primary" to="/cv">View CV</Link>
+            <Link className="btn btn--ghost" to="/projects">See projects</Link>
+          </div>
+        </nav>
       </div>
     </main>
   )

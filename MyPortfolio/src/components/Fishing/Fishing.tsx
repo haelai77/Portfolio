@@ -186,12 +186,33 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
     return (
       <div className="fishing" style={at(spots.float)}>
         {ABOUT}
-        <button ref={start} type="button" className="fishing__start" onClick={() => begin()}>
-          <span>Go fishing</span>
+        <button ref={start} type="button" className="fishing__start" aria-label="Go fishing" title="Go fishing" onClick={() => begin()}>
+          <span>
+            {/* a bent rod with its reel, a loose line, and a fish leaping on the end of it */}
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4.6 17.5C6.5 10.5 11.5 4.5 21 2.5" />
+              <path d="M3.4 21.6 4.8 16.8" strokeWidth="2.8" />
+              <circle cx="7.3" cy="17.2" r="1.3" />
+              <path d="M21 2.5c-4.5 1.6-6.6 4.2-4.6 5.6 1.9 1.3 3.6 1.8 2.6 3.9" />
+              <path d="M19 11.8c.6 2.6-.6 5.400-3.200 6.900-1.900-.8-3.200-2.600-3.200-4.600 1.400-2.200 4.100-3.200 6.400-2.300Z" />
+              <path d="M14.200 17.400 11.600 19.200l2.700.4.700 2.400 1.400-3" />
+              <path d="M16.900 12.300c-.5.900-.5 1.900 0 2.800" />
+              <circle cx="18" cy="13.400" r="0.45" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
         </button>
         {any && (
-          <button type="button" className="fishing__side" onClick={() => setShown({ fish: any, fresh: false })}>
-            My catches
+          <button
+            type="button"
+            className="fishing__catches"
+            aria-label="My catches"
+            title="My catches"
+            onClick={() => setShown({ fish: any, fresh: false })}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 12c3-4.500 9-5.500 13.500 0C12 17.500 6 16.500 3 12ZM16.500 12 21 8v8Z" />
+              <circle cx="7" cy="11.300" r="0.800" fill="currentColor" stroke="none" />
+            </svg>
           </button>
         )}
         {card}

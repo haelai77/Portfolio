@@ -9,6 +9,7 @@ export const CLEAR = 255,
   SCRUB = 81,
   RIM = 32,
   FALL = SCRUB + 34, // falling water, after everything the boat and the climbers are made of
+  SNOW = FALL + 1, // lying snow, in four steps from its sunlit top to its shade; only ever given in colouring, never painted
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   ease = (a, b, v) => {
     const t = clamp((v - a) / (b - a), 0, 1)
@@ -147,6 +148,10 @@ export function cut(t, P, H, left, tidy = true, fine = 1) {
   for (let y = 0; y < h; y++) out.set(t.subarray((y0 + y) * P + x0, (y0 + y) * P + x0 + w), y * w)
   return { x: left + x0 / fine, y: y0 / fine, w, h, fine, t: tidy ? cluster(out, w, h) : out }
 }
+
+/* Whether range k is painted at all. A wide (`calm`) view has them all. On a narrow one, a phone's, they would stack up into a
+   wall of cliffs with no sky left over it, so only the far hills, the great cliffs and the rocks in front are. */
+export const kept = (calm, k) => calm || k === 0 || k > 2
 
 /* Where the next piece of range k comes after the last, as a part of the view. */
 export const GAPS = [

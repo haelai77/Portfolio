@@ -8,7 +8,7 @@ import { colour, css, dye, pad } from './colour.js'
 import { drops, falling, flow, pour, spring } from './falls.js'
 import { makeFlock } from './flock.js'
 import { JOBS, clouds, compose } from './land.js'
-import { BARK, CLEAR, FALL, LEAF, SAIL, SCRUB, SPEED, clamp, cut, ease } from './materials.js'
+import { BARK, CLEAR, FALL, LEAF, SAIL, SCRUB, SPEED, TONES, clamp, cut, ease } from './materials.js'
 import { HABIT_NAMES, pine, pixelled } from './pine.js'
 import { hash, noise, rng } from './random.js'
 import { bushes, crown, massif, paintRock } from './rock.js'
@@ -758,6 +758,70 @@ const STEPS = {
       words(colours.text, 'One pixel per square', at[1], 18, { bold: true })
       words(colours.text, 'Green: bark, purple: needles', at[0], 172, { size: 9.5 })
       words(colours.text, 'Whichever fills more wins', at[1], 172, { size: 9.5 })
+    }
+  },
+
+  /* The same pine on pixels, standing on a slab of rock, so its roots grow over it: the foot, close up. */
+  roots(seed, colours) {
+    const ramp = planned(seed, colours).look.ramps[4],
+      { n } = noise(`${seed}/roots`),
+      kind = HABIT_NAMES[(rng(seed, 'story')() * HABIT_NAMES.length) | 0],
+      [x, y, tall, R] = [W / 2, H - 10, 118, 240], // as in `storyPine`; R rows of rock, so the roots have room below the picture
+      ground = (X) => y + ((X - x) / 50) ** 2 * 6 + (X - x) * 0.04, // a gently domed slab, falling away from the sun on the left
+      slab = new Uint8Array(W * R).fill(CLEAR)
+    for (let Y = 0; Y < R; Y++)
+      for (let X = 0; X < W; X++) {
+        const d = Y - ground(X)
+        if (d >= 0)
+          slab[Y * W + X] = Math.round(
+            clamp(0.3 + (X - x) * 0.003 + d * 0.01 - (d < 2 ? 0.12 : 0) + (n(X * 0.12, Y * 0.12) - 0.5) * 0.4 + (n(X * 0.4, Y * 0.06, 2) - 0.5) * 0.3, 0, 1) * 15,
+          )
+      }
+    /* What the slab is like at (X, Y), in the shape `feel` in land.js gives it to the roots: see there. */
+    const feel = (X, Y) => {
+      const at = (a, b) => {
+          const v = slab[clamp(Math.round(b), 0, R - 1) * W + clamp(Math.round(a), 0, W - 1)]
+          return v < TONES ? v / 15 : -1
+        },
+        mean = (points) => {
+          const v = points.map(([i, j]) => at(X + i, Y + j)).filter((v) => v >= 0)
+          return v.length ? v.reduce((a, b) => a + b, 0) / v.length : -1
+        },
+        dark = at(X, Y),
+        around = mean([[-3, 0], [3, 0], [-6, 1], [6, 1], [0, 3]].map(([i, j]) => [i * U, j * U])),
+        line = (i) => mean([-2, 0, 2, 4, 6].map((j) => [i, j * U])),
+        [mid, left, right] = [line(0), line(-4 * U), line(4 * U)],
+        low = mean([-2, -1, 0, 1, 2].flatMap((j) => [-2, -1, 0, 1, 2].map((i) => [i, j])))
+      return {
+        dark,
+        around: around < 0 ? dark : around,
+        crack: dark >= 0 && around >= 0 ? dark - around : 0,
+        streak: mid < 0 ? 0 : mid - ((left < 0 ? mid : left) + (right < 0 ? mid : right)) / 2,
+        low: low < 0 ? dark : low,
+        fade: 0,
+      }
+    }
+    const p = pixelled(rng(`${seed}/pine`, 'story'), x, y, tall, -1, kind, ground, false, 1, undefined, feel),
+      t = slab.slice(),
+      put = (X, Y, f) => X >= 0 && X < W && Y >= 0 && Y < R && f(Y * W + X)
+    p.t.forEach((v, o) => v && put(p.x + (o % p.w), p.y + ((o / p.w) | 0), (q) => (t[q] = v)))
+    for (const foot of p.feet) {
+      for (const [X, Y, v] of foot.paint) put(X, Y, (q) => (t[q] = v))
+      for (const [X, Y, d] of foot.shade) put(X, Y, (q) => t[q] < TONES && (t[q] = Math.min(15, t[q] + d))) // its shadow on the rock
+    }
+    const [cw, ch] = [80, 45], // the close-up, a quarter of the picture each way
+      [cx, cy] = [Math.round(x - cw / 2), Math.round(y - ch * 0.45)],
+      close = pad(cw, ch, (px) =>
+        px.forEach((_, o) => {
+          const v = t[(cy + ((o / cw) | 0)) * W + cx + (o % cw)]
+          if (v !== CLEAR) px[o] = ramp[v]
+        }),
+      )
+    return () => {
+      box(colours.sky.at(-1), 0, 0, W, H)
+      g.imageSmoothingEnabled = false
+      g.drawImage(close, 0, 0, W * BIG, H * BIG)
+      caption(colours, 'The foot of the pine, 4 times bigger')
     }
   },
 

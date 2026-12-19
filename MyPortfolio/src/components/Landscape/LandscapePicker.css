@@ -45,6 +45,31 @@
   margin-left: var(--space-3);
 }
 
+/* On a phone the row ends at the page's edge, and the colours close up until all eight fit in it. */
+@media (max-width: 600px) {
+  .landscape-picker {
+    right: 11px; /* the last colour's own edge, not its button's, meets the words' right edge */
+  }
+
+  .landscape-picker > .landscape-icon {
+    width: 40px;
+  }
+
+  .landscape-picker__colours {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .landscape-picker__colours button {
+    flex: 0 1 36px;
+    min-width: 0;
+  }
+
+  .landscape-picker__colours button:nth-child(4) {
+    margin-left: var(--space-2);
+  }
+}
+
 /* The names, slanted so they fit side by side. They show while any colour is pointed at, that one's strongest. */
 .landscape-picker__colours span {
   position: absolute;
@@ -93,6 +118,41 @@
     0 0 0 4px currentColor;
 }
 
+/* Kept quieter than the name and its two buttons: fainter and smaller. Whichever is pointed at or focused comes up to
+   full strength, and the colour in use keeps a full-strength ring. */
+.landscape-picker {
+  color: var(--text-faint);
+}
+
+.landscape-picker > .landscape-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The smaller cog's own edge still meets the words' edge. */
+@media (min-width: 601px) {
+  .landscape-picker__cog {
+    margin-left: -3px;
+  }
+}
+
+.landscape-picker > .landscape-icon:is(:hover, :focus-visible, [aria-expanded='true']),
+.landscape-picker__colours button:is(:hover, :focus-visible),
+.landscape-picker .landscape-panel {
+  color: var(--text);
+}
+
+.landscape-picker__colours i {
+  width: 18px;
+  height: 18px;
+}
+
+.landscape-picker__colours [aria-pressed='true'] i {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--text);
+}
+
 .landscape-panel {
   position: absolute;
   top: calc(100% + var(--space-1));
@@ -109,8 +169,75 @@
   font-size: var(--fs-small);
 }
 
+/* The seal's question mark would stick out past the open box's edge. */
+.hero:has(.landscape-panel) .seal-open > span {
+  visibility: hidden;
+}
+
 .landscape-panel label {
   font-weight: 500;
+}
+
+.landscape-panel__label {
+  font-weight: 500;
+}
+
+/* Weather toggles: one may be on at a time, or none; Lights is on or off by itself. */
+/* The weather choices as round icon buttons with their names below. One that is on takes a soft tint of the accent;
+   one held on by Christmas keeps the tint but is dimmed, as it can't be changed until Christmas is off. */
+.landscape-panel__weather {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.landscape-chip {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.landscape-chip svg {
+  box-sizing: content-box;
+  padding: 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.landscape-chip:hover svg {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.landscape-chip[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.landscape-chip[aria-pressed='true'] svg {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.landscape-chip[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.landscape-chip:focus-visible {
+  outline: none;
+}
+
+.landscape-chip:focus-visible svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .landscape-panel__row {
@@ -162,4 +289,38 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* The colours are in the row on a wide screen and in the cog's box on a phone, where the row has no room for them. */
+.landscape-panel :is(.landscape-panel__colours, .landscape-picker__colours) {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .landscape-picker > .landscape-picker__colours {
+    display: none;
+  }
+
+  .landscape-panel .landscape-panel__colours {
+    display: block;
+  }
+
+  /* The box covers most of a phone's picture, so it fades to a ghost while a new picture or new colours are painted in. */
+  .landscape-panel {
+    transition: opacity 0.25s ease;
+  }
+
+  .landscape-panel[aria-busy='true'] {
+    opacity: 0.12;
+  }
+
+  .landscape-panel .landscape-picker__colours {
+    display: flex;
+    justify-content: space-between;
+    margin: -6px -9px var(--space-2);
+  }
+
+  .landscape-panel .landscape-picker__colours span {
+    display: none; /* each has its name as a tooltip here */
+  }
 }

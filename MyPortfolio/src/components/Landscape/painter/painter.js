@@ -16,10 +16,12 @@ import { makeFlock } from './flock.js'
 import { JOBS, compose } from './land.js'
 import { keep, recall } from './shelf.js'
 import { lanterns } from './lanterns.js'
-import { GAPS, SPEED } from './materials.js'
+import { rigged, strung } from './lights.js'
+import { GAPS, SPEED, kept } from './materials.js'
 import { page } from './page.js'
 import { noise, rng } from './random.js'
 import { play, tackle } from './tackle.js'
+import { DEPTHS, slid, snowfall } from './snow.js'
 import { SPILL, boatNow, bob, lap, reflect, ripples, sparkle, wake } from './water.js'
 
 let version = '' // of the code that makes the land
@@ -29,6 +31,7 @@ let coming = null // the next one, shown once its land is finished
 let lone = null // the sun, while it is all there is to show
 let view = null // the size and colours last asked for
 let tune = { birds: 1, flight: 1, sail: 4 } // how many swifts, how fast they fly and how fast the boat sails, against the usual
+let unsettled = false // a picture has gone on show, and the page has yet to hear that it is fully painted in
 let past = null // the change under way: the picture just replaced, and how far the new one has spread over it
 let order = null, // the colouring the makers are doing
   orders = 0
@@ -37,10 +40,16 @@ const planning = new Map() // where each answer to one goes, by request
 let shelving = null // land to keep once the brush has finished, so storing it doesn't hold up a frame
 let last = 0,
   wet = 0 // when the last frame was drawn, and the last sparkle
+let glinting = null // the picture whose water has had only the top half of its new sparkle
 let moving = false, // the page is being scrolled
   turn = false,
   still = false,
   awake = true
+let slow = false, // drawing half as often, as this machine can't keep up with every frame
+  lates = 0, // how often frames have been coming late
+  since = 0, // when it last went back to every frame
+  hold = 4000, // how long it stays slow before trying that, in ms
+  retry = 0 // and when it next will
 
 /* Begin the picture for a seed at W x H pixels, from its outline. The makers add the land later. */
 function build(seed, W, H, calm, { shore, sun, cloud, quiet, fade }) {
@@ -112,7 +121,9 @@ function rise(dt) {
 
 /* Get everything for the picture that is coming. Its land may have been kept from an earlier visit; if not, the makers paint it.
    With nothing on show yet (`first`), the sun is drawn at once, and the sky is laid out by a maker rather than here, so the
-   sun's first frames never wait; the sky and water are then coloured before any land is made. */
+   sun's first frames never wait; the sky and water are then coloured before any land is made. Only while that sun is alone,
+   though: with an unfinished picture of another size still on show, `add` colours no sky first, so would never ask for the
+   land held back here. */
 async function gather(s, first) {
   const { seed, W, H, calm } = s
   if (first) dawn(s)
@@ -124,7 +135,7 @@ async function gather(s, first) {
     return settle(s)
   }
   JOBS.forEach((_, job) =>
-    first && !s.place && job === 0 ? (s.after = true) : makers[job].postMessage({ seed, W, H, calm, job }),
+    first && lone && !s.place && job === 0 ? (s.after = true) : makers[job].postMessage({ seed, W, H, calm, job }),
   ) // the first maker colours the sky before it paints its land, so the sun is not kept waiting
 }
 
@@ -180,8 +191,11 @@ function shelve() {
   shelving = null
 }
 
-/* Have the makers colour a picture as last asked for. */
+/* Have the makers colour a picture as last asked for. While they are still colouring this same picture, it is asked for again
+   once they finish, in whatever colours are wanted by then: the makers take requests in turn, so asking at every click would
+   queue up colourings that nobody will see, and the last one would come late. */
 function send(s) {
+  if (order?.s === s && order.left) return void (order.again = true)
   order = askCoat(s, view, makers, ++orders)
 }
 
@@ -190,7 +204,7 @@ function send(s) {
 function explore(s) {
   s.next.forEach((n, k) => {
     const gone = s.sail * SPEED[k]
-    if (s.next.some((m) => m.waiting) || n.x - gone > s.W * 1.6) return
+    if (!kept(s.calm, k) || s.next.some((m) => m.waiting) || n.x - gone > s.W * 1.6) return
     s.layers[k] = s.layers[k].filter((p) => p.x + p.w / p.fine > gone - 40)
     n.waiting = true
     makers[k % makers.length].postMessage({ seed: s.seed, k, i: n.i, W: s.W, H: s.H, shore: s.shore })
@@ -206,7 +220,7 @@ const receive = ({ data }) => {
   if (data.coat) {
     if (data.coat !== order?.id) return
     addShare(order, data)
-    return finish()
+    return !order.left && order.again ? send(order.s) : finish()
   }
   const { seed, k, i, W, H, piece } = data,
     fits = (s) => s && s.seed === seed && s.W === W && s.H === H
@@ -313,12 +327,42 @@ function climbers(s, gone, slide) {
   })
 }
 
+/* The snow falling at the depth of range k, if it is snowing. */
+function snowing(s, k) {
+  if (s.look.snow) DEPTHS.forEach((d, i) => d.k === k && snowfall(s, i, page.g, slid(s, i)))
+}
+
+const boxes = new WeakMap() // the box round what is set in each mask, once worked out
+
+/* The smallest box, [left, top, right, bottom], round the set values of a mask `W` wide. */
+function boxOf(mask, W) {
+  if (boxes.has(mask)) return boxes.get(mask)
+  const box = [W, mask.length / W, -1, -1]
+  for (let o = 0; o < mask.length; o++) {
+    if (!mask[o]) continue
+    const x = o % W,
+      y = (o - x) / W
+    if (x < box[0]) box[0] = x
+    if (y < box[1]) box[1] = y
+    if (x > box[2]) box[2] = x
+    if (y > box[3]) box[3] = y
+  }
+  boxes.set(mask, box)
+  return box
+}
+
 /* Draw picture `s` from back to front. Land lies between whole pixels, so its edges are smoothed by at most one screen pixel. */
 function paint(s) {
   const { big, shore, pads } = s,
-    flat = (c, y) => {
+    /* Lay a canvas of painted pixels flat at row `y`: all of it, or only `box` of it when the rest is clear, which on a phone
+       saves filling most of the screen for nothing. */
+    flat = (c, y, box) => {
       page.g.imageSmoothingEnabled = false
-      page.g.drawImage(c, 0, y * big, c.width * big, c.height * big)
+      if (!box) return page.g.drawImage(c, 0, y * big, c.width * big, c.height * big)
+      const [x0, y0] = box,
+        w = Math.min(box[2], c.width - 1) - x0 + 1,
+        h = Math.min(box[3], c.height - 1) - y0 + 1
+      if (w > 0 && h > 0) page.g.drawImage(c, x0, y0, w, h, x0 * big, (y + y0) * big, w * big, h * big)
     },
     /* A bank of mist that rolls: it sways a few pixels to and fro and thickens and thins, at its own pace for each range. */
     roll = (c, y, k) => {
@@ -353,11 +397,13 @@ function paint(s) {
       for (const p of list) {
         for (const v of p.veils) slide(v.art, v.x - gone, v.y)
         slide(p.art, p.x - gone, p.y)
+        strung(s, p, k, gone)
         if (p.flow) slide(falling(p.flow, s.t), p.x - gone + p.flow.x, p.y + p.flow.y)
       }
       if (k === 3) climbers(s, gone, slide)
       if (pads.mists[k]) roll(pads.mists[k], s.tops[k], k)
       if (k > 2) for (const p of list) lap(s, p, k)
+      snowing(s, k)
       if (k === 1 || k === 3) {
         // a band of drifting fog in the far range, and a fainter, quicker one low in front of the near cliffs
         const near = k === 3,
@@ -370,7 +416,7 @@ function paint(s) {
       }
     })
     const flight = [0, 2, 3, 4].indexOf(k)
-    if (flight >= 0) flat(pads.air[flight], 0)
+    if (flight >= 0) flat(pads.air[flight], 0, pads.air[flight].held) // only where there are birds
     for (const { spot } of s.sitters) {
       if (spot.k !== k) continue
       const art = pads.sitting[k][spot.way > 0 ? 1 : 0],
@@ -379,7 +425,7 @@ function paint(s) {
     } // they ride on the tree, so they move exactly as it does
   })
   page.g.globalAlpha = 1 - (s.zoom ?? 0)
-  brushed(s, 'sky', () => flat(pads.hush, 0)) // behind the words the land melts into the sky
+  brushed(s, 'sky', () => flat(pads.hush, 0, s.quiet && boxOf(s.quiet, s.W))) // behind the words the land melts into the sky
   page.g.globalAlpha = 1
   lanterns(s, s.bases[4], s.bases[5])
   page.g.save()
@@ -391,13 +437,15 @@ function paint(s) {
     page.g.clip()
     sail(s, s.scale)
     page.g.restore()
+    rigged(s, bob(s))
     wake(s)
     tackle(s)
     ripples(s)
+    snowing(s, 5)
   }) // the water hides the bottom of the hull, so the boat floats rather than hovers
   lanterns(s, s.bases[5], s.H)
   page.g.restore()
-  flat(pads.edge, 0)
+  flat(pads.edge, 0, s.fade && boxOf(s.fade, s.W))
 }
 
 /* Keep the old picture moving while the new one spreads over it. In the same place they share the boat's way, the flock and the
@@ -424,6 +472,7 @@ function tint(c, from, colour) {
   g.fillStyle = css(colour)
   g.fillRect(0, 0, c.width, c.height)
   g.globalCompositeOperation = 'source-over'
+  c.held = undefined // birds drawn on it later must redraw all of it
 }
 
 /* Draw one frame: the picture on show, over what is left of the one before. */
@@ -442,8 +491,27 @@ function live(s, dt) {
   if (s.ready) s.sail += dt * tune.sail * (1 - (s.zoom ?? 0)) // it stops while someone is fishing
 }
 
-/* Run while the scene is on screen, about 60 times a second however fast the screen is, or half that if this machine finds it
-   hard or the page is being scrolled: every frame redraws the whole picture, which would make the scrolling stutter. */
+/* Whether to draw half as often, by how the last frame went. It took too long to work out, or frames keep coming late: the
+   screen is then showing fewer than are drawn, unevenly, and the rest are wasted work and heat. Every frame is tried again
+   after a while, and a longer while each time that doesn't last. `ms` is now and `gap` the time since the last frame. */
+function strained(ms, gap) {
+  if (slow) {
+    if (ms < retry || scene.cost > 7) return true
+    slow = false
+    lates = 0
+    since = ms
+    return false
+  }
+  const settled = scene.ink === undefined && !past && gap < 250 // being painted in, frames are late for a moment; a long gap is the page coming back
+  if (settled) lates = Math.max(0, lates + (gap > 25 ? 1 : -0.1))
+  if (lates <= 6 && !(scene.cost > 9)) return false
+  hold = ms - since < 10000 ? Math.min(hold * 2, 60000) : 4000
+  retry = ms + hold
+  return (slow = true)
+}
+
+/* Run while the scene is on screen, about 60 times a second however fast the screen is, or half that if this machine can't
+   keep up or the page is being scrolled: every frame redraws the whole picture, which would make the scrolling stutter. */
 function tick(ms) {
   requestAnimationFrame(tick)
   if (!awake) return
@@ -452,7 +520,8 @@ function tick(ms) {
     last = ms
     return
   }
-  if (ms - last < (scene.cost > 9 || moving ? 30 : 13)) return
+  if (ms - last < (slow || moving ? 30 : 13)) return
+  if (!moving) strained(ms, ms - last)
   const dt = Math.min(0.1, (ms - last) / 1000),
     ink = Math.min(0.25, (ms - last) / 1000), // the brush keeps to the clock, so a late frame catches up
     start = performance.now()
@@ -466,18 +535,31 @@ function tick(ms) {
     if (order) finish()
   }
   if (past && past.from.flock !== scene.flock) live(past.from, dt)
+  arrived()
   if (scene.ready && !past && scene.ink === undefined) explore(scene) // land further on can wait until the brush is done
   if (scene.ink === undefined) shelve()
   inkOn(scene, ink)
-  if (ms - wet > 60) {
+  if (glinting) {
+    sparkle(glinting, 0.5, 1)
+    glinting = null
+    if (past && past.from.flock === scene.flock) glints(past.from, scene)
+  } else if (ms - wet > 60) {
     wet = ms
     const apart = past && past.from.flock !== scene.flock // two places: their waters take turns
     turn = apart && !turn
-    sparkle(turn ? past.from : scene)
+    glinting = turn ? past.from : scene
+    sparkle(glinting, 0, 0.5) // the bottom half follows on the next frame, so no one frame has all of it to do
     if (past && !apart) glints(past.from, scene)
   }
   frame()
   scene.cost = (scene.cost ?? 6) * 0.95 + (performance.now() - start) * 0.05
+}
+
+/* Tell the page, once, that the picture on show is all there: brushed in, and spread right over the one before it. */
+function arrived() {
+  if (!unsettled || !scene?.ready || past || scene.ink !== undefined) return
+  unsettled = false
+  postMessage({ id: view.id, settled: true })
 }
 
 /* Show the picture the makers have coloured, once every share is in and the last change is over. That one is hurried along. */
@@ -503,8 +585,11 @@ function finish() {
   if (s === before && before.pads.sparks) glints(next, before)
   else sparkle(next)
   wet = last + 60 // the next frame has enough to do
+  glinting = null
   if (!past) frame()
   postMessage({ id: next.ready ? id : 0, ms: Math.round(performance.now() - start), spots: next.ready && spots(next) })
+  unsettled = true
+  arrived()
 }
 
 onmessage = ({ data }) => {
