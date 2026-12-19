@@ -370,21 +370,82 @@ export function spreading(past, dt) {
   return past.age < 1
 }
 
-/* Draw the new picture with `draw`, over the old one that is already there, as far as the change has spread. */
-export function over(s, past, draw) {
+const BLOCK = 4 // the change is followed in blocks of this many of the mask's cells each way
+
+/* How far the change has come in each block of a mask: 0 where none of the new picture shows yet, 2 where it is all there,
+   and 1 along the edge between. The mask is blurred from one cell to the next, so a block also goes by the cells round it. */
+function blocks({ width: W, height: H, data }) {
+  const [w, h] = [Math.ceil((W - 1) / BLOCK), Math.ceil((H - 1) / BLOCK)],
+    state = new Uint8Array(w * h)
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      let [lo, hi] = [255, 0]
+      for (let y = j * BLOCK; y <= Math.min(H - 1, (j + 1) * BLOCK); y++)
+        for (let x = i * BLOCK; x <= Math.min(W - 1, (i + 1) * BLOCK); x++) {
+          const a = data[(y * W + x) * 4 + 3]
+          if (a < lo) lo = a
+          if (a > hi) hi = a
+        }
+      state[j * w + i] = hi === 0 ? 0 : lo === 255 ? 2 : 1
+    }
+  return { state, w, h }
+}
+
+/* Keep what is drawn on `g` next to the blocks, each `side` screen pixels, that `keep` picks by their state. Rows of blocks
+   that keep the same stretches go in as one piece, and if every block is kept nothing is cut out at all: the fewer the
+   pieces, the less the cutting out itself costs. Returns whether any block is kept. */
+function within(g, { state, w, h }, side, keep) {
+  const pieces = [] // each: the stretches kept, as from and to, then the first row and how many rows
+  for (let j = 0, last = null; j < h; j++) {
+    const runs = []
+    for (let i = 0, from = -1; i <= w; i++) {
+      const kept = i < w && keep(state[j * w + i])
+      if (kept && from < 0) from = i
+      if (!kept && from >= 0) {
+        runs.push(from, i)
+        from = -1
+      }
+    }
+    if (last && runs.length === last.runs.length && runs.every((v, k) => v === last.runs[k])) last.rows++
+    else pieces.push((last = { runs, j, rows: 1 }))
+  }
+  const [first] = pieces
+  if (pieces.length === 1 && first.runs.length === 2 && first.runs[0] === 0 && first.runs[1] === w) return true // all of it
+  g.beginPath()
+  for (const { runs, j, rows } of pieces) for (let k = 0; k < runs.length; k += 2) g.rect(runs[k] * side, j * side, (runs[k + 1] - runs[k]) * side, rows * side)
+  g.clip()
+  return pieces.some(({ runs }) => runs.length)
+}
+
+/* Draw the old picture with `old`, then the new one with `draw` over it as far as the change has spread. Both are whole
+   pictures, so each is drawn only where some of it will show: the old one not where the new is all there, and the new
+   one straight onto the page where it is all there. Only along the soft edge of the change, where there is some of
+   each, is the new one drawn aside, thinned by the mask and laid over the old. */
+export function over(s, past, old, draw) {
   const { out, g } = page,
     { image, mask, order } = past,
     side = CELL * s.big,
     f = reached(past)
   for (let o = 0; o < order.length; o++) image.data[o * 4 + 3] = ease(0, 1, (f - order[o]) / SOFT) * 255
   mask.getContext('2d').putImageData(image, 0, 0)
-  Object.assign(page, { out: past.g.canvas, g: past.g })
-  page.g.clearRect(0, 0, out.width, out.height)
-  draw()
-  page.g.globalCompositeOperation = 'destination-in'
-  page.g.imageSmoothingEnabled = true
-  page.g.drawImage(mask, -side / 2, -side / 2, mask.width * side, mask.height * side)
-  page.g.globalCompositeOperation = 'source-over'
+  const come = blocks(image),
+    cut = (to, keep) => within(to, come, side * BLOCK, keep)
+  Object.assign(page, { out: past.g.canvas, g: past.g }) // aside first, so the page is then drawn on in one go
+  page.g.save()
+  const mixed = cut(page.g, (state) => state === 1)
+  if (mixed) {
+    page.g.clearRect(0, 0, out.width, out.height)
+    draw()
+    page.g.globalCompositeOperation = 'destination-in'
+    page.g.imageSmoothingEnabled = true
+    page.g.drawImage(mask, -side / 2, -side / 2, mask.width * side, mask.height * side)
+    page.g.globalCompositeOperation = 'source-over'
+  }
+  page.g.restore()
   Object.assign(page, { out, g })
-  g.drawImage(past.g.canvas, 0, 0)
+  for (const [keep, paint] of [[(state) => state < 2, old], [(state) => state === 2, draw], [(state) => mixed && state === 1, () => g.drawImage(past.g.canvas, 0, 0)]]) {
+    g.save()
+    if (cut(g, keep)) paint()
+    g.restore()
+  }
 }

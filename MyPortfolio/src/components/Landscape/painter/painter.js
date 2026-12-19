@@ -549,8 +549,7 @@ function frame() {
   birds(scene)
   if (past) {
     follow(past.from, scene)
-    paint(past.from)
-    over(scene, past, () => paint(scene))
+    over(scene, past, () => paint(past.from), () => paint(scene))
   } else paint(scene)
   melt(scene)
 }

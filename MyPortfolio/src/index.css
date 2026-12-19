@@ -234,6 +234,14 @@ a.link:hover {
   }
 }
 
+/* On a phone the colours change in sixteen small steps, not on every frame: each one restyles and repaints the whole
+   page, at the moment the landscape is busiest repainting itself. */
+@media (max-width: 600px) {
+  :root {
+    transition-timing-function: steps(16);
+  }
+}
+
 @media (max-width: 600px) {
   :root {
     --page-pad: var(--space-4);
