@@ -140,8 +140,22 @@ function makeLandscape(onBusy: OnBusy): Landscape {
   }
   window.addEventListener('scroll', onScroll, { capture: true, passive: true }) // the page scrolls inside an element
 
+  let folding = 0
+  /** Tell the painter where the side panel ends, as a share of the picture's width: the picture's left rim lies there. It
+      keeps telling while the panel folds, so the rim moves with it. */
+  const edge = () => {
+    painter.postMessage({ left: parseFloat(getComputedStyle(canvas).getPropertyValue('--side')) / canvas.offsetWidth || 0 })
+    if (performance.now() < folding) requestAnimationFrame(edge)
+  }
+  document.addEventListener('transitionrun', (e) => {
+    if (e.propertyName !== '--side') return
+    folding = performance.now() + 450
+    edge()
+  })
+
   let wait: number | undefined
   new ResizeObserver(() => {
+    edge()
     clearTimeout(wait)
     wait = window.setTimeout(() => {
       if (Math.hypot(canvas.offsetWidth - size[0], canvas.offsetHeight - size[1]) > SLACK) ask()

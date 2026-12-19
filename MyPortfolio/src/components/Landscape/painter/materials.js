@@ -119,6 +119,16 @@ export function spread(W, H, step, f) {
   return out
 }
 
+/* How many painted pixels a wide picture's top and sides take to fade out into the page. */
+export const brim = (W) => Math.max(6, Math.round(W * 0.014))
+/* Where the foot of a picture W wide thins into the page at column x: the shares of its height at which that starts, and
+   at which nothing of the picture is left. In the middle that is the last rows. Toward each side of a wide (`calm`)
+   picture it starts far sooner and is over well above the bottom, so the bottom corners go very gradually and are all
+   page. On the left it is measured from about where the side panel ends. */
+export const reach = (x, W, calm) => {
+  const near = calm ? clamp(1 - Math.min(W - 1 - x, x - W * 0.09) / (W * 0.3), 0, 1) : 0
+  return [0.74 - 0.08 * near * near, 1 - 0.2 * near]
+}
 export const MIST = 12 // how many steps of thickness mist has
 
 /* Speed of each range when the boat sails, far to near, in picture pixels a second. */

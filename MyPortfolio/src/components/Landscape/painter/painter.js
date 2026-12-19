@@ -41,11 +41,13 @@ const planning = new Map() // where each answer to one goes, by request
 let shelving = null // land to keep once the brush has finished, so storing it doesn't hold up a frame
 let last = 0,
   wet = 0 // when the last frame was drawn, and the last sparkle
+const foamed = {} // this frame's foam at the foot, and the canvases it is put together on
 let glinting = null // the picture whose water has had only the top half of its new sparkle
 let moving = false, // the page is being scrolled
   turn = false,
   still = false,
-  awake = true
+  awake = true,
+  left = 0 // where the side panel ends across the picture, as a share of its width
 let slow = false, // drawing half as often, as this machine can't keep up with every frame
   lates = 0, // how often frames have been coming late
   since = 0, // when it last went back to every frame
@@ -455,7 +457,63 @@ function paint(s) {
   }) // the water hides the bottom of the hull, so the boat floats rather than hovers
   lanterns(s, s.bases[5], s.H)
   page.g.restore()
-  flat(pads.edge, 0, s.fade && boxOf(s.fade, s.W))
+  if (s.calm) {
+    /* A wide picture's slight rim, round its top and sides, is in its own page colour, and so changes with the picture: rubbed
+       out instead, it would jump out as a frame the moment the page changed colour beneath an old picture. */
+    page.g.imageSmoothingEnabled = false
+    page.g.drawImage(pads.edge, 0, 0, pads.edge.width * big, pads.edge.height * big)
+    page.g.drawImage(pads.side, Math.round(left * s.W) * big, 0, pads.side.width * big, s.H * big) // the left side's, where the side panel ends
+  }
+}
+
+/* Thin what is on the page into it, as picture `s` does at its foot. It is rubbed out, not painted over in the page's
+   colour: the page itself shows through, so the two still agree while the page has changed its colours and the picture
+   has yet to. Done once to the finished frame, as rubbing each of two pictures out and then laying one over the other
+   would leave more of them than either has alone. */
+function melt(s) {
+  const { big } = s
+  page.g.globalCompositeOperation = 'destination-out'
+  const foot = foam(s)
+  page.g.imageSmoothingEnabled = true
+  page.g.drawImage(foot, 0, (s.H - foot.height) * big, foot.width * big, foot.height * big)
+  page.g.globalCompositeOperation = 'source-over'
+}
+
+/* All that is rubbed out of the foot of picture `s` this frame, as one canvas. The waves roll toward us, gliding by less
+   than a pixel a frame: each sheet moves down at its own pace and drifts its own way. They are used twice. First cut out
+   of the page where it has taken over, so glimmers of the water show through it in the waves' shapes; then added above,
+   where the picture is only starting to thin. It has no colour, so while one picture spreads over another of the same
+   place and time, it is put together once for the two. */
+function foam(s) {
+  const { sheets, veil, glint } = s.pads.swell,
+    [w, h] = [sheets[0].width, sheets[0].height],
+    key = [s.seed, w, h, s.t].join()
+  if (foamed.key === key) return foamed.all
+  if (foamed.all?.width !== w || foamed.all.height !== h) Object.assign(foamed, { all: new OffscreenCanvas(w, h), part: new OffscreenCanvas(w, h) })
+  const all = foamed.all.getContext('2d'),
+    part = foamed.part.getContext('2d'),
+    wrap = (v, n) => ((v % n) + n) % n,
+    surge = (speeds, where) => {
+      part.imageSmoothingEnabled = true
+      part.globalCompositeOperation = 'source-over'
+      part.clearRect(0, 0, w, h)
+      sheets.forEach((sheet, i) => {
+        const [x, y] = [wrap(s.t * speeds[i][0], w), wrap(s.t * speeds[i][1], h)]
+        for (const X of [x - w, x]) for (const Y of [y - h, y]) part.drawImage(sheet, X, Y)
+      })
+      part.globalCompositeOperation = 'destination-in'
+      part.drawImage(where, 0, 0, w, h)
+    }
+  surge([[-2.5, 5], [3, 4]], glint)
+  all.globalCompositeOperation = 'copy'
+  all.drawImage(s.pads.foot, 0, 0)
+  all.globalCompositeOperation = 'destination-out'
+  all.drawImage(foamed.part, 0, 0)
+  surge([[2, 6], [-3, 3.5]], veil)
+  all.globalCompositeOperation = 'source-over'
+  all.drawImage(foamed.part, 0, 0)
+  foamed.key = key
+  return foamed.all
 }
 
 /* Keep the old picture moving while the new one spreads over it. In the same place they share the boat's way, the flock and the
@@ -488,10 +546,12 @@ function tint(c, from, colour) {
 /* Draw one frame: the picture on show, over what is left of the one before. */
 function frame() {
   birds(scene)
-  if (!past) return paint(scene)
-  follow(past.from, scene)
-  paint(past.from)
-  over(scene, past, () => paint(scene))
+  if (past) {
+    follow(past.from, scene)
+    paint(past.from)
+    over(scene, past, () => paint(scene))
+  } else paint(scene)
+  melt(scene)
 }
 
 /* Move a picture on by `dt` seconds. */
@@ -619,6 +679,11 @@ onmessage = ({ data }) => {
   }
   if ('awake' in data) {
     awake = data.awake
+    return
+  }
+  if ('left' in data) {
+    left = data.left
+    if (still && scene?.ready) frame()
     return
   }
   if (data.blank) {

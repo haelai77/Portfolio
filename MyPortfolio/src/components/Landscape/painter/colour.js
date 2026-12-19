@@ -3,7 +3,7 @@
 import { sitting } from './birds.js'
 import { SHELL } from './boat.js'
 import { flow } from './falls.js'
-import { BARK, CLEAR, FALL, LEAF, MIST, RANGES, SAIL, SCRUB, SNOW, TONES, clamp, ease, spread } from './materials.js'
+import { BARK, CLEAR, FALL, LEAF, MIST, RANGES, SAIL, SCRUB, SNOW, brim, reach, TONES, clamp, ease, spread } from './materials.js'
 import { moonlit } from './moon.js'
 import { reeds } from './plants.js'
 import { settle } from './snow.js'
@@ -87,8 +87,10 @@ function light({ seed, shore, sun }, c) {
       [tone, veil] = (c.misty && !c.moon ? misty : face)(look, (x - sun.x) / sun.r, (y - sun.y) / sun.r, c.moon),
       bands = c.misty ? 12 : 7,
       streak = c.misty ? clamp(Math.round(veil * 12 + b * 0.6) / 12, 0, 1) : veil,
-      j = at(Math.round(tone * bands) / bands, b * 0.6) // flat bands, dithered where they meet
-    const shown = streak ? blend(disk[j], inked[i][at(0.55, b)], streak) : disk[j]
+      j = at(Math.round(tone * bands) / bands, b * 0.6), // flat bands, dithered where they meet: the moon's, and the step told
+      f = clamp(tone, 0, 1) * STEPS,
+      own = c.moon ? disk[j] : blend(disk[Math.floor(f)], disk[Math.min(STEPS, Math.floor(f) + 1)], f % 1) // the sun's own colour runs smoothly from top to bottom
+    const shown = streak ? blend(own, inked[i][at(0.55, b)], streak) : own
     return [j, c.rain ? blend(shown, inked[i][at(0.3, b)], 0.5) : shown] // rain veils it with the sky
   }
   return { k, glow, inked, disc, disk, sunAt }
@@ -105,7 +107,8 @@ export function sunAlone(s, c) {
     px.forEach((_, o) => {
       const x = left + (o % side),
         y = top + Math.floor(o / side)
-      if (y < shore && Math.hypot(x - sun.x, y - sun.y) <= sun.r) px[o] = sunAt(x, y)[1]
+      const cover = clamp(sun.r - Math.hypot(x - sun.x, y - sun.y) + 0.5, 0, 1) // how much of this pixel the disc covers: a soft rim, not a stepped one
+      if (y < shore && cover) px[o] = ((sunAt(x, y)[1] & 0xffffff) | (Math.round(cover * 255) << 24)) >>> 0
     }),
   )
   return { art, left, top, shown: 1 }
@@ -156,10 +159,16 @@ export function dye(s, c) {
         puff = kind === 3 ? 1 : kind,
         i = at(y / shore, b),
         far = clamp((Math.abs(x - sun.x) / wide) * 1.5 - 0.12, 0, 0.75)
-      if (d <= 1) {
+      const rim = 0.5 / sun.r // half a pixel, in radii
+      if (d <= 1 - rim) {
         const [j, colour] = sunAt(x, y, i)
         plain[y * wide + x] = colour
         sky[y * wide + x] = puff === 2 ? shine[j] : colour
+      } else if (d < 1 + rim) {
+        /* The rim: the disc and the glow just outside it, mixed by how much of the pixel the disc covers, so its outline
+           is soft and round instead of stepped. */
+        const glowing = inked[i][at((c.misty ? 0.98 : 0.9) * (c.rain ? 0.55 : 1), b)]
+        plain[y * wide + x] = sky[y * wide + x] = blend(glowing, sunAt(x, y, i)[1], (1 + rim - d) / (2 * rim))
       } else {
         const ring = c.halo ? (c.misty ? 0.11 : 0.2) * Math.exp(-(((d - 2.2) / 0.06) ** 2)) : 0, // ice in thin cloud bends light into a ring
           warm = c.misty ? 0.62 * Math.exp(-(d - 1) * 0.55) + 0.36 * Math.exp(-(d - 1) * 4) : 0.5 * Math.exp(-(d - 1) * 0.9) + 0.4 * Math.exp(-(d - 1) * 7),
@@ -437,6 +446,26 @@ function marsh(t, w, h, r, base, dips, side, right, U) {
   }
 }
 
+/* Take the hardest corners off the outline of everything in a piece's colours `px`, rock and plants alike, and only a
+   little: a pixel that juts out, bare on two sides or more, lets some of what is behind it show, and an empty pixel tucked
+   into a step takes a trace of its neighbour's colour. Edges that run straight stay crisp. */
+function soften(p, px) {
+  const { t, w, h } = p,
+    there = (x, y) => x >= 0 && x < w && y >= 0 && y < h && t[y * w + x] !== CLEAR,
+    open = (x, y) => x >= 0 && x < w && y >= 0 && y < h && t[y * w + x] === CLEAR,
+    AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]],
+    thin = (c, a) => ((c & 0xffffff) | (a << 24)) >>> 0,
+    was = px.slice()
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const o = y * w + x
+      if (t[o] === CLEAR) {
+        const by = AROUND.filter(([a, b]) => there(x + a, y + b))
+        if (by.length > 1) px[o] = thin(was[(y + by[0][1]) * w + x + by[0][0]], 64)
+      } else if (AROUND.filter(([a, b]) => open(x + a, y + b)).length > 1) px[o] = thin(was[o], 176)
+    }
+}
+
 /* Colour a piece of land, its reflection, and the mist that travels with it. */
 export function colour(s, p, k) {
   if (!p.dips && k < 5) ground(s, p, k)
@@ -459,7 +488,15 @@ export function colour(s, p, k) {
     p.h,
     (px) => {
       for (let o = 0; o < p.t.length; o++) if (p.t[o] !== CLEAR) px[o] = lit(o, ramp[hued(p.t[o], o % p.w, (o / p.w) | 0)])
+      /* A slight grain on rock and bark, as the sky has: each pixel a touch darker or lighter in a fine ordered pattern. */
+      for (let o = 0; o < p.t.length; o++) {
+        const v = p.t[o]
+        if (v >= LEAF && !(v >= BARK && v < SAIL)) continue
+        const b = bayer(o % p.w, (o / p.w) | 0)
+        px[o] = blend(px[o], b > 0 ? 0xff000000 : 0xffffffff, Math.abs(b) * 0.08)
+      }
       if (snow) for (let o = 0; o < p.t.length; o++) if (snow[o]) px[o] = ramp[SNOW + snow[o] - 1]
+      if (k < 5) soften(p, px)
     },
     big / fine,
   )
@@ -518,6 +555,52 @@ function lighting(s, p, k) {
   }
 }
 
+/* The waves the foot of the picture breaks up into, rolling toward us: two `sheets` of the page's colour in long, gently
+   waving level bands, each joining up with itself at every edge so it can roll down and drift sideways for ever; and a
+   `veil` that brings them in from nothing at the top to full strength lower down, where they close up into the page. */
+const FOOT = (H) => Math.floor(H * 0.64) // the row where the foot of a picture, and its waves, begin
+
+function swells(s) {
+  const { W, H } = s,
+    top = FOOT(H), // the waves start faint and build right down to the last rows, so nothing about the foot is sudden
+    h = H - top,
+    soak = noise(`${s.seed}/edge`).n,
+    band = (x, y, i) => {
+      const Y = y + Math.sin(x * 0.021 + i * 2) * 2.5 // crests bow a little along their length
+      return (soak(x * 0.006, Y * 0.11, 3 + i * 4) - 0.5) * 1.7 + (soak(x * 0.016, Y * 0.2, 4 + i * 4) - 0.5) * 0.5
+    }
+  return {
+    sheets: [0, 1].map((i) =>
+      pad(W, h, (px) => {
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < W; x++) {
+            const across = (b) => (band(x, b, i) * (W - x) + band(x - W, b, i) * x) / W,
+              v = (across(y) * (h - y) + across(y - h) * y) / h, // the same at opposite edges
+              a = Math.round(clamp(v * 1.6, 0, 1) ** 1.2 * 255) // soft-edged, unlike the still parts: these glide
+            px[y * W + x] = ((s.look.paper & 0xffffff) | (a << 24)) >>> 0
+          }
+      }),
+    ),
+    /* Where the page has taken over, glimmers of the water show through it in the waves' own shapes: this is how much,
+       by row. None at the very foot, where the picture must be all page. */
+    glint: pad(W, h, (px) => {
+      for (let x = 0; x < W; x++) {
+        const [from, gone] = reach(x, W, s.calm)
+        for (let y = 0; y < h; y++) {
+          const foot = clamp(((y + top) / H - from) / (gone - from), 0, 1)
+          px[y * W + x] = (Math.round(Math.min(1, foot * 3, (1 - foot) * 2.2) * 0.8 * 255) << 24) >>> 0
+        }
+      }
+    }),
+    veil: pad(1, h, (px) => {
+      for (let y = 0; y < h; y++) {
+        const foot = clamp(((y + top) / H - 0.72) / 0.28, 0, 1) // the waves begin a little below where the foot does
+        px[y] = (Math.round(ease(0, 1, foot) * 0.85 * 255) << 24) >>> 0
+      }
+    }),
+  }
+}
+
 /* Colour everything else that does not change from frame to frame. */
 export function pads(s) {
   const { W, H, shore, big, quiet, fade } = s,
@@ -537,9 +620,28 @@ export function pads(s) {
         }),
     ),
     pool: pad(W, deep, (px) => px.set(s.look.pool)),
+    swell: swells(s),
     edge: pad(W, H, (px) => {
-      for (let o = 0; o < px.length; o++)
-        px[o] = ((s.look.paper & 0xffffff) | (Math.min(255, fade[o] * 16) << 24)) >>> 0
+      for (let o = 0; o < W * FOOT(H); o++) px[o] = ((s.look.paper & 0xffffff) | (fade[o] << 24)) >>> 0
+    }),
+    /* The rows where the waves roll are kept apart, as the painter cuts moving glimmers out of them. */
+    foot: pad(W, H - FOOT(H), (px) => {
+      for (let o = 0; o < px.length; o++) px[o] = ((s.look.paper & 0xffffff) | (fade[o + W * FOOT(H)] << 24)) >>> 0
+    }),
+    /* The right side's rim, turned round for the left side, which lies wherever the side panel ends. Each row has taken
+       out of it what the picture there has faded by already at its top, or that would thin twice; and the lower rows,
+       where the bottom corner fades, borrow the rim of the rows above them. */
+    side: pad(brim(W) * 3, H, (px) => {
+      const w = brim(W) * 3, // room for the rim at its widest
+        clear = Math.floor(H * 0.45) // above this row no corner's fade has begun
+      for (let y = 0; y < H; y++) {
+        const row = (y < clear ? y : clear - 1 - ((y - clear) % (clear - brim(W) * 4))) * W,
+          inner = fade[row + W - 1 - w]
+        for (let x = 0; x < w; x++) {
+          const a = inner < 255 ? Math.round(((fade[row + W - 1 - x] - inner) / (255 - inner)) * 255) : 0
+          px[y * w + x] = ((s.look.paper & 0xffffff) | (Math.max(0, a) << 24)) >>> 0
+        }
+      }
     }),
     damp: s.mists.map(
       (m, k) =>

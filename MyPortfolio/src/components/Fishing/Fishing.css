@@ -28,10 +28,10 @@
   place-items: center;
   width: 52px; /* the chat button's size and shadow, as the two sit in opposite corners */
   height: 52px;
-  border: 1px solid var(--border-strong);
+  border: 2px solid var(--text);
   border-radius: 50%;
   background: var(--raised);
-  box-shadow: var(--shadow-float);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); /* tight, so the hero's foot doesn't cut it off */
 }
 
 /* The focus ring follows the button's round shape, not the page's usual squarer one. */
@@ -87,7 +87,7 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--border-strong);
+  border: 2px solid var(--text);
   border-radius: 50%;
   background: var(--raised);
   color: var(--text);
@@ -346,11 +346,10 @@ body:has(.fishing-close) .chat-button,
     display: flex;
     gap: var(--space-2);
     width: auto;
-    height: 52px; /* as tall as "Go fishing", and second to it by its fill: see-through, with no shadow */
+    height: 52px; /* as tall as "Go fishing", and filled the same */
     padding: 0 var(--space-4) 0 var(--space-3);
     border-radius: 26px;
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-    box-shadow: none;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); /* tight, so the hero's foot doesn't cut it off */
     font-size: var(--fs-small);
   }
 

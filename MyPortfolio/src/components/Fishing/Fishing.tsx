@@ -188,9 +188,10 @@ const Fishing = ({ landscape }: { landscape: LandscapeChoice }) => {
         {ABOUT}
         <button ref={start} type="button" className="fishing__start" aria-label="Go fishing" title="Go fishing" onClick={() => begin()}>
           <span>
-            {/* a bent rod with its reel, and a fish hanging from the line; the view is nudged down so it sits centred */}
+            {/* a bent rod with its reel, and a fish hanging from the wavy line; the view is nudged down so it sits centred */}
             <svg viewBox="0 0.8 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4.6 17.5C6 10.200 11 4.600 18.500 3v4.800" />
+              <path d="M4.6 17.5C6 10.200 11 4.600 18.500 3" />
+              <path d="M18.500 3c-1.100.800-1.100 1.600 0 2.400s1.100 1.600 0 2.400" strokeWidth="1" />
               <path d="M3.400 21.600 4.800 16.800" strokeWidth="2.800" />
               <circle cx="7.300" cy="17.200" r="1.300" />
               <path d="M18.500 7.800c2.900 2.200 2.900 6.300 0 9-2.900-2.700-2.900-6.800 0-9ZM18.500 16.800l-2.300 3.700h4.600Z" />

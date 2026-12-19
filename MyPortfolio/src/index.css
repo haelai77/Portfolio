@@ -81,7 +81,7 @@ a {
   --r-sm: 4px;
   --r-md: 8px;
   --r-lg: 12px;
-  --r-xl: 32px;
+  --r-xl: 24px;
 
   --shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.35); /* for what floats over the page */
 
@@ -190,6 +190,48 @@ a.link:hover {
   border-bottom-left-radius: var(--r-xl);
   background-color: var(--bg);
   animation: settle 0.4s ease-out;
+}
+
+/* Where the browser can tie an animation to scrolling, the page's own scroll bar is hidden, as its track cuts a strip of
+   page colour down the side of the landscape. A slim marker floating over the page shows how far it is scrolled instead;
+   it is not there on a page too short to scroll. Other browsers keep the scroll bar above. */
+@supports (animation-timeline: scroll()) {
+  .container--pageContent {
+    scrollbar-width: none;
+    scroll-timeline-name: --page;
+  }
+  .container--pageContent::-webkit-scrollbar {
+    display: none;
+  }
+  .container--pageShell {
+    timeline-scope: --page;
+  }
+  .container--pageShell::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 3px;
+    z-index: 3;
+    width: 5px;
+    height: 16%;
+    border-radius: 5px;
+    background: var(--border-strong);
+    opacity: 0;
+    pointer-events: none;
+    animation: scrolled linear both;
+    animation-timeline: --page;
+  }
+}
+
+@keyframes scrolled {
+  from {
+    top: 4px;
+    opacity: 1;
+  }
+  to {
+    top: calc(84% - 4px);
+    opacity: 1;
+  }
 }
 
 @media (max-width: 600px) {
