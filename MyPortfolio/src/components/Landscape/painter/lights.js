@@ -32,7 +32,8 @@ function mix(a, b, f) {
 }
 
 /* One bulb of glass `w` by `h` painted pixels in `hue`, under a cap: lightened glass with a highlight in its top corner and its
-   own hue deepening at the foot, ringed by a halo of that hue. The glass's top left is one pixel in and two down. */
+   own hue deepening at the foot, ringed by a halo of that hue, which is stronger by day, when there is less glow to carry it. The glass's top left
+   is one pixel in and two down. */
 function bulb(hue, big, dark, w, h) {
   const art = new OffscreenCanvas(big * (w + 2), big * (h + 3)),
     g = art.getContext('2d'),
@@ -44,7 +45,7 @@ function bulb(hue, big, dark, w, h) {
   for (let y = 1; y <= h + 2; y++)
     for (let x = 0; x < w + 2; x++) {
       const edge = x === 0 || x === w + 1 || y === h + 2
-      if (edge && !((x === 0 || x === w + 1) && y === h + 2)) dot(x, y, hue, dark ? 0.6 : 0.72) // rounded at the foot
+      if (edge && !((x === 0 || x === w + 1) && y === h + 2)) dot(x, y, hue, dark ? 0.6 : 0.95) // rounded at the foot
     }
   for (let x = 1; x <= w; x++) {
     dot(x, 0, WIRE) // the cap, where it meets the wire
@@ -54,15 +55,15 @@ function bulb(hue, big, dark, w, h) {
   return art
 }
 
-/* The soft light round a bulb under a dark sky: a disc `R` painted pixels across its half, fading in a few flat steps, to be
-   added onto what is there so it tints the needles, leaves and sail round it. */
-function bloom(hue, big, R) {
+/* The soft light round a bulb: a disc `R` painted pixels across its half, fading in a few flat steps, at `peak` of its full
+   strength, to be put onto what is there so it lights the needles, leaves and sail round it. */
+function bloom(hue, big, R, peak = 1) {
   const art = new OffscreenCanvas((R * 2 + 1) * big, (R * 2 + 1) * big),
     g = art.getContext('2d')
   g.fillStyle = hue
   for (let y = -R; y <= R; y++)
     for (let x = -R; x <= R; x++) {
-      g.globalAlpha = Math.round(Math.max(0, 1 - Math.hypot(x, y) / (R + 0.5)) ** 1.6 * 5) * 0.11
+      g.globalAlpha = Math.round(Math.max(0, 1 - Math.hypot(x, y) / (R + 0.5)) ** 1.6 * 5) * 0.11 * peak
       g.fillRect((x + R) * big, (y + R) * big, big, big)
     }
   return art
@@ -131,7 +132,7 @@ function sprites(s, w, h) {
       one = { bulb: point(core, amber, big, dark, w, h), bloom: halo(core, amber, big, (h > 2 ? 3 : 2) + (dark ? 4 : 1), dark ? 1 : 0.6) }
     pads[`bulbs${w}${h}`] = HUES.map(() => one)
   }
-  return (pads[`bulbs${w}${h}`] ??= hues(s).map((hue) => ({ bulb: bulb(hue, big, dark, w, h), bloom: bloom(hue, big, h > 2 ? 5 : 3) })))
+  return (pads[`bulbs${w}${h}`] ??= hues(s).map((hue) => ({ bulb: bulb(hue, big, dark, w, h), bloom: bloom(hue, big, h > 2 ? 5 : 3, dark ? 1 : 1.4) })))
 }
 
 /* How bright bulb `b` (the `i`th of its string) is now in picture `s`. Christmas lights have a slow fade chasing along the
@@ -290,9 +291,9 @@ function ripple(s, x, down, hue, shown, count, seed) {
 
 const BLINK = 1 / 12 // seconds between redraws of the bulbs and their glow while they move: slow enough changes not to need more
 
-/* How blooms are put onto what is there: added under a dark sky, where they light up what is round them; by day only warm
-   lights have them, and those lighten without washing out to white. Null where there are none. */
-const blend = ({ look }) => (look.lights.dark ? 'lighter' : look.lights.warm ? 'screen' : null)
+/* How blooms are put onto what is there: added under a dark sky, where they light up what is round them; by day they
+   lighten it without washing out to white. */
+const blend = ({ look }) => (look.lights.dark ? 'lighter' : 'screen')
 
 /* Draw the blooms of a set of lights onto `g` with offset (x, y) picture pixels, each `art[hue].bloom` centred on its glass. */
 function blooms(s, g, lit, art, x, y, h) {
@@ -377,7 +378,8 @@ function light(s, lit, x, y, base, stretch, size, dashes) {
 export function strung(s, p, k, gone) {
   if (!s.look.lights || k !== 4 || !p.grows) return
   const x = p.x - gone
-  const glass = s.H > 500 ? [2, 3] : [1, 2] // bigger on a large view, so they read in daylight
+  const day = s.look.lights.warm || s.look.lights.dark ? 0 : 1, // coloured bulbs are a size up by day, with little glow to show them
+    glass = s.H > 500 ? [2 + day, 3 + day] : [1 + day, 2 + day] // bigger on a large view, so they read in daylight
   if (p.lit === undefined) p.lit = drape(s, p, glass)
   if (!p.lit || (x + p.w) * s.big < 0 || x * s.big > page.out.width) return
   light(s, p.lit, x, p.y, s.bases[4], 1 / 1.12, glass, 2)
@@ -404,6 +406,7 @@ function dress(s, glass) {
 /* Draw the lights on the junk and their light on the water, `lift` pixels up with the boat as it rides the swell. */
 export function rigged(s, lift = 0) {
   if (!s.look.lights || !s.boats.length) return
-  const glass = s.H > 500 ? [1, 2] : [1, 1]
+  const day = s.look.lights.warm || s.look.lights.dark ? 0 : 1, // as in the trees
+    glass = s.H > 500 ? [1 + day, 2 + day] : [1, 1 + day]
   light(s, (s.pads.rigging ??= dress(s, glass)), 0, lift, s.bases[5], 1.05, glass, 3)
 }
