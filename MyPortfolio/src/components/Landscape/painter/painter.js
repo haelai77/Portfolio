@@ -463,7 +463,9 @@ function paint(s) {
        out instead, it would jump out as a frame the moment the page changed colour beneath an old picture. */
     page.g.imageSmoothingEnabled = false
     page.g.drawImage(pads.edge, 0, 0, pads.edge.width * big, pads.edge.height * big)
-    page.g.drawImage(pads.side, Math.round(left * s.W) * big, 0, pads.side.width * big, s.H * big) // the left side's, where the side panel ends
+    /* The left side's starts on the screen pixel where the side panel ends, or the one before it. Kept to whole painted
+       pixels it could start up to half of one late, and leave a bright sliver of picture beside the panel. */
+    page.g.drawImage(pads.side, Math.floor(left * s.W * big) - 1, 0, pads.side.width * big, s.H * big)
   }
 }
 

@@ -354,6 +354,7 @@ function light(s, lit, x, y, base, stretch, size, dashes) {
     art = sprites(s, ...size),
     op = blend(s)
   for (const b of lit.bulbs) ripple(s, x + b.x, Math.round(base + (base - y - b.y) * stretch), b.hue, glow(s, b), dashes, b.i)
+  page.g.globalAlpha = 1 // the dashes each had their own strength: left on, the last one's would thin the lights below and the land drawn next
   page.g.imageSmoothingEnabled = false
   if (!s.t) {
     if (op) {
