@@ -6,7 +6,7 @@
 
 import { birds, spread } from './birds.js'
 import { HUES } from './boat.js'
-import { DAWN, PARTS, brushed, dawnSun, inkOn, over, painted, repaint, risen, sketch, spreading, sunOf, sunrise } from './brush.js'
+import { DAWN, PARTS, brushed, dawnSun, inkOn, over, painted, repaint, risen, round, sketch, spreading, sunOf } from './brush.js'
 import { climb, route, suit } from './climber.js'
 import { aim, closeUp, look, move, spots } from './camera.js'
 import { addShare, askCoat, wear } from './coat.js'
@@ -393,7 +393,7 @@ function paint(s) {
   }
   brushed(s, 'sky', () => {
     flat(pads.sky, 0)
-    sunrise(s.rising, big)
+    round(s)
     twinkle(s)
   })
   brushed(s, 'water', () => {
@@ -488,8 +488,10 @@ function melt(s) {
 function foam(s) {
   const { sheets, veil, glint } = s.pads.swell,
     [w, h] = [sheets[0].width, sheets[0].height],
-    key = [s.seed, w, h, s.t].join()
-  if (foamed.key === key) return foamed.all
+    key = [s.seed, w, h].join(),
+    age = s.t - foamed.t
+  /* The waves glide by a small part of a pixel in a frame, so on a fast screen every other frame's are as good as new. */
+  if (foamed.key === key && age >= 0 && age < 1 / 45) return foamed.all
   if (foamed.all?.width !== w || foamed.all.height !== h) Object.assign(foamed, { all: new OffscreenCanvas(w, h), part: new OffscreenCanvas(w, h) })
   const all = foamed.all.getContext('2d'),
     part = foamed.part.getContext('2d'),
@@ -513,7 +515,7 @@ function foam(s) {
   surge([[2, 6], [-3, 3.5]], veil)
   all.globalCompositeOperation = 'source-over'
   all.drawImage(foamed.part, 0, 0)
-  foamed.key = key
+  Object.assign(foamed, { key, t: s.t })
   return foamed.all
 }
 
@@ -530,6 +532,7 @@ function follow(old, s) {
 function glints(s, from) {
   s.pads.sparks ??= from.pads.sparks.map((c) => new OffscreenCanvas(c.width, c.height))
   from.pads.sparks.forEach((c, i) => tint(s.pads.sparks[i], c, i ? s.look.glint : s.look.warm))
+  s.pads.sparks.turn = (s.pads.sparks.turn ?? 0) + 1
 }
 
 /* Copy what is on one canvas to another, all in one colour. */

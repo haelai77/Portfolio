@@ -452,17 +452,23 @@ function marsh(t, w, h, r, base, dips, side, right, U) {
 function soften(p, px) {
   const { t, w, h } = p,
     there = (x, y) => x >= 0 && x < w && y >= 0 && y < h && t[y * w + x] !== CLEAR,
-    open = (x, y) => x >= 0 && x < w && y >= 0 && y < h && t[y * w + x] === CLEAR,
-    AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]],
+    CORNERS = [[1, 1], [1, -1], [-1, 1], [-1, -1]],
     thin = (c, a) => ((c & 0xffffff) | (a << 24)) >>> 0,
     was = px.slice()
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const o = y * w + x
-      if (t[o] === CLEAR) {
-        const by = AROUND.filter(([a, b]) => there(x + a, y + b))
-        if (by.length > 1) px[o] = thin(was[(y + by[0][1]) * w + x + by[0][0]], 64)
-      } else if (AROUND.filter(([a, b]) => open(x + a, y + b)).length > 1) px[o] = thin(was[o], 176)
+      const o = y * w + x,
+        full = t[o] !== CLEAR
+      for (const [a, b] of CORNERS) {
+        /* A step in a thick edge: an empty pixel in the crook of three full ones is part filled, and a full pixel
+           standing out from three empty ones, with the piece carrying on behind it, is part cleared. A twig one pixel
+           wide has neither, so it keeps every pixel whole. */
+        const [side, up, across] = [there(x + a, y), there(x, y + b), there(x + a, y + b)]
+        if (!full && side && up && across) px[o] = thin(was[o + a], 64)
+        else if (full && !side && !up && !across && there(x - a, y) && there(x, y - b) && there(x - a, y - b)) px[o] = thin(was[o], 176)
+        else continue
+        break
+      }
     }
 }
 
@@ -496,7 +502,7 @@ export function colour(s, p, k) {
         px[o] = blend(px[o], b > 0 ? 0xff000000 : 0xffffffff, Math.abs(b) * 0.08)
       }
       if (snow) for (let o = 0; o < p.t.length; o++) if (snow[o]) px[o] = ramp[SNOW + snow[o] - 1]
-      if (k < 5) soften(p, px)
+      if (k < 5 && s.W >= s.H) soften(p, px) // not on a phone held upright, where so few pixels make each thing that it only blurs them
     },
     big / fine,
   )

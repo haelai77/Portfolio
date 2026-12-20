@@ -72,6 +72,7 @@ export function sparkle(s, from = 0, to = 1) {
   const [row0, rows] = s.pads.sparks ? [first - shore, last - first] : [0, deep] // new canvases need every row
   s.pads.sparks ??= s.sparks.map((i) => new OffscreenCanvas(i.width, i.height))
   s.pads.sparks.forEach((c, i) => c.getContext('2d').putImageData(s.sparks[i], 0, 0, 0, row0, W, rows))
+  if (to === 1) s.pads.sparks.turn = (s.pads.sparks.turn ?? 0) + 1 // all of it is new: the reflection shows it from now
 }
 
 /* The boat as it looks right now; only its flag changes. */
@@ -116,23 +117,31 @@ export function reflect(s) {
     m.imageSmoothingEnabled = true
     if (x < wide && x + p.echo.width > 0) m.drawImage(p.echo, x, (Math.max(0, s.bases[k] - shore) + dy) * big)
   }
-  m.globalAlpha = 1
-  still(pads.pool)
-  s.layers.forEach((list, k) => {
-    if (k === 3) {
-      m.globalAlpha = 1
-      still(pads.sparks[0], SPILL * big, W * big)
+  /* Putting the still water together is most of the work of a frame, and the swell moves it far more often than it
+     changes. So it is only put together again each time the sun's path is redone, about fifteen times a second, and takes
+     in then how far the land has slid by and how the flag flies; and at once whenever land comes or goes or the brush
+     moves on. In between, the one already made is used again. */
+  const now = [pads.sparks.turn, s.ready, painted(s, 'boat'), ...s.layers.flatMap((list, k) => [list.length, list[0]?.x, painted(s, k)])].join()
+  if (glass.now !== now) {
+    glass.now = now
+    m.globalAlpha = 1
+    still(pads.pool)
+    s.layers.forEach((list, k) => {
+      if (k === 3) {
+        m.globalAlpha = 1
+        still(pads.sparks[0], SPILL * big, W * big)
+      }
+      for (const p of list) echo(p, k, s.sail * SPEED[k])
+      if (pads.damp[k]) misty(pads.damp[k], k)
+    }) // near land stands in the sun's path
+    if (s.ready) {
+      m.save()
+      m.beginPath()
+      m.rect(0, (s.bases[5] - shore) * big, wide, deep)
+      m.clip()
+      echo(boatNow(s), 5, 0, -bob(s) - DIP)
+      m.restore()
     }
-    for (const p of list) echo(p, k, s.sail * SPEED[k])
-    if (pads.damp[k]) misty(pads.damp[k], k)
-  }) // near land stands in the sun's path
-  if (s.ready) {
-    m.save()
-    m.beginPath()
-    m.rect(0, (s.bases[5] - shore) * big, wide, deep)
-    m.clip()
-    echo(boatNow(s), 5, 0, -bob(s) - DIP)
-    m.restore()
   }
   for (let row = 0, y = 0; y < deep; ) {
     const shift = Math.round(swell(s, row)) // whole pixels, so the reflection breaks into steps rather than bending

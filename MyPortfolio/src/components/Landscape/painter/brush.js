@@ -320,19 +320,68 @@ function mean(px, to, t) {
   return (0xff000000 | sum.reduce((all, v, i) => all | (Math.round(mix(v, i)) << (i * 8)), 0)) >>> 0
 }
 
-/* Draw a sun on its own, as far as it has come: the new one in an old picture's sky, or the first thing on bare paper. Hills are
-   drawn after it, so they stay in front. */
-export function sunrise(rising, big) {
-  if (!rising) return
-  const { art, left, top, shown } = rising
-  page.g.globalAlpha = shown
-  page.g.imageSmoothingEnabled = false
-  page.g.drawImage(art, left * big, top * big, art.width * big, art.height * big)
-  page.g.globalAlpha = 1
+/* Two small pictures cut from the sky of picture `s`, for `round`: the sun's disc carried a little way out past its
+   edge, and the glow round it carried a little way in. Each pixel near the edge takes the colour of the one along the
+   same line from the sun's middle that is safely inside the disc, or safely outside it. */
+function edged({ sun, shore, pads }) {
+  const { x, y, r } = sun,
+    left = Math.floor(x - r) - 3,
+    top = Math.floor(y - r) - 3,
+    side = Math.ceil(r * 2) + 8,
+    cut = new OffscreenCanvas(side, side).getContext('2d', { willReadFrequently: true })
+  cut.drawImage(pads.sky, -left, -top)
+  const sky = new Uint32Array(cut.getImageData(0, 0, side, side).data.buffer),
+    /* A picture of the pixels that `at` gives a distance from the middle to take their colour from. */
+    made = (at) => {
+      const image = new ImageData(side, side),
+        px = new Uint32Array(image.data.buffer)
+      for (let j = 0; j < side; j++)
+        for (let i = 0; i < side; i++) {
+          const [dx, dy] = [left + i - x, top + j - y],
+            d = Math.hypot(dx, dy),
+            to = at(d)
+          if (to === undefined || top + j >= shore) continue
+          const k = d ? to / d : 0,
+            [u, v] = [Math.round(x + dx * k) - left, Math.round(y + dy * k) - top]
+          if (u >= 0 && v >= 0 && u < side && v < side && top + v < shore) px[j * side + i] = sky[v * side + u]
+        }
+      const art = new OffscreenCanvas(side, side)
+      art.getContext('2d').putImageData(image, 0, 0)
+      return art
+    }
+  return { left, top, disc: made((d) => (d < r + 2 ? Math.min(d, r - 1.5) : undefined)), glow: made((d) => (d > r - 2.5 && d < r + 1.5 ? r + 1.6 : undefined)) }
 }
 
-/* Start painting picture `s` over `from`, the one before. In the same place the sun turns first, then the
-   change spreads out from it in soft blobs. The order is worked out for every CELL x CELL painted pixels and blurred between. */
+/* Give the sun of picture `s`, already drawn with its sky, a clean round edge. A painted pixel is several of the screen's,
+   so the edge it has shows as coarse steps. The glow is drawn over those, then the disc again inside a circle of finer
+   ones. */
+export function round(s) {
+  const { sun, shore, big, pads } = s
+  if (sun.r < 6) return
+  const { g } = page,
+    { left, top, disc, glow } = (pads.edged ??= edged(s)), // new colours bring new pads, and so a new one of these
+    at = [left * big, top * big, disc.width * big, disc.height * big]
+  g.save()
+  g.imageSmoothingEnabled = false
+  g.drawImage(glow, ...at)
+  g.beginPath()
+  g.rect(0, 0, page.out.width, shore * big)
+  g.clip()
+  /* The circle is made of rows half a painted pixel high: still pixels, but with steps half the size. */
+  const step = Math.max(1, Math.round(big / 2)),
+    [x, y, r] = [(sun.x + 0.5) * big, (sun.y + 0.5) * big, sun.r * big]
+  g.beginPath()
+  for (let row = Math.floor((y - r) / step) * step; row < y + r; row += step) {
+    const half = Math.round(Math.sqrt(Math.max(0, r * r - (row + step / 2 - y) ** 2)) / step) * step
+    if (half) g.rect(Math.round(x) - half, row, half * 2, step)
+  }
+  g.clip()
+  g.drawImage(disc, ...at)
+  g.restore()
+}
+
+/* Start painting picture `s` over `from`, the one before. The change wells up in the middle of the sun, fills it, and
+   goes on out from it in soft blobs, all as one wash. The order is worked out for every CELL x CELL painted pixels and blurred between. */
 export function repaint(s, from) {
   const { sun } = s,
     W = Math.ceil(s.W / CELL) + 1,
@@ -348,10 +397,9 @@ export function repaint(s, from) {
         y = j * CELL,
         away = Math.hypot(x - sun.x, y - sun.y),
         beyond = clamp((away - sun.r) / (reach - sun.r), 0, 1)
-      order[o] = SUN + (1 - SUN) * clamp(beyond + lumps(x, y) * 0.45 * Math.min(1, beyond * 5), 0, 1)
+      order[o] = away < sun.r ? (SUN * away) / sun.r : SUN + (1 - SUN) * clamp(beyond + lumps(x, y) * 0.45 * Math.min(1, beyond * 5), 0, 1)
     }
   const same = s.seed === from.seed
-  from.rising = same ? sunOf(s) : null
   return {
     ...masked(W, H, order),
     from,
@@ -366,7 +414,6 @@ const reached = (past) => past.age ** 1.3 * (1 + SOFT)
 /* Move the change on by `dt` seconds. Returns whether there is any left. */
 export function spreading(past, dt) {
   past.age += dt / REDO
-  if (past.from.rising) past.from.rising.shown = ease(0, SUN * 1.25, reached(past)) // still turning as the change sets off
   return past.age < 1
 }
 
@@ -391,36 +438,29 @@ function blocks({ width: W, height: H, data }) {
   return { state, w, h }
 }
 
-/* Keep what is drawn on `g` next to the blocks, each `side` screen pixels, that `keep` picks by their state. Rows of blocks
-   that keep the same stretches go in as one piece, and if every block is kept nothing is cut out at all: the fewer the
-   pieces, the less the cutting out itself costs. Returns whether any block is kept. */
+/* Keep what is drawn on `g` next to the one box, of blocks `side` screen pixels each, round all those that `keep` picks by
+   their state. A plain box costs next to nothing to cut out, as any other shape would on every stroke. Returns whether
+   there are any such blocks. */
 function within(g, { state, w, h }, side, keep) {
-  const pieces = [] // each: the stretches kept, as from and to, then the first row and how many rows
-  for (let j = 0, last = null; j < h; j++) {
-    const runs = []
-    for (let i = 0, from = -1; i <= w; i++) {
-      const kept = i < w && keep(state[j * w + i])
-      if (kept && from < 0) from = i
-      if (!kept && from >= 0) {
-        runs.push(from, i)
-        from = -1
-      }
+  let [x0, y0, x1, y1] = [w, h, -1, -1]
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      if (!keep(state[j * w + i])) continue
+      if (i < x0) x0 = i
+      if (i > x1) x1 = i
+      if (j < y0) y0 = j
+      if (j > y1) y1 = j
     }
-    if (last && runs.length === last.runs.length && runs.every((v, k) => v === last.runs[k])) last.rows++
-    else pieces.push((last = { runs, j, rows: 1 }))
-  }
-  const [first] = pieces
-  if (pieces.length === 1 && first.runs.length === 2 && first.runs[0] === 0 && first.runs[1] === w) return true // all of it
+  if (x1 < 0) return false
   g.beginPath()
-  for (const { runs, j, rows } of pieces) for (let k = 0; k < runs.length; k += 2) g.rect(runs[k] * side, j * side, (runs[k + 1] - runs[k]) * side, rows * side)
+  g.rect(x0 * side, y0 * side, (x1 - x0 + 1) * side, (y1 - y0 + 1) * side)
   g.clip()
-  return pieces.some(({ runs }) => runs.length)
+  return true
 }
 
 /* Draw the old picture with `old`, then the new one with `draw` over it as far as the change has spread. Both are whole
-   pictures, so each is drawn only where some of it will show: the old one not where the new is all there, and the new
-   one straight onto the page where it is all there. Only along the soft edge of the change, where there is some of
-   each, is the new one drawn aside, thinned by the mask and laid over the old. */
+   pictures, so each is drawn only in the box round where some of it will show: the new one only round the sun as the
+   change sets off. */
 export function over(s, past, old, draw) {
   const { out, g } = page,
     { image, mask, order } = past,
@@ -430,10 +470,13 @@ export function over(s, past, old, draw) {
   mask.getContext('2d').putImageData(image, 0, 0)
   const come = blocks(image),
     cut = (to, keep) => within(to, come, side * BLOCK, keep)
-  Object.assign(page, { out: past.g.canvas, g: past.g }) // aside first, so the page is then drawn on in one go
+  g.save()
+  if (cut(g, (state) => state < 2)) old()
+  g.restore()
+  Object.assign(page, { out: past.g.canvas, g: past.g })
   page.g.save()
-  const mixed = cut(page.g, (state) => state === 1)
-  if (mixed) {
+  const some = cut(page.g, (state) => state > 0)
+  if (some) {
     page.g.clearRect(0, 0, out.width, out.height)
     draw()
     page.g.globalCompositeOperation = 'destination-in'
@@ -443,9 +486,9 @@ export function over(s, past, old, draw) {
   }
   page.g.restore()
   Object.assign(page, { out, g })
-  for (const [keep, paint] of [[(state) => state < 2, old], [(state) => state === 2, draw], [(state) => mixed && state === 1, () => g.drawImage(past.g.canvas, 0, 0)]]) {
-    g.save()
-    if (cut(g, keep)) paint()
-    g.restore()
-  }
+  if (!some) return
+  g.save()
+  cut(g, (state) => state > 0)
+  g.drawImage(past.g.canvas, 0, 0)
+  g.restore()
 }

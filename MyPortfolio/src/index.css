@@ -29,7 +29,7 @@ a {
 
 :root {
   color-scheme: light;
-  transition: --rail 1.2s 0.4s, --paper 1.2s 0.4s, --text 1.2s 0.4s, --accent 1.2s 0.4s, --on-accent 1.2s 0.4s; /* the sun turns first */
+  transition: --rail 0.8s 1.3s, --paper 0.8s 1.3s, --text 0.8s 1.3s, --accent 0.8s 1.3s, --on-accent 0.8s 1.3s; /* the painting changes first; the page follows as the change reaches its edges */
 
   /* Surfaces */
   --on-rail: #f7ecd8;
@@ -231,14 +231,6 @@ a.link:hover {
   to {
     top: calc(84% - 4px);
     opacity: 1;
-  }
-}
-
-/* On a phone the colours change in sixteen small steps, not on every frame: each one restyles and repaints the whole
-   page, at the moment the landscape is busiest repainting itself. */
-@media (max-width: 600px) {
-  :root {
-    transition-timing-function: steps(16);
   }
 }
 
