@@ -40,10 +40,10 @@ const MAKERS = 4 // one for each entry of JOBS in painter/land.js
 const WIDE = 600 // from this width, the sky behind the words is kept clear and the flock is bigger
 const SETTLE_MS = 250 // a window being resized is only painted for once it stops
 const SLACK = 6 // pixels of resizing not worth a new painting
-/** A trial, asked for with `?fast=1`: the same picture drawn on about half as many screen pixels each way and enlarged by the
- *  browser, where the screen is fine enough to spare them. A phone at three screen pixels to one of the page's fills a quarter
- *  as many. */
-const FAST = new URLSearchParams(window.location.search).get('fast') === '1'
+/** Whether the picture is drawn on about half as many screen pixels each way and enlarged by the browser, where the screen is
+ *  fine enough to spare them. A phone at three screen pixels to one of the page's then fills a quarter as many. Phones do;
+ *  `?fast=1` or `?fast=0` on the address asks for it, or for every pixel, on any screen. */
+const FAST = new URLSearchParams(window.location.search).get('fast')
 
 /** `blank` goes back to bare paper, to be painted in again the next time it's on screen. */
 type Landscape = {
@@ -102,7 +102,7 @@ function makeLandscape(onBusy: OnBusy): Landscape {
     const big = Math.max(1, Math.round((w > WIDE ? 1.6 : 1.2) * dpr)) // screen pixels in one painted pixel
     const [wide, high] = [Math.round(w * dpr), Math.round(h * dpr)]
     // Never fewer than two, so the far hills, painted two to a pixel, still fall on whole pixels of the canvas.
-    const drawn = FAST ? Math.min(big, Math.max(2, Math.ceil(big / 2))) : big // canvas pixels in one painted pixel
+    const drawn = (FAST ? FAST === '1' : w <= WIDE) ? Math.min(big, Math.max(2, Math.ceil(big / 2))) : big // canvas pixels in one painted pixel
     canvas.style.imageRendering = drawn < big ? 'pixelated' : ''
     const { page, paint, dark } = THEMES[want.theme]
     onBusy(true)
