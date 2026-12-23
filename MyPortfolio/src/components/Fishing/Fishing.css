@@ -299,8 +299,9 @@ body:has(.fishing-close) .chat-button,
     width: calc(var(--wide) * 2px);
   }
 
-  .hero-scene:has(.fishing-close) {
-    mask-image: none;
+  /* The boat's flag comes near the top, so less of it is faded. */
+  .hero-scene:has(.fishing-close) canvas {
+    --fade: 14%;
   }
 
   .hero:has(.fishing-close) > .hero-words {

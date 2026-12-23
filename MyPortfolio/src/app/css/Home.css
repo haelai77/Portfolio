@@ -260,6 +260,13 @@
   font-weight: 600;
 }
 
+/* How far down the picture its top is faded, registered so it can change smoothly. */
+@property --fade {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 22%;
+}
+
 /* On phones the words come first, and the picture fades in below them. */
 @media (max-width: 600px) {
   /* With the menu bar above it, the hero just fills the screen, so the foot of the picture is in view. */
@@ -270,14 +277,19 @@
     padding: 70px 20px 0; /* below the landscape's controls, and the seal's question mark clear of "How it's made" */
   }
 
-  /* The picture takes the room the words leave. Its top is faded out, so it can start behind the buttons. */
+  /* The picture takes the room the words leave. */
   .hero-scene {
     position: relative;
     flex: 1 0 260px;
     width: calc(100% + 40px);
     height: auto;
     margin: -24px -20px 0;
-    mask-image: linear-gradient(transparent, #000 22%);
+  }
+
+  /* Its top is faded out, so it can start behind the buttons. */
+  .hero-scene canvas {
+    mask-image: linear-gradient(transparent, #000 var(--fade));
+    transition: --fade 0.7s; /* as long as the fishing game's camera takes */
   }
 
   .hero-credit {

@@ -248,6 +248,25 @@ a.link:hover {
     border-radius: 24px 24px 0 0;
     animation-name: settle-stacked;
   }
+  .container--pageShell::after {
+    width: 3px;
+    animation-name: scrolled-stacked;
+  }
+}
+
+/* On a phone the marker keeps clear of the card's round corner, and only comes in once the page has moved. */
+@keyframes scrolled-stacked {
+  from {
+    top: 28px;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  to {
+    top: calc(84% - 4px);
+    opacity: 1;
+  }
 }
 
 /* Ease into each layout when the window crosses between them: a new name starts the animation again. */
