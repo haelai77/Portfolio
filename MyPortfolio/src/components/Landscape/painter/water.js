@@ -101,9 +101,17 @@ export function reflect(s) {
     m = glass.getContext('2d'),
     wide = glass.width,
     deep = glass.height,
-    still = (c, x = 0, w = wide) => {
+    still = (c) => {
       m.imageSmoothingEnabled = false
-      m.drawImage(c, x, 0, w, deep)
+      m.drawImage(c, 0, 0, wide, deep)
+    },
+    /* The sun's path, only as wide as `sparkle` can make it. */
+    path = (c) => {
+      const reach = s.sun.r * 1.85,
+        x0 = Math.max(0, Math.floor(s.sun.x - reach)),
+        x1 = Math.min(W, Math.ceil(s.sun.x + reach + (5 * s.H) / 320) + 1)
+      m.imageSmoothingEnabled = false
+      m.drawImage(c, x0, 0, x1 - x0, c.height, (SPILL + x0) * big, 0, (x1 - x0) * big, deep)
     },
     /* The reflection of a bank of mist, only over the rows it can reach. */
     misty = (c, k) => {
@@ -121,15 +129,19 @@ export function reflect(s) {
      changes. So it is only put together again each time the sun's path is redone, about fifteen times a second, and takes
      in then how far the land has slid by and how the flag flies; and at once whenever land comes or goes or the brush
      moves on. In between, the one already made is used again. */
-  const now = [pads.sparks.turn, s.ready, painted(s, 'boat'), ...s.layers.flatMap((list, k) => [list.length, list[0]?.x, painted(s, k)])].join()
+  const now = [page.from, pads.sparks.turn, s.ready, painted(s, 'boat'), ...s.layers.flatMap((list, k) => [list.length, list[0]?.x, painted(s, k)])].join()
   if (glass.now !== now) {
     glass.now = now
+    m.save()
+    m.beginPath()
+    m.rect(page.from, 0, wide, deep) // the swell never pulls in more than the spill, which is as much to the right again
+    m.clip()
     m.globalAlpha = 1
     still(pads.pool)
     s.layers.forEach((list, k) => {
       if (k === 3) {
         m.globalAlpha = 1
-        still(pads.sparks[0], SPILL * big, W * big)
+        path(pads.sparks[0])
       }
       for (const p of list) echo(p, k, s.sail * SPEED[k])
       if (pads.damp[k]) misty(pads.damp[k], k)
@@ -142,6 +154,7 @@ export function reflect(s) {
       echo(boatNow(s), 5, 0, -bob(s) - DIP)
       m.restore()
     }
+    m.restore()
   }
   for (let row = 0, y = 0; y < deep; ) {
     const shift = Math.round(swell(s, row)) // whole pixels, so the reflection breaks into steps rather than bending

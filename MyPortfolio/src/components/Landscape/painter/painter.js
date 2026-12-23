@@ -4,7 +4,7 @@
    a second. The makers paint the land and do all the colouring, so this never has to stop: new colours spread over the picture
    while both the old and the new one keep moving. */
 
-import { birds, spread } from './birds.js'
+import { birds, spread, union } from './birds.js'
 import { HUES } from './boat.js'
 import { DAWN, PARTS, brushed, dawnSun, inkOn, over, painted, repaint, risen, round, sketch, spreading, sunOf } from './brush.js'
 import { climb, route, suit } from './climber.js'
@@ -17,7 +17,7 @@ import { JOBS, compose } from './land.js'
 import { keep, recall } from './shelf.js'
 import { lanterns } from './lanterns.js'
 import { rigged, strung } from './lights.js'
-import { GAPS, SPEED, kept } from './materials.js'
+import { CLEAR, GAPS, SPEED, brim, kept } from './materials.js'
 import { page } from './page.js'
 import { noise, rng } from './random.js'
 import { rainfall, rings } from './rain.js'
@@ -47,7 +47,8 @@ let moving = false, // the page is being scrolled
   turn = false,
   still = false,
   awake = true,
-  left = 0 // where the side panel ends across the picture, as a share of its width
+  left = 0, // where the side panel ends across the picture, as a share of its width
+  folded = 0 // when that last changed
 let slow = false, // drawing half as often, as this machine can't keep up with every frame
   lates = 0, // how often frames have been coming late
   since = 0, // when it last went back to every frame
@@ -360,6 +361,36 @@ function boxOf(mask, W) {
   return box
 }
 
+/* The same for a piece of land or a veil on it, in the pixels of its picture `art`: `mask` holds what is in each of its own
+   pixels, `none` where there is nothing. A little is left all round, for the snow and the soft corners that go past its edge. */
+function trimmed(mask, w, none, art) {
+  if (boxes.has(mask)) return boxes.get(mask)
+  const h = mask.length / w,
+    [x0, y0, x1, y1] = boxOf(mask.map((v) => v !== none), w),
+    [across, down] = [art.width / w, art.height / h],
+    [l, t] = [Math.max(0, Math.floor((x0 - 8) * across)), Math.max(0, Math.floor((y0 - 8) * down))],
+    box = [l, t, Math.min(art.width, Math.ceil((x1 + 9) * across)) - l, Math.min(art.height, Math.ceil((y1 + 9) * down)) - t]
+  boxes.set(mask, box)
+  return box
+}
+
+/* The parts of picture `s` its rim lies in, as boxes: the top, and below it whatever there is at the left and the right. */
+function rims({ fade, W, pads }) {
+  if (boxes.has(fade)) return boxes.get(fade)
+  const top = brim(W) * 2,
+    end = pads.edge.height - 1
+  let [l, r] = [-1, W]
+  for (let y = top; y < end - pads.foot.height + 1; y++)
+    for (let x = 0; x < W; x++) {
+      if (!fade[y * W + x]) continue
+      if (x < W / 2) l = Math.max(l, x)
+      else r = Math.min(r, x)
+    }
+  const all = [[0, 0, W - 1, top - 1], [0, top, l, end], [r, top, W - 1, end]]
+  boxes.set(fade, all)
+  return all
+}
+
 /* Draw picture `s` from back to front. Land lies between whole pixels, so its edges are smoothed by at most one screen pixel. */
 function paint(s) {
   const { big, shore, pads } = s,
@@ -381,9 +412,11 @@ function paint(s) {
       page.g.drawImage(c, x * big, y * big, c.width * big, c.height * big)
       page.g.globalAlpha = 1
     },
-    slide = (c, x, y) => {
+    /* Lay a picture down where it has slid to: all of it, or only `box` of it, [left, top, width, height] in its own pixels. */
+    slide = (c, x, y, box = [0, 0, c.width, c.height]) => {
+      const [l, t, w, h] = box
       page.g.imageSmoothingEnabled = true
-      if (x * big < page.out.width && x * big + c.width > 0) page.g.drawImage(c, x * big, y * big)
+      if (w > 0 && h > 0 && x * big < page.out.width && x * big + c.width > page.from) page.g.drawImage(c, l, t, w, h, x * big + l, y * big + t, w, h)
     }
   const shot = s.zoom ? aim(s) : null // the camera is in, or on its way
   if (s.ink !== undefined) {
@@ -406,8 +439,8 @@ function paint(s) {
     if (k === 4) lanterns(s, 0, s.bases[4])
     brushed(s, k, () => {
       for (const p of list) {
-        for (const v of p.veils) slide(v.art, v.x - gone, v.y)
-        slide(p.art, p.x - gone, p.y)
+        for (const v of p.veils) slide(v.art, v.x - gone, v.y, trimmed(v.m, v.w, 0, v.art))
+        slide(p.art, p.x - gone, p.y, trimmed(p.t, p.w, CLEAR, p.art))
         strung(s, p, k, gone)
         if (p.flow) slide(falling(p.flow, s.t), p.x - gone + p.flow.x, p.y + p.flow.y)
       }
@@ -461,8 +494,7 @@ function paint(s) {
   if (s.calm) {
     /* A wide picture's slight rim, round its top and sides, is in its own page colour, and so changes with the picture: rubbed
        out instead, it would jump out as a frame the moment the page changed colour beneath an old picture. */
-    page.g.imageSmoothingEnabled = false
-    page.g.drawImage(pads.edge, 0, 0, pads.edge.width * big, pads.edge.height * big)
+    for (const box of rims(s)) flat(pads.edge, 0, box)
     /* The left side's starts on the screen pixel where the side panel ends, or the one before it. Kept to whole painted
        pixels it could start up to half of one late, and leave a bright sliver of picture beside the panel. */
     page.g.drawImage(pads.side, Math.floor(left * s.W * big) - 1, 0, pads.side.width * big, s.H * big)
@@ -537,26 +569,45 @@ function glints(s, from) {
   s.pads.sparks.turn = (s.pads.sparks.turn ?? 0) + 1
 }
 
-/* Copy what is on one canvas to another, all in one colour. */
+/* Copy what is on one canvas to another, all in one colour. Of birds, only the box round where they were and are now. */
 function tint(c, from, colour) {
-  const g = c.getContext('2d')
+  const g = c.getContext('2d'),
+    [x0, y0, x1, y1] = c.held && from.held ? union(c.held, from.held) : [0, 0, c.width - 1, c.height - 1]
+  c.held = from.held
+  g.save()
+  g.beginPath()
+  g.rect(x0, y0, Math.max(0, x1 - x0 + 1), Math.max(0, y1 - y0 + 1))
+  g.clip()
   g.globalCompositeOperation = 'copy'
   g.drawImage(from, 0, 0)
   g.globalCompositeOperation = 'source-in'
   g.fillStyle = css(colour)
   g.fillRect(0, 0, c.width, c.height)
-  g.globalCompositeOperation = 'source-over'
-  c.held = undefined // birds drawn on it later must redraw all of it
+  g.restore()
+}
+
+/* The first screen pixel across worth painting. A wide picture runs on behind the side panel, where it can't be seen. All of
+   it is painted while the panel folds, and for a moment after, and with the camera in. */
+function shown() {
+  if (!scene.calm || scene.zoom || performance.now() - folded < 1000) return 0
+  return Math.max(0, Math.floor((left - 0.01) * page.out.width)) // and a little of what is behind it
 }
 
 /* Draw one frame: the picture on show, over what is left of the one before. */
 function frame() {
+  const { g } = page
+  page.from = shown()
+  g.save()
+  g.beginPath()
+  g.rect(page.from, 0, page.out.width, page.out.height)
+  g.clip()
   birds(scene)
   if (past) {
     follow(past.from, scene)
     over(scene, past, () => paint(past.from), () => paint(scene))
   } else paint(scene)
   melt(scene)
+  g.restore()
 }
 
 /* Move a picture on by `dt` seconds. */
@@ -688,6 +739,7 @@ onmessage = ({ data }) => {
   }
   if ('left' in data) {
     left = data.left
+    folded = performance.now()
     if (still && scene?.ready) frame()
     return
   }

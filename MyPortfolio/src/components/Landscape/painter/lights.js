@@ -15,15 +15,17 @@ const HUES = ['#f2382f', '#26b84c', '#ffc414', '#2a78f4', '#ff7414', '#fff0c4'],
   ON_BOAT = [0, 1, 2, 3, 4],
   IN_TREES = [0, 2, 3, 5, 4],
   WIRE = '#1b1512',
-  RIGGING = [
+  /* In the boat's own measure, along its ropes and rail (see `launch` in boat.js): from, to, and how far the string sags.
+     `feet` is the spot on the rail just in front of the fisherman, so nothing hangs across him. */
+  rigging = (feet) => [
     [[1.5, -1.62], [0.96, -2.75], -0.1], // the dragon's head up to the main masthead
     [[0.92, -2.75], [-0.28, -1.95], 0.3], // across to the mizzen masthead
-    [[-0.32, -1.9], [-1.47, -0.8], 0.3], // down toward the stern, stopping short of the fisherman
+    [[-0.32, -1.9], feet, 0.1], // down to the rail
     [[-0.1, -1.3], [-0.24, -0.4], 0], // the stay at the foot of the mizzen
-    [[-1.3, -0.52], [-0.6, -0.36], 0.02], // along the rail, from behind the fisherman...
+    [feet, [-0.6, -0.36], 0.02], // along the rail...
     [[-0.6, -0.36], [0.5, -0.34], 0.02],
     [[0.5, -0.34], [1.18, -0.46], 0.02], // ...to the dragon's neck
-  ] // in the boat's own measure, along its ropes and rail (see `launch` in boat.js): from, to, and how far the string sags
+  ]
 
 /* Mix two #rrggbb colours, `f` of the way from a to b, as #rrggbb. */
 function mix(a, b, f) {
@@ -389,13 +391,13 @@ export function strung(s, p, k, gone) {
 /* The strings on the junk, in picture pixels: along each rope from bow to masthead to stern, and along the rail, with fewer
    bulbs on a narrow view (see `thick`). `glass` is the size of a bulb's glass. */
 function dress(s, glass) {
-  const { mid, size } = s.boats[0],
+  const { mid, size, front } = s.boats[0],
     deck = s.bases[5] - Math.round(size * 0.07),
     X = (a) => mid + a * size,
     Y = (b) => deck + b * size
   return wire(
     s,
-    RIGGING.map(([[a, b], [c, d], sag]) => [X(a), Y(b), X(c), Y(d), sag * size * 0.25]),
+    rigging([(front - mid) / size, -0.48]).map(([[a, b], [c, d], sag]) => [X(a), Y(b), X(c), Y(d), sag * size * 0.25]),
     Math.max(4, size * 0.17) / thick(s),
     ON_BOAT,
     rng(s.seed, 'rigging'),

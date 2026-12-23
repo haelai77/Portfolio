@@ -198,7 +198,7 @@ export const spread = (W, H) => {
 }
 
 /* The smallest box, [left, top, right, bottom], holding both boxes `a` and `b`. An empty box has its right left of its left. */
-const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]
+export const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]
 
 /* Clear what the birds left in an air buffer last time, or all of it the first time, and start its box again. */
 function wipe(air) {

@@ -139,9 +139,12 @@ const HULL = 200 // stands in for the hull until it is planked
 const WAVES = 8 // pictures in one ripple of the flags
 
 /* Draw the boat for a W x H view, its middle at x and the waterline at `water`. Its size s is a little under half the height
-   of the great sail. Returns one picture for each step of the ripple,
-   with the points where the `float`, the `stern` and the `bow` meet the water, and the fishing `tackle`, for drawing it live. */
+   of the great sail. It moves right if it must, so the rod and line behind it fit in the view. Returns one picture for each
+   step of the ripple,
+   with the points where the `float`, the `stern` and the `bow` meet the water, where the deck is clear in `front` of the
+   robot, and the fishing `tackle`, for drawing it live. */
 export function launch(n, W, H, x, water, s) {
+  x = Math.max(x, s * 1.82 + (s < 21 ? 17 : 26) + 8) // how far behind the middle the float trails, and a little room
   const t = new Uint8Array(W * H).fill(CLEAR),
     deck = water - Math.round(s * 0.07), // low in the water, as a loaded junk sits
     X = (a) => x + a * s,
@@ -278,7 +281,7 @@ export function launch(n, W, H, x, water, s) {
       ...(small ? [11, 7, china] : [13, 9, china]),
       phase + 2,
     )
-    return { ...cut(p, W, H, 0, false), float, tackle, stern: X(-1.2), bow: X(1.5), mid: x, size: s, hat: [left + robot[0].length / 2 - 1, top] }
+    return { ...cut(p, W, H, 0, false), float, tackle, stern: X(-1.2), bow: X(1.5), mid: x, size: s, front: left + robot[0].length, hat: [left + robot[0].length / 2 - 1, top] }
   })
 }
 

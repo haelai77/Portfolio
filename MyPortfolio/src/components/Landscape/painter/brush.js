@@ -453,7 +453,8 @@ function within(g, { state, w, h }, side, keep) {
     }
   if (x1 < 0) return false
   g.beginPath()
-  g.rect(x0 * side, y0 * side, (x1 - x0 + 1) * side, (y1 - y0 + 1) * side)
+  const left = Math.max(page.from, x0 * side)
+  g.rect(left, y0 * side, Math.max(0, (x1 + 1) * side - left), (y1 - y0 + 1) * side)
   g.clip()
   return true
 }

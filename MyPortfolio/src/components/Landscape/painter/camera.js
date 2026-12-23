@@ -3,7 +3,7 @@
 import { clamp, ease } from './materials.js'
 import { page } from './page.js'
 
-const SECONDS = 1.1 // to move in, or back out
+const SECONDS = 0.7 // to move in, or back out
 const level = ({ W, H }) => (W < H ? 0.51 : 0.64) // how far down the view the boat floats: higher on a phone, where the words below need room
 let wanted = 0, // 1 to be close
   middle = 0.5, // the middle of what can be seen, as a part of the picture's width
