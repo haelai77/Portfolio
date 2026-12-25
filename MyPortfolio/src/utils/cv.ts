@@ -31,7 +31,7 @@ export const experience: { org: string; about?: string; roles: Role[] }[] = [
           "Develop with Claude Code and Codex, guided by coding rules I wrote into the team's repositories.",
           "Represented the company's AI engineering to Series C investors, alongside the CEO and a managing director.",
         ],
-        stack: ['Python', 'PyTorch', 'MCP', 'C#', 'SQL Server', 'Azure', 'Azure DevOps', 'Terraform', 'Docker'],
+        stack: ['Python', 'PyTorch', 'MCP', 'Azure AI Foundry', 'C#', 'SQL Server', 'Azure', 'Azure DevOps', 'Terraform', 'Docker'],
       },
       {
         dates: 'Sep 2025 — Sep 2026',
@@ -45,7 +45,7 @@ export const experience: { org: string; about?: string; roles: Role[] }[] = [
           "Merged two Terraform codebases into one, covering live development and production environments.",
           "Built a Next.js dashboard on live CRM data, with single sign-on and RBAC through Entra ID.",
         ],
-        stack: ['C#', 'ASP.NET Core', 'Blazor', 'SQL Server', 'GraphQL', 'MCP', 'Next.js', 'Python', 'Azure', 'Terraform'],
+        stack: ['C#', 'ASP.NET Core', 'Blazor', 'SQL Server', 'GraphQL', 'MCP', 'Azure AI Foundry', 'Next.js', 'Python', 'Azure', 'Terraform'],
       },
     ],
   },
@@ -132,7 +132,7 @@ export const hobbies = ['Rock climbing', 'Playing piano', 'Art', 'Improving my M
 
 export const education = [
   {
-    dates: 'Sep 2024 — Aug 2025',
+    dates: 'Sep 2024 — Sep 2025',
     role: 'MSc Data Science and Machine Learning — Distinction',
     org: 'University College London (UCL)',
     note: 'Algorithmic Trading · Machine Vision · Bayesian and Applied Deep Learning',
