@@ -6,6 +6,7 @@ import type { ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
 import PageHeader from '@components/PageHeader/PageHeader'
 import AlzheimerStaging from '@components/ProjectStories/AlzheimerStaging'
+import AnkiPractice from '@components/ProjectStories/AnkiPractice'
 import AntRouting from '@components/ProjectStories/AntRouting'
 import CpuSimulator from '@components/ProjectStories/CpuSimulator'
 import ProjectNav from '@components/ProjectNav/ProjectNav'
@@ -18,10 +19,11 @@ import ScotlandYard from '@components/ProjectStories/ScotlandYard'
 import { CRACKS, PROJECTS } from '@utils/projects'
 
 /** The ones without sections to index. */
-const SHORT = ['sand-filter-digital-twin', 'pgm-compression']
+const SHORT = ['chinese-practice-anki', 'sand-filter-digital-twin', 'pgm-compression']
 
 const STORIES: Record<string, ComponentType> = {
   [CRACKS.slug]: CrackSegmentation,
+  'chinese-practice-anki': AnkiPractice,
   'risc-cpu-simulator': CpuSimulator,
   'ant-colony-routing': AntRouting,
   'scotland-yard-ai': ScotlandYard,

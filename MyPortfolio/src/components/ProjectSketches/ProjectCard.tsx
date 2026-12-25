@@ -27,7 +27,11 @@ const ProjectCard = ({ to, title, text, madeWith, sketch, picture }: Props) => {
         ) : null}
         <h2 className="card-title">{title}</h2>
         <p>{text}</p>
-        <p className="project__facts">{madeWith}</p>
+        <p className="project__facts project-card__stack">
+          {madeWith.split(', ').map((tool) => (
+            <span key={tool}>{tool}</span>
+          ))}
+        </p>
       </Link>
     </li>
   )

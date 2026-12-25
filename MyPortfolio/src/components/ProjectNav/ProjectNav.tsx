@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { PROJECTS } from '@utils/projects'
 import './ProjectNav.css'
 
-const PAGES = [{ to: '/pennypinch', name: 'PennyPinch' }, ...PROJECTS.map(({ slug, short }) => ({ to: `/projects/${slug}`, name: short }))]
+const PAGES = PROJECTS.map(({ slug, short }) => ({ to: `/projects/${slug}`, name: short }))
+PAGES.splice(1, 0, { to: '/pennypinch', name: 'PennyPinch' }) // second, as on the Projects page
 
 /** `at` is the address of the project being shown. */
 const ProjectNav = ({ at }: { at: string }) => {

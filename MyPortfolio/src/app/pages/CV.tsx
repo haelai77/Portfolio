@@ -1,5 +1,6 @@
 import '@css/CV.css'
 import { PageHeader, SectionIndex } from '@components/index'
+import { Link } from 'react-router-dom'
 import { education, experience, hobbies, links, projects, skills, type Role } from '../../utils/cv'
 
 const SECTIONS = [
@@ -10,11 +11,18 @@ const SECTIONS = [
   { id: 'hobbies', title: 'Hobbies' },
 ]
 
-/** A job, project or degree, with its dates across from it. */
-const CVHeading = ({ title, dates, promoted }: { title: string; dates: string; promoted?: boolean }) => (
+/** A job, project or degree, with its dates across from it. `link` is its page on this site. */
+const CVHeading = ({ title, dates, promoted, link }: { title: string; dates: string; promoted?: boolean; link?: string }) => (
   <div className="cv-heading">
     <h4>
       {title} {promoted ? <span className="tag">Promoted</span> : null}
+      {link ? (
+        <Link className="cv-heading__link" to={link.replace(links.site, '')} aria-label={`More about ${title}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 5H7a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-3M14 4h6v6M20 4l-9 9" />
+          </svg>
+        </Link>
+      ) : null}
     </h4>
     <span>{dates}</span>
   </div>
@@ -23,8 +31,7 @@ const CVHeading = ({ title, dates, promoted }: { title: string; dates: string; p
 /** What was done in a job or a project, and with what. */
 const CVRole = ({ dates, role, promoted, points, stack, link }: Role) => (
   <>
-    <CVHeading title={role} dates={dates} promoted={promoted} />
-    {link ? <a className="link" href={link}>{link.replace('https://', '')}</a> : null}
+    <CVHeading title={role} dates={dates} promoted={promoted} link={link} />
     <ul className="cv-points">
       {points.map((point) => (
         <li key={point}>{point}</li>
@@ -43,7 +50,7 @@ const CVRole = ({ dates, role, promoted, points, stack, link }: Role) => (
 /** The CV page: the words of cv.ts, with an index. */
 const CV = () => {
   return (
-    <main className="page page--indexed">
+    <main className="page page--indexed cv">
       <PageHeader eyebrow="Leo Lai" title="CV" />
 
       <div className="btn-row cv-links fade-up">

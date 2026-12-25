@@ -4,10 +4,11 @@ import ForecastCard from '@components/ProjectSketches/ForecastCard'
 import ScotlandYardCard from '@components/ProjectStories/ScotlandYardCard'
 import TimingChart from '@components/ProjectStories/TimingChart'
 import ProjectCard from '@components/ProjectSketches/ProjectCard'
-import { CRACKS, PROJECTS } from '@utils/projects'
+import { CRACKS, PROJECTS, type Project } from '@utils/projects'
 import type { ComponentProps } from 'react'
 import mixedImage from '../../assets/crack-segmentation/mixed-image.webp'
 import mixedMarked from '../../assets/crack-segmentation/mixed-marked.webp'
+import ankiMarked from '../../assets/projects/anki-marked.webp'
 import carsMoving from '../../assets/projects/ant-cars-moving.webp'
 import cars from '../../assets/projects/ant-cars.webp'
 import snail from '../../assets/projects/cyber-snail.webp'
@@ -26,6 +27,7 @@ const pair = (before: string, after: string, objectPosition?: string) => (
 /** The projects with real pictures. The rest have a drawing. */
 const PICTURES: Record<string, ComponentProps<typeof ProjectCard>['picture']> = {
   [CRACKS.slug]: pair(mixedImage, mixedMarked),
+  'chinese-practice-anki': <img src={ankiMarked} alt="" />,
   'risc-cpu-simulator': <TimingChart />,
   'ant-colony-routing': (playing) => <img src={playing ? carsMoving : cars} alt="" />,
   'scotland-yard-ai': <ScotlandYardCard />,
@@ -33,6 +35,19 @@ const PICTURES: Record<string, ComponentProps<typeof ProjectCard>['picture']> = 
   'cyber-snail': <img src={snail} alt="" />,
   'distributed-cellular-automaton': <img className="project-card__pixels" src={life} alt="" />,
 }
+
+const projectCards = (projects: Project[]) =>
+  projects.map((project) => (
+    <ProjectCard
+      key={project.slug}
+      to={`/projects/${project.slug}`}
+      title={project.title}
+      text={project.summary}
+      madeWith={project.madeWith}
+      sketch={project.slug}
+      picture={PICTURES[project.slug]}
+    />
+  ))
 
 const Projects = () => {
   return (
@@ -44,6 +59,7 @@ const Projects = () => {
       />
 
       <ul className="project-cards">
+        {projectCards(PROJECTS.slice(0, 1))}
         <ProjectCard
           to="/pennypinch"
           title="PennyPinch"
@@ -52,17 +68,7 @@ const Projects = () => {
           sketch="pennypinch"
           picture={<ForecastCard />}
         />
-        {PROJECTS.map((project) => (
-          <ProjectCard
-            key={project.slug}
-            to={`/projects/${project.slug}`}
-            title={project.title}
-            text={project.summary}
-            madeWith={project.madeWith}
-            sketch={project.slug}
-            picture={PICTURES[project.slug]}
-          />
-        ))}
+        {projectCards(PROJECTS.slice(1))}
       </ul>
     </main>
   )

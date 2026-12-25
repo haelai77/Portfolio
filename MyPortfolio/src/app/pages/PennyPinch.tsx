@@ -31,7 +31,7 @@ import PinDialog from '@components/PennyPinch/PinDialog'
 import VisitorNote from '@components/PennyPinch/VisitorNote'
 import HowItsBuilt from '@components/PennyPinch/HowItsBuilt'
 import WriteUp from '@components/PennyPinch/WriteUp'
-import { showHowItsBuilt } from '@utils/pennypinch/howItsBuilt'
+import { openAtHowItsBuilt, SECTION_ID, showHowItsBuilt } from '@utils/pennypinch/howItsBuilt'
 import './PennyPinch.css'
 
 const SYNC_AFTER_MS = 3_600_000 // opening the page syncs when the data is older than this
@@ -55,6 +55,8 @@ function syncSummary(results: SyncResult[]): string {
   const what = { reconnect_required: 'needs reconnecting', unavailable: 'is unavailable', failed: 'failed' }
   return problems.map((r) => `${r.bank} ${what[r.status as keyof typeof what]}`).join(' · ')
 }
+
+const CHRONOS_DOCS = 'https://amazon-science.github.io/chronos-forecasting/latest/chronos-2/quickstart/'
 
 /** "Thu 24 Dec". */
 const longDate = (day: string) =>
@@ -180,6 +182,10 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
     })
   }, [load, sync])
 
+  // A link to #how-its-built, such as the CV's, opens there.
+  const toHowItsBuilt = window.location.hash === `#${SECTION_ID}`
+  useEffect(() => (toHowItsBuilt ? openAtHowItsBuilt() : undefined), [toHowItsBuilt])
+
   /** Hiding is instant; showing asks for the PIN first. */
   const toggleHidden = () => (hidden ? setAskingPin(true) : setUnlocked(false))
 
@@ -224,7 +230,10 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
         title="PennyPinch"
         subtitle={
           <>
-            Forecasts my bank balance 30 days ahead from live open-banking data, with a rules engine and the Chronos-2
+            Forecasts my bank balance 30 days ahead from live open-banking data, with a rules engine and the{' '}
+            <a className="text-link" href={CHRONOS_DOCS} target="_blank" rel="noreferrer">
+              Chronos-2
+            </a>{' '}
             model side by side.{' '}
             <button type="button" className="text-link" onClick={showHowItsBuilt}>
               How it's built
@@ -310,7 +319,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
       <WriteUp />
       <ProjectNav at="/pennypinch" />
       {limited.length ? <SyncLimitSnackbar banks={limited} onDismiss={() => setLimited([])} /> : null}
-      {data?.kind === 'preview' ? <VisitorNote /> : null}
+      {data?.kind === 'preview' && !toHowItsBuilt ? <VisitorNote /> : null}
       {askingPin ? (
         <PinDialog
           onUnlock={() => {

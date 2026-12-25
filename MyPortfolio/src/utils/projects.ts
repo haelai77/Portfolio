@@ -20,11 +20,19 @@ export const CRACKS: Project = {
   title: 'Crack and Pore Segmentation',
   short: 'Crack Segmentation',
   summary:
-    'Semantic segmentation of cracks and pores in micrographs of 3D-printed metal. Cut processing from 17\u00a0minutes to 9\u00a0seconds per image and raised the crack Dice score from 0.49 to 0.80.',
+    'Semantic segmentation of cracks and pores in micrographs of 3D-printed metal. Raised the crack Dice score from 0.49 to 0.80, and handles images of over 300 megapixels.',
   madeWith: 'Python, PyTorch, DINOv2, Azure, Terraform',
 }
 
 export const PROJECTS: Project[] = [
+  {
+    slug: 'chinese-practice-anki',
+    title: 'Gemini-Assisted Chinese Practice for Anki',
+    short: 'Anki Add-on',
+    summary: 'Add-on for the flashcard app Anki that turns the words you have studied into translation exercises, written and marked by Gemini.',
+    madeWith: 'Python, JavaScript, Gemini API',
+    repo: `${GITHUB}/Anki-Gemini-Addon`,
+  },
   CRACKS,
   {
     slug: 'risc-cpu-simulator',

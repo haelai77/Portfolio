@@ -23,35 +23,38 @@ top ten in the cohort).
 
 **Associate Software / Machine Learning Engineer** (promoted) · Sep 2026 to present
 
-- Trained a defect segmentation model in PyTorch to replace a slower tool, with transfer learning from DINOv2. On optical
-  microscope images of unseen samples, its crack score (Dice) is 0.80 against 0.49.
-- It is also about 100 times faster, on a GPU rather than a CPU: a typical 42 MP image takes 9 seconds instead of 17 minutes,
-  and the largest, 317 MP, 55 seconds instead of 77 minutes.
-- Built it as a GPU microservice on Azure Container Apps jobs, scaled from a storage queue by KEDA and provisioned in Terraform.
-- Built the Azure DevOps pipelines for the company's internal AI agent, with separate development and production stages. They
-  test and deploy only the services that changed.
-- Building services that connect the agent to Slack, Atlassian and Microsoft 365, including sign-in, per-user access and
-  Terraform.
-- Migrating the agent to Amazon Bedrock AgentCore for data sovereignty.
-- Added Entra ID single sign-on and role-based access control to an internal Next.js dashboard.
+- Built a containerised GPU service, fed by an Azure queue, that finds cracks and pores in microscope images of 3D-printed
+  metal, at over 300 megapixels.
+  Wrote the Terraform to run it on Azure Container Apps, with scaling by KEDA.
+- Trained the PyTorch segmentation model it runs, with transfer learning from DINOv2. On optical microscope images of unseen
+  samples, its crack score (Dice) is 0.80 against 0.49 for the old tool.
+- Built a background job system in .NET with the transactional outbox pattern, so that large file deletions survive crashes and
+  server restarts.
+- Main developer of the company's AI agent. Built the services that connect it to internal data, Slack, Atlassian and
+  Microsoft 365, with sign-in and per-user access.
+- Built the agent's Azure DevOps pipelines, which test and deploy only the services that changed.
+- Designing a cloud-neutral version of the agent, to run on Amazon Bedrock AgentCore as well as Azure.
+- Represented the company's AI engineering to Series C investors, alongside the CEO and a managing director.
 
-Stack: .NET, Next.js, TypeScript, Python, PyTorch Lightning, ONNX, Azure, Azure DevOps, Terraform, Docker.
+Stack: Python, PyTorch, ONNX, MCP, .NET, SQL Server, Azure, Azure DevOps, Terraform, Docker.
 
 **Graduate Software / Machine Learning Engineer** · Sep 2025 to Sep 2026
 
 - Worked mainly on the company's internal data platform, for high-volume ingestion, statistical process control and
   monitoring in additive manufacturing.
 - Built its data analysis features full-stack in Blazor, ASP.NET Core, GraphQL, EF Core, SQL Server and Azure storage.
+- Designed the platform's queue-based image analysis pipeline, after jobs of nearly 6 minutes kept timing out. It runs on Azure
+  Container Apps, where KEDA scales it from 0 to 20 workers by queue length.
 - Integrated an AI agent into the platform that queries and analyses its data, on Azure AI Foundry with custom GraphQL tools
-  over MCP and sandboxed Python. Terraform deploys it to several regions.
-- Built an internal dashboard for the business development team in Next.js and TypeScript on live CRM data, with validated
-  integrations, financial metrics and currency conversion.
-- Built large-scale data pipelines in Airflow for ingestion, backfilling, cleansing, validation and experiment tracking.
-- Deployed segmentation models, which find cracks and pores in microscopy images, as an inference microservice on queue-driven Azure Container Apps jobs, and built the
-  pages and APIs that use it.
+  over MCP and sandboxed Python.
+- Cut the agent's tool connections from 12-27 seconds to under a second. Azure Functions passed each message through a storage
+  queue, so I moved the tools to stateless servers on Azure Container Apps.
+- Merged two Terraform codebases into one, covering live development and production environments.
+- Built an internal dashboard for the business development team in Next.js and TypeScript on live CRM data, with financial
+  metrics, currency conversion, and single sign-on and role-based access control through Entra ID.
 
-Stack: .NET, Blazor, EF Core, SQL Server, React, Next.js, TypeScript, GraphQL, REST, Python, PyTorch, Airflow, MLflow, Azure, Azure AI Foundry,
-Terraform, Docker, MCP.
+Stack: .NET, Blazor, EF Core, SQL Server, React, Next.js, TypeScript, GraphQL, REST, Python, PyTorch, MLflow, Azure,
+Azure AI Foundry, Terraform, Docker, MCP.
 
 ### University of Bristol
 
@@ -73,8 +76,12 @@ Terraform, Docker, MCP.
   investment accounts through open banking and forecasts my balance 30 days ahead, with a rules engine beside the
   Chronos-2 model, which runs in Docker on ONNX Runtime without PyTorch. GitHub Actions tests, builds and deploys it to
   an Oracle Cloud VM, behind Cloudflare Tunnel and Access with no open ports. Backtested every week since
-  mid-2022, where the rules engine beat naive, drift and TimesFM. Includes an AI guide that can query the data and find
+  mid-2022, where the rules engine beat Chronos-2 and TimesFM. Includes an AI guide that can query the data and find
   its way around the site. https://leo-j-lai.dev/pennypinch
+- **Gemini-assisted Chinese practice for Anki** (Python, JavaScript, Gemini API; 2026): an add-on for the flashcard app Anki that turns studied
+  words into translation exercises, written and marked by Gemini. The model can only choose between dictionary readings, so it
+  can't invent a pronunciation. Falls back to another model when one runs out of requests, and has over 110 automated tests.
+  https://leo-j-lai.dev/projects/chinese-practice-anki
 - **Portfolio landscape** (JavaScript, Canvas, Web Workers): an animated pixel-art Chinese landscape, generated entirely in the
   browser from a word. https://leo-j-lai.dev
 - **Industrial sand filter digital twin** (Python, Django, JavaScript, Google Cloud, Docker; Sep 2022 to May 2023): a web app built with Nijhuis Saur
@@ -105,15 +112,15 @@ Terraform, Docker, MCP.
 
 - **Languages:** Python, C#, TypeScript, JavaScript, SQL, Go, Java, C
 - **Full-stack:** .NET, ASP.NET Core, Blazor, EF Core, React, Next.js, GraphQL, FastAPI, Django, SQL Server, PostgreSQL, Tailwind CSS
-- **ML and AI:** PyTorch, Airflow, MLflow, LangGraph, MCP, Microsoft Agent Framework, ONNX, pandas, NumPy, computer vision, forecasting
+- **ML and AI:** Claude Code, Codex, MCP, PyTorch, MLflow, LangGraph, Microsoft Agent Framework, ONNX, pandas, NumPy, computer vision, forecasting
 - **Cloud and DevOps:** Azure, Azure AI Foundry, Azure Container Apps, Terraform, Docker, GitHub Actions, Azure DevOps, AWS, Google Cloud, Linux
 
 ## Hobbies
 
-Rock climbing, playing piano, art, and improving my Mandarin and Cantonese. On the site only, not in the PDF.
+Rock climbing, playing piano, art, and improving my Mandarin and Cantonese.
 
 ## Coming up
 
 <!-- Not for a CV yet: move these into Experience once they have shipped. -->
 
-- Deploying microservices on AWS.
+- Running the AI agent on Amazon Bedrock AgentCore.

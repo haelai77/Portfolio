@@ -5,7 +5,7 @@
 }
 
 .visitor-note__title {
-  margin: var(--space-4) 0 var(--space-2);
+  margin: 0 0 var(--space-2);
   font-size: var(--fs-h2);
   font-weight: 600;
 }
@@ -19,12 +19,4 @@
   justify-content: center;
   width: 100%;
   margin-top: var(--space-2);
-}
-
-.empty-wallet {
-  display: block;
-  width: 100%;
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-  image-rendering: pixelated;
 }

@@ -22,7 +22,7 @@ export const work = [
   },
   {
     title: 'Cloud and DevOps',
-    about: 'Infrastructure as code across regions, and pipelines that test and deploy only what changed.',
+    about: 'Infrastructure as code for development and production, workers that scale with their queue, and pipelines that test and deploy only what changed.',
     tools: [
       tech('Azure', 'azure'),
       tech('Terraform', 'terraform'),
@@ -32,8 +32,8 @@ export const work = [
   },
   {
     title: 'Data and databases',
-    about: 'Ingesting, backfilling and checking large datasets with Airflow, stored in PostgreSQL.',
-    tools: [tech('Airflow', 'apache-airflow'), tech('Python', 'python')],
+    about: 'Data models, queries and background jobs in SQL Server at work, and in PostgreSQL for my own projects.',
+    tools: [tech('C#', 'c-sharp'), tech('Python', 'python'), tech('Neon', 'neon')],
   },
   {
     title: 'AI agents',
@@ -48,9 +48,9 @@ export const work = [
     ],
   },
   {
-    title: 'Segmentation models in production',
+    title: 'Segmentation models',
     about:
-      'Finding defects in microscope images. I deployed ilastik models and my own PyTorch model as inference microservices: queue-driven Azure Container Apps jobs, with GPUs for the PyTorch one.',
+      'Finding defects in microscope images. I built the queue-based pipeline that runs them on Azure Container Apps, then trained a PyTorch model and built a GPU service for it.',
     tools: [
       tech('PyTorch', 'pytorch'),
       tech('Python', 'python'),
@@ -71,5 +71,5 @@ export const work = [
       tech('Neon', 'neon'),
     ],
   },
-  { title: 'Up next', about: 'Doing the same on AWS: microservices, and agents on Amazon Bedrock AgentCore.', tools: [] },
+  { title: 'Up next', about: 'A cloud-neutral version of the AI agent, to run on Amazon Bedrock AgentCore as well as Azure.', tools: [] },
 ]

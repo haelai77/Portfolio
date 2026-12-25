@@ -2,7 +2,7 @@
 
 .page--indexed {
   --index: 0rem;
-  max-width: min(52rem + var(--index), 100%);
+  max-width: min(var(--column, 52rem) + var(--index), 100%);
   padding-right: var(--index);
 }
 

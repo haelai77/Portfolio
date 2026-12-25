@@ -269,7 +269,7 @@ const CrackSegmentation = () => (
     <section id="deployment" tabIndex={-1} className="story">
       <h2 className="section-title">Deployment</h2>
       <p>
-        The model runs as a microservice on Azure Container Apps, provisioned with Terraform. Each uploaded image adds a message to
+        The model is packaged to run as a microservice on Azure Container Apps, with its infrastructure written in Terraform. Each uploaded image adds a message to
         a queue, and KEDA starts a GPU job for it. The service scales to zero when the queue is empty, so there is no idle GPU cost.
       </p>
       <figure className="story__figure">
@@ -290,7 +290,10 @@ const CrackSegmentation = () => (
       <ul>
         <li>The test set is small, at 20 images.</li>
         <li>Cracks remain the hardest class. They are a few pixels wide, so a one-pixel boundary error lowers Dice considerably.</li>
-        <li>GPU times were measured on a laptop RTX 4060, and will differ on the cloud GPU.</li>
+        <li>
+          GPU times are for the model alone on a laptop RTX 4060. On the same laptop, the finished service took about 45 seconds for a
+          typical image and 3.5 minutes for the largest.
+        </li>
       </ul>
     </section>
   </>

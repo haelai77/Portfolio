@@ -52,10 +52,37 @@
   justify-content: center;
 }
 
-/* On its project card. */
+/* On its project card, where it scales to fit. */
+.project-card__picture:has(.cycles) {
+  container-type: inline-size;
+}
+
 .project-card__picture .cycles {
-  align-content: center;
-  height: 100%;
-  padding: 0 var(--space-4);
+  grid-auto-rows: 1fr;
   gap: 0;
+  height: 100%;
+  padding: var(--space-2) var(--space-4);
+  font-size: min(0.875rem, 4.4cqi);
+  line-height: 1;
+}
+
+.project-card__picture .cycles > div {
+  grid-template-columns: 7.4em 1fr;
+}
+
+.project-card__picture .cycles dd {
+  height: 1.4em;
+}
+
+.project-card__picture .cycles i {
+  top: calc(50% - 1px);
+}
+
+.project-card__picture .cycles b {
+  inset-block: 15%;
+}
+
+.project-card__picture .cycles__scale span {
+  align-items: center;
+  height: 100%;
 }

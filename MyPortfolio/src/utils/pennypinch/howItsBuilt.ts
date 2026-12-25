@@ -114,3 +114,18 @@ export function showHowItsBuilt() {
   const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
   document.getElementById(SECTION_ID)?.scrollIntoView({ behavior })
 }
+
+/** Start the page at the section, and stay there while the forecast loads above it, until the reader moves. */
+export function openAtHowItsBuilt() {
+  const section = document.getElementById(SECTION_ID)
+  if (!section?.parentElement) return
+  const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+  const hold = new ResizeObserver(() => section.scrollIntoView())
+  const release = () => {
+    hold.disconnect()
+    moves.forEach((move) => window.removeEventListener(move, release))
+  }
+  hold.observe(section.parentElement)
+  moves.forEach((move) => window.addEventListener(move, release, { passive: true }))
+  return release
+}

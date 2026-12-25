@@ -20,28 +20,29 @@ export const experience: { org: string; about?: string; roles: Role[] }[] = [
         role: 'Associate Software / Machine Learning Engineer',
         promoted: true,
         points: [
-          'Trained a PyTorch vision model that cut a 317 MP microscope image from 77 minutes on CPU to 55 seconds on GPU.',
-          'Built it as a GPU microservice on Azure Container Apps, scaled from a queue by KEDA and set up in Terraform.',
-          'Set up Azure DevOps pipelines that test and deploy only the microservices that changed.',
-          'Raised the crack detection score (Dice) from 0.49 to 0.80 on unseen samples, with transfer learning from DINOv2.',
-          'Building integration services for Slack, Atlassian and Microsoft 365, with sign-in and per-user access.',
-          'Added Entra ID single sign-on and role-based access control to an internal Next.js dashboard.',
-          "Migrating the company's AI agent to Amazon Bedrock AgentCore for data sovereignty.",
+          "Built a containerised GPU service, fed by an Azure queue, that finds cracks in 300+ MP images of 3D-printed metal.",
+          "Trained the PyTorch segmentation model behind it, raising the crack score (Dice, out of 1) from 0.49 to 0.80.",
+          "Built a .NET job system (transactional outbox) so that large file deletions survive crashes or server restarts.",
+          "Main developer of the company's AI agent, connecting it to internal data, Slack, Atlassian and Microsoft 365.",
+          "Built the agent's CI/CD in Azure DevOps, testing and deploying only the services that changed.",
+          'Designing a cloud-neutral version of the agent, to run on Amazon Bedrock AgentCore as well as Azure.',
+          "Represented the company's AI engineering to Series C investors, alongside the CEO and a managing director.",
         ],
-        stack: ['Python', 'PyTorch', 'Next.js', 'TypeScript', 'Azure', 'Azure DevOps', 'AWS', 'Terraform', 'Docker'],
+        stack: ['Python', 'PyTorch', 'MCP', 'C#', 'SQL Server', 'Azure', 'Azure DevOps', 'Terraform', 'Docker'],
       },
       {
         dates: 'Sep 2025 — Sep 2026',
         role: 'Graduate Software / Machine Learning Engineer',
         points: [
-          'Worked on the internal data platform for high-volume ingestion, statistical process control and monitoring.',
-          'Built its data analysis pages full-stack in SQL Server, EF Core, GraphQL, ASP.NET Core and Blazor.',
-          'Deployed a queue-driven Azure microservice that finds defects in microscope images, with its APIs and pages.',
-          'Built Airflow pipelines to ingest, backfill, clean and validate high volumes of data.',
-          'Built a Next.js dashboard for the business development team, with live CRM data and financial metrics.',
-          'Integrated an AI agent into the platform to query and analyse its data, deployed across regions with Terraform.',
+          "Built data analysis features for an internal data platform in SQL Server, GraphQL, ASP.NET Core and Blazor.",
+          "Designed its queue-based image analysis pipeline, after jobs of nearly 6 minutes kept timing out.",
+          "Ran the pipeline on Azure Container Apps, with KEDA scaling it from 0 to 20 workers by queue length.",
+          "Integrated an AI agent into the platform, using MCP servers to query its GraphQL API and run sandboxed Python.",
+          "Cut the MCP servers' connection time from 12-27 seconds to under a second by moving to Azure Container Apps.",
+          "Merged two Terraform codebases into one, covering live development and production environments.",
+          "Built a Next.js dashboard on live CRM data, with single sign-on and RBAC through Entra ID.",
         ],
-        stack: ['C#', 'ASP.NET Core', 'Blazor', 'SQL Server', 'GraphQL', 'Next.js', 'Python', 'Airflow', 'Azure', 'Terraform'],
+        stack: ['C#', 'ASP.NET Core', 'Blazor', 'SQL Server', 'GraphQL', 'MCP', 'Next.js', 'Python', 'Azure', 'Terraform'],
       },
     ],
   },
@@ -76,25 +77,38 @@ export const projects: Role[] = [
   {
     dates: '2026',
     role: 'PennyPinch',
-    link: 'https://leo-j-lai.dev/pennypinch',
+    link: 'https://leo-j-lai.dev/pennypinch#how-its-built',
     points: [
-      'Built a personal finance app that combines bank transactions through open banking and forecasts 30 days ahead.',
+      'Built a personal finance app that collects my bank transactions through TrueLayer and forecasts 30 days ahead.',
       'Automated testing, image builds and deployment to an Oracle Cloud VM with GitHub Actions.',
-      'Dockerised the Chronos-2 forecasting model on ONNX Runtime, so it runs on a small CPU server without PyTorch.',
-      'Secured it with Cloudflare Tunnel and Access, no open ports, and bank tokens encrypted at rest.',
-      'Backtested the forecasts on every week since mid-2022: my rules engine beat naive, drift and TimesFM models.',
+      'Secured it behind a Cloudflare login, and encrypted the stored tokens that give access to my banks.',
+      'My rule-based forecast beat Chronos-2 and TimesFM in weekly backtests from mid-2022, so it is the main one.',
     ],
     stack: ['Python', 'FastAPI', 'PostgreSQL', 'React', 'TypeScript', 'Docker', 'GitHub Actions', 'Cloudflare'],
   },
   {
+    dates: '2026',
+    role: 'Gemini-Assisted Chinese Practice for Anki',
+    link: 'https://leo-j-lai.dev/projects/chinese-practice-anki',
+    points: [
+      'Built an add-on that turns studied flashcards into translation exercises, written and marked by an LLM.',
+      "Limited the LLM to choosing between dictionary readings, so that it can't invent a pronunciation.",
+      'Added automatic fallback between Gemini models when one runs out of requests, and over 110 automated tests.',
+    ],
+    stack: ['Python', 'Gemini API'],
+  },
+  {
     dates: 'Oct 2023 — Dec 2023',
     role: 'Distributed Cellular Automaton',
+    link: 'https://leo-j-lai.dev/projects/distributed-cellular-automaton',
     points: ['Built a parallel Game of Life on AWS EC2 that keeps running when workers or the network fail.'],
     stack: ['Go', 'AWS'],
   },
   {
     dates: 'Sep 2022 — May 2023',
     role: 'Industrial Sand Filter Digital Twin',
+    link: 'https://leo-j-lai.dev/projects/sand-filter-digital-twin',
+    siteOnly: true,
     points: [
       'Built a web app with Nijhuis Saur Industries to visualise prototype designs and simulations.',
       'Automated testing and deployment with GitHub Actions, Docker and Google Cloud.',
@@ -104,13 +118,12 @@ export const projects: Role[] = [
 ]
 
 export const skills = [
-  { label: 'Languages', items: ['C#', 'Python', 'TypeScript', 'JavaScript', 'SQL', 'Go', 'Java', 'C'] },
-  { label: 'Full-stack', items: ['ASP.NET Core', 'Blazor', 'EF Core', 'React', 'Next.js', 'GraphQL', 'FastAPI', 'Django', 'Tailwind'] },
-  { label: 'Data and ML', items: ['SQL Server', 'PostgreSQL', 'Airflow', 'pandas', 'PyTorch', 'MLflow', 'ONNX', 'MCP'] },
-  { label: 'Cloud and DevOps', items: ['Azure', 'Terraform', 'Docker', 'GitHub Actions', 'Azure DevOps', 'AWS', 'Google Cloud', 'Linux'] },
+  { label: 'AI and data', items: ['Claude Code', 'Codex', 'MCP', 'Azure AI Foundry', 'PyTorch', 'SQL Server', 'PostgreSQL'] },
+  { label: 'Languages', items: ['Python', 'C#', 'TypeScript', 'SQL (previously Go, Java and C)'] },
+  { label: 'Cloud and infrastructure', items: ['Terraform', 'Azure', 'Docker', 'KEDA', 'Azure DevOps', 'GitHub Actions'] },
+  { label: 'Full-stack', items: ['ASP.NET Core', 'Blazor', 'EF Core', 'GraphQL', 'Next.js', 'React', 'FastAPI'] },
 ]
 
-/** For the page only: the PDF has no room to spare. */
 export const hobbies = ['Rock climbing', 'Playing piano', 'Art', 'Improving my Mandarin and Cantonese']
 
 export const education = [

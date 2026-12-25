@@ -1,17 +1,9 @@
-/* The projects: two large, then three to a row. */
+/* The projects, four to a row where there's room. */
 .project-cards {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-8) var(--space-5);
   list-style: none;
-}
-
-.project-card {
-  grid-column: span 2;
-}
-
-.project-card:nth-child(-n + 2) {
-  grid-column: span 3;
 }
 
 .project-card a {
@@ -77,10 +69,36 @@
   border-radius: 2px;
 }
 
+.forecast-card {
+  container-type: inline-size;
+}
+
+@container (max-width: 280px) {
+  .project-card .forecast-card p {
+    gap: var(--space-2);
+    left: var(--space-3);
+    font-size: 0.7rem;
+  }
+}
+
 .project-card p {
   margin-top: var(--space-1);
   color: var(--text-muted);
   text-wrap: pretty;
+}
+
+/* What it was made with, each lightly underlined. */
+.project-card .project-card__stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.project-card__stack span {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  text-underline-offset: 4px;
 }
 
 /* The same metal, plain on the left and marked on the right. Pointing at it marks it all. */
@@ -101,27 +119,22 @@
   clip-path: inset(0);
 }
 
-/* With two left for the last row, they share it. */
-@media (min-width: 1001px) {
-  .project-card:nth-child(3n):nth-last-child(2),
-  .project-card:nth-child(3n):nth-last-child(2) + li {
-    grid-column: span 3;
+@media (max-width: 1200px) {
+  .project-cards {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (max-width: 1000px) {
-  .project-card {
-    grid-column: span 3;
+  .project-cards {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 600px) {
   .project-cards {
+    grid-template-columns: 1fr;
     gap: var(--space-6);
-  }
-
-  .project-card:nth-child(n) {
-    grid-column: 1 / -1;
   }
 }
 
