@@ -26,9 +26,15 @@ const job = ({ dates, role, promoted, points, stack }: Role, mark: string) => [
   `\\textit{Stack: ${tex(stack.join(', '))}}\\par`,
 ]
 
+/** A project's title, which leads to its page. */
+const title = (role: string, url?: string) => {
+  const words = `\\textbf{${tex(role)}}`
+  return url ? `\\href{${url.replace('#', '\\#')}}{${words}}` : words
+}
+
 /** A project: the same, with a link to its page and its tools beside its title to save a line. */
 const project = ({ dates, role, points, stack, link: url }: Role) => [
-  `\\textbf{${tex(role)}}${url ? ` \\linkicon{${url.replace('#', '\\string#')}}` : ''} \\textbar{} \\textit{${tex(stack.join(', '))}}\\hfill ${tex(dates)}\\par\\nopagebreak`,
+  `${title(role, url)}${url ? ` \\linkicon{${url.replace('#', '\\string#')}}` : ''} \\textbar{} \\textit{${tex(stack.join(', '))}}\\hfill ${tex(dates)}\\par\\nopagebreak`,
   ...bullets(points),
 ]
 
