@@ -83,8 +83,8 @@
 .change--switches .change__figure {
   grid-area: 1 / 1;
   transition:
-    opacity 0.25s ease 0.2s,
-    transform 0.25s ease 0.2s;
+    opacity 0.12s ease 0.08s,
+    transform 0.12s ease 0.08s;
 }
 
 .change--switches .change__figure--away {

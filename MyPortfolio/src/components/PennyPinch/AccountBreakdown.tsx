@@ -13,7 +13,7 @@ type Props = {
 }
 
 const SIZE = 200
-const SWITCH_MS = 4000 // how long the changes stay as a percentage, then as an amount
+const SWITCH_MS = 2000 // how long the changes stay as a percentage, then as an amount
 const PERIODS: Period[] = ['day', 'week', 'month', 'year']
 
 /** Where the money sits: a ring split by account, with the total in the middle, beside a list of
