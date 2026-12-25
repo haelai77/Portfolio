@@ -19,7 +19,8 @@ import './Chat.css'
 
 const MONEY_IDEAS = ['Where did my money go last month?', 'Chart my spending by month', 'Which subscriptions do I pay for?']
 const PAGE_IDEAS = ['Sum up this page', ...MONEY_IDEAS.slice(0, 2)]
-const GUIDE_IDEAS = ['Who is Leo?', 'What has Leo built?', 'Take me to the CV', 'What can I do on this site?']
+const GUIDE_IDEAS = ['Who is Leo?', 'What has Leo built?']
+const GUIDE_PLACES = ['CV', 'PennyPinch', 'Anki add-on'] // pages it offers to open
 const PAGE_TEXT_MAX = 12_000 // characters of a page sent with a question
 
 // Links and pictures in an answer could carry my data to another site, so neither is drawn.
@@ -201,8 +202,7 @@ const Chat = ({ open, onClose, onAway, busy, setBusy, owner, unlocked, onUnlock,
             <div className="chat__ideas">
               {unlocked ? null : (
                 <p>
-                  Hi! I'm the guide to this site. Ask me about Leo's work and projects, or tell me what you're after and
-                  I'll take you there.
+                  Hi! I'm the guide to this site. I can answer questions about Leo, and open any page or project for you.
                 </p>
               )}
               {ideas.map((idea) => (
@@ -210,6 +210,19 @@ const Chat = ({ open, onClose, onAway, busy, setBusy, owner, unlocked, onUnlock,
                   {idea}
                 </button>
               ))}
+              {unlocked ? null : (
+                <>
+                  <p className="chat__places">Or let me take you to a page:</p>
+                  {GUIDE_PLACES.map((place) => (
+                    <button key={place} type="button" onClick={() => send(`Take me to the ${place} page`)}>
+                      {place}
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                  ))}
+                </>
+              )}
             </div>
           )}
           {turns.map((turn, t) => {
