@@ -1,7 +1,7 @@
 import '@css/CV.css'
 import { PageHeader, SectionIndex } from '@components/index'
 import { Link } from 'react-router-dom'
-import { education, experience, hobbies, links, projects, skills, type Role } from '../../utils/cv'
+import { education, experience, headline, hobbies, links, projects, skills, type Role } from '../../utils/cv'
 
 const SECTIONS = [
   { id: 'skills', title: 'Skills' },
@@ -51,7 +51,7 @@ const CVRole = ({ dates, role, promoted, points, stack, link }: Role) => (
 const CV = () => {
   return (
     <main className="page page--indexed cv">
-      <PageHeader eyebrow="Leo Lai" title="CV" />
+      <PageHeader eyebrow="Leo Lai" title="CV" subtitle={headline} />
 
       <div className="btn-row cv-links fade-up">
         <a className="btn btn--primary" href={`mailto:${links.email}`}>Email</a>

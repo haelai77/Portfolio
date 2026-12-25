@@ -1,5 +1,7 @@
 /** What the CV says, for the page and for the LaTeX. The short version of /cv.md at the top of the repo: change that first. */
 
+export const headline = 'Full-Stack Software & Machine Learning Engineer'
+
 export const links = {
   email: 'leojacklai.work@gmail.com',
   linkedin: 'https://www.linkedin.com/in/leo-j-lai/',
@@ -26,6 +28,7 @@ export const experience: { org: string; about?: string; roles: Role[] }[] = [
           "Main developer of the company's AI agent, linking it to Slack, Atlassian and Microsoft 365 with per-user access.",
           "Built the agent's CI/CD in Azure DevOps, testing and deploying only the services that changed.",
           'Designing a cloud-neutral version of the agent, to run on Amazon Bedrock AgentCore as well as Azure.',
+          "Develop with Claude Code and Codex, guided by coding rules I wrote into the team's repositories.",
           "Represented the company's AI engineering to Series C investors, alongside the CEO and a managing director.",
         ],
         stack: ['Python', 'PyTorch', 'MCP', 'C#', 'SQL Server', 'Azure', 'Azure DevOps', 'Terraform', 'Docker'],
@@ -34,10 +37,10 @@ export const experience: { org: string; about?: string; roles: Role[] }[] = [
         dates: 'Sep 2025 — Sep 2026',
         role: 'Graduate Software / Machine Learning Engineer',
         points: [
-          "Built data analysis features for an internal data platform in SQL Server, GraphQL, ASP.NET Core and Blazor.",
+          "Built full-stack features for an internal data platform: Blazor pages with charts, GraphQL APIs and SQL Server.",
           "Designed its queue-based image analysis pipeline, after jobs of nearly 6 minutes kept timing out.",
           "Ran the pipeline on Azure Container Apps, with KEDA scaling it from 0 to 20 workers by queue length.",
-          "Integrated an AI agent into the platform, using MCP servers to query its GraphQL API and run sandboxed Python.",
+          "Built an AI chat page into the platform, using MCP servers to query its GraphQL API and run sandboxed Python.",
           "Cut MCP connection times from 12-27 seconds to under one, by moving from Azure Functions to Container Apps.",
           "Merged two Terraform codebases into one, covering live development and production environments.",
           "Built a Next.js dashboard on live CRM data, with single sign-on and RBAC through Entra ID.",
@@ -101,6 +104,7 @@ export const projects: Role[] = [
     dates: 'Oct 2023 — Dec 2023',
     role: 'Distributed Cellular Automaton',
     link: 'https://leo-j-lai.dev/projects/distributed-cellular-automaton',
+    siteOnly: true,
     points: ['Built a parallel Game of Life on AWS EC2 that keeps running when workers or the network fail.'],
     stack: ['Go', 'AWS'],
   },

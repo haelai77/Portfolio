@@ -1,6 +1,6 @@
 /** The CV as LaTeX, written from the same words as the page. cvPdf.ts, beside the Vite config, turns it into /cv.pdf. */
 
-import { education, experience, hobbies, links, projects, skills, type Role } from './cv'
+import { education, experience, headline, hobbies, links, projects, skills, type Role } from './cv'
 
 const SPECIAL: Record<string, string> = {
   '\\': '\\textbackslash{}',
@@ -63,7 +63,8 @@ export function cvLatex() {
     '\\begin{document}',
     '\\small\\raggedright\\hyphenpenalty=10000\\exhyphenpenalty=10000', // never split a word across lines
     '{\\centering',
-    '  {\\huge\\bfseries\\scshape Leo Lai}\\\\[4pt]',
+    '  {\\huge\\bfseries\\scshape Leo Lai}\\\\[3pt]',
+    `  {\\normalsize ${tex(headline)}}\\\\[3pt]`,
     `  ${[`mailto:${links.email}`, links.site, links.linkedin, links.github].map(link).join(' \\enspace\\textperiodcentered\\enspace{} ')}\\par}`,
     '\\section*{Skills}',
     ...skills.map(({ label, items }) => `\\textbf{${tex(label)}}: ${tex(items.join(', '))}\\par`),

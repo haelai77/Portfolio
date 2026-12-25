@@ -4,7 +4,7 @@
 
 # Leo Lai
 
-Software engineer: full-stack, data and machine learning · UK
+Full-stack software and machine learning engineer · UK
 
 - Email: leojacklai.work@gmail.com
 - Site: https://leo-j-lai.dev
@@ -34,6 +34,7 @@ top ten in the cohort).
   Microsoft 365, with sign-in and per-user access.
 - Built the agent's Azure DevOps pipelines, which test and deploy only the services that changed.
 - Designing a cloud-neutral version of the agent, to run on Amazon Bedrock AgentCore as well as Azure.
+- Develops with Claude Code and Codex, guided by coding rules written into the team's repositories.
 - Represented the company's AI engineering to Series C investors, alongside the CEO and a managing director.
 
 Stack: Python, PyTorch, ONNX, MCP, .NET, SQL Server, Azure, Azure DevOps, Terraform, Docker.
@@ -42,10 +43,11 @@ Stack: Python, PyTorch, ONNX, MCP, .NET, SQL Server, Azure, Azure DevOps, Terraf
 
 - Worked mainly on the company's internal data platform, for high-volume ingestion, statistical process control and
   monitoring in additive manufacturing.
-- Built its data analysis features full-stack in Blazor, ASP.NET Core, GraphQL, EF Core, SQL Server and Azure storage.
+- Built its data analysis features full-stack, from interactive pages with charts, data grids and batch image upload to the
+  APIs and database, in Blazor, ASP.NET Core, GraphQL, EF Core, SQL Server and Azure storage.
 - Designed the platform's queue-based image analysis pipeline, after jobs of nearly 6 minutes kept timing out. It runs on Azure
   Container Apps, where KEDA scales it from 0 to 20 workers by queue length.
-- Integrated an AI agent into the platform that queries and analyses its data, on Azure AI Foundry with custom GraphQL tools
+- Built an AI chat page into the platform, with saved conversations and file downloads, for an agent that queries and analyses its data, on Azure AI Foundry with custom GraphQL tools
   over MCP and sandboxed Python.
 - Cut the agent's MCP connection times from 12-27 seconds to under one, by moving its tools from Azure Functions to stateless
   servers on Azure Container Apps.
