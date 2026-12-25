@@ -82,9 +82,9 @@ export const projects: Role[] = [
     role: 'PennyPinch',
     link: 'https://leo-j-lai.dev/pennypinch#how-its-built',
     points: [
-      'Built a personal finance app that collects my bank transactions through TrueLayer and forecasts 30 days ahead.',
-      'Automated testing, image builds and deployment to an Oracle Cloud VM with GitHub Actions.',
-      'Secured it behind a Cloudflare login, and encrypted the stored tokens that give access to my banks.',
+      'Built a finance app that pulls my transactions from an open banking API (TrueLayer) and forecasts 30 days ahead.',
+      'Automated testing, deployment to an Oracle Cloud VM and nightly encrypted backups with GitHub Actions.',
+      'Connected my banks with OAuth 2.0, encrypting the stored tokens, and secured the app behind a Cloudflare login.',
       'My rule-based forecast beat Chronos-2 and TimesFM in weekly backtests from mid-2022, so it is the main one.',
     ],
     stack: ['Python', 'FastAPI', 'PostgreSQL', 'React', 'TypeScript', 'Docker', 'GitHub Actions', 'Cloudflare'],
