@@ -5,15 +5,18 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import fs from 'fs';
 import { cvPdf } from './cvPdf';
+import { ALL_PAGES } from './src/utils/pages';
 
-// Mirror index.html to 404.html so SPA (BrowserRouter) deep links resolve on
-// GitHub Pages instead of returning a hard 404.
-const spa404Fallback = (): Plugin => ({
-  name: 'spa-404-fallback',
+// GitHub Pages only finds real files, and answers 404 for any other address. So every page gets a
+// copy of index.html (/cv is cv.html), and the router draws the right one. 404.html is for the rest.
+const pageFiles = (): Plugin => ({
+  name: 'page-files',
   closeBundle() {
-    const indexHtml = path.resolve(__dirname, 'dist/index.html');
-    if (fs.existsSync(indexHtml)) {
-      fs.copyFileSync(indexHtml, path.resolve(__dirname, 'dist/404.html'));
+    const dist = path.resolve(__dirname, 'dist');
+    if (!fs.existsSync(`${dist}/index.html`)) return;
+    for (const page of ['/404', ...ALL_PAGES.map((p) => p.path).filter((p) => p !== '/')]) {
+      fs.mkdirSync(path.dirname(dist + page), { recursive: true });
+      fs.copyFileSync(`${dist}/index.html`, `${dist}${page}.html`);
     }
   },
 });
@@ -28,7 +31,7 @@ export default defineConfig({
     tsconfigPaths({
       projects: ['tsconfig.app.json'] // ensure it points to the right TS config
     }),
-    spa404Fallback(),
+    pageFiles(),
     cvPdf(),
   ],
   resolve: {
