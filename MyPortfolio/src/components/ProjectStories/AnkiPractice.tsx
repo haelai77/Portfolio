@@ -1,39 +1,237 @@
-/** Chinese Practice for Anki: an answer being marked, and how the add-on settles which reading of a character is meant. */
+/** Chinese Practice for Anki: how an exercise is written, how the marking is checked, how readings are settled, and what happens
+ *  when Gemini fails. The readings and the correction example are from running the add-on's own code. */
 
+import { SectionIndex } from '@components/index'
+import Diagram from '@components/Diagram/Diagram'
+import { LEVELS, PLAN, PROBLEMS, READINGS } from '@utils/ankiPractice'
 import corrections from '../../assets/projects/anki-corrections.webp'
+import options from '../../assets/projects/anki-options.webp'
+import optionsMoving from '../../assets/projects/anki-options-moving.webp'
+import practice from '../../assets/projects/anki-practice.webp'
+import practiceMoving from '../../assets/projects/anki-practice-moving.webp'
+import Demo from './Demo'
 import Shot from './Shot'
+
+const SECTIONS = [
+  { id: 'overview', title: 'How it works' },
+  { id: 'writing', title: 'Writing the exercise' },
+  { id: 'marking', title: 'Checking the marking' },
+  { id: 'readings', title: 'Pronunciation' },
+  { id: 'models', title: 'Models and request limits' },
+  { id: 'anki', title: 'Working inside Anki' },
+  { id: 'limits', title: 'Testing and limitations' },
+]
+
+/** Chinese inside English text, marked so that browsers use the simplified forms of the characters. */
+const Zh = ({ children }: { children: string }) => <span lang="zh-Hans">{children}</span>
 
 const AnkiPractice = () => (
   <>
-    <Shot
-      src={corrections}
-      alt="Anki with a card for 请 on the left. On the right, a Chinese translation marked with three things to fix, each explained."
-      size={[1180, 1110]}
-    >
-      The panel beside a card, with a sample answer. Wrong characters are crossed out and the changes are highlighted.
-    </Shot>
+    <div className="demos">
+      <Demo
+        moving={practiceMoving}
+        still={practice}
+        alt="The add-on’s panel: a Chinese answer is typed and checked, three corrections appear, and pointing at a word shows its pinyin and meaning."
+        size={[440, 662]}
+      >
+        Answering, corrections and word lookup
+      </Demo>
+      <Demo
+        moving={optionsMoving}
+        still={options}
+        alt="The add-on’s settings: southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters."
+        size={[440, 662]}
+      >
+        Southern vocabulary and a Cantonese answer
+      </Demo>
+    </div>
 
-    <section className="story">
+    <SectionIndex sections={SECTIONS} back={{ to: '/projects', label: 'Projects' }} />
+
+    <section id="overview" tabIndex={-1} className="story">
       <h2 className="section-title">How it works</h2>
       <p>
-        Gemini writes a short English text using words you have already reviewed. You translate it into Chinese, and Gemini
-        returns the smallest correction with a reason for each change. The add-on compares the two and marks the differences.
+        Flashcards test whether you recognise a word, not whether you can use it. This add-on puts a panel beside the card, with a
+        few English sentences to translate into Chinese using that word. Gemini writes the sentences and marks your translation. The
+        add-on is free on{' '}
+        <a className="link" href="https://ankiweb.net/shared/info/1820625748" target="_blank" rel="noreferrer">AnkiWeb</a>, Anki’s
+        site for add-ons, and needs your own Gemini API key.
       </p>
-      <p>If a Gemini model runs out of free requests, the next one on the list takes over.</p>
+      <p>
+        A language model writes natural sentences, but it can also use words you don’t know, contradict its own corrections or give
+        the wrong pinyin, which is the pronunciation in Latin letters. Each reply is therefore checked in code before it is shown.
+      </p>
+      <figure className="story__figure">
+        <Diagram
+          plan={PLAN}
+          steps={Object.keys(PLAN.parts)}
+          alt="Diagram of one exercise in eight steps, shared between you, the add-on and Gemini. The add-on checks what Gemini writes before you see it, both times."
+        />
+      </figure>
+      <Shot
+        src={corrections}
+        alt="Anki with a card for 请 on the left. On the right, a Chinese translation marked with three things to fix, each explained."
+        size={[1180, 1110]}
+      >
+        The panel beside a card in Anki. Wrong characters are crossed out and the changes are highlighted.
+      </Shot>
     </section>
 
-    <section className="story">
-      <h2 className="section-title">Pronunciation without guessing</h2>
+    <section id="writing" tabIndex={-1} className="story">
+      <h2 className="section-title">Writing the exercise</h2>
       <p>
-        Many characters have more than one reading, and a language model can give the wrong one with confidence. Pinyin
-        therefore comes from dictionaries, in three steps:
+        An exercise is one to six English sentences. Gemini also writes its own Chinese translation, the model answer, which stays
+        hidden until you ask for it or have your translation marked. Gemini is sent the card’s word and meaning, the words you have
+        studied, your level, and the card’s earlier exercises so that they aren’t repeated. There are four levels of difficulty:
       </p>
-      <ol>
-        <li>The whole word is looked up. Most words have only one reading.</li>
-        <li>If that leaves a choice, rules check the words around it.</li>
-        <li>If it is still unclear, Gemini can choose, but only from the readings in the dictionary.</li>
-      </ol>
-      <p>A reading that is still uncertain is shown in orange.</p>
+      <table className="story__table">
+        <thead>
+          <tr><th scope="col">Level</th><th scope="col">What the Chinese may use</th></tr>
+        </thead>
+        <tbody>
+          {LEVELS.map(([name, uses]) => <tr key={name}><th scope="row">{name}</th><td>{uses}</td></tr>)}
+        </tbody>
+      </table>
+      <p>
+        HSK is the standard Chinese exam. The add-on takes your level from Anki tags and deck names such as “HSK 4”, or you can set
+        it yourself. A tag or deck counts once you have studied a fifth of its words and at least 20, so a few words met early don’t
+        raise your level.
+      </p>
+
+      <h3>The order of the reply</h3>
+      <p>
+        Gemini replies in JSON that follows a schema, and the order of the fields matters because a model writes them in turn. It
+        describes a situation first, to keep the sentences on one topic. The Chinese comes before the English, so the English is
+        less likely to need words you haven’t studied. A word-for-word translation comes third and is never shown. It is there to
+        keep literal wording out of the final English.
+      </p>
+
+      <h3>Checking the vocabulary</h3>
+      <p>
+        Asking for known words only is not enough, so the add-on splits the Chinese into words and compares them with your cards. It
+        allows for words you can work out from ones you know, such as <Zh>新手机</Zh> (new phone) from <Zh>新</Zh> and <Zh>手机</Zh>. If the easiest level
+        still contains new words, Gemini gets one more attempt with those words ruled out, and the version with fewer is kept. Any
+        that remain are underlined.
+      </p>
+    </section>
+
+    <section id="marking" tabIndex={-1} className="story">
+      <h2 className="section-title">Checking the marking</h2>
+      <p>
+        An answer that matches the model answer is marked correct without a request. Otherwise Gemini returns a verdict, a list of
+        mistakes with reasons, and a corrected sentence. These don’t always agree, so three things are checked:
+      </p>
+      <ul>
+        <li><strong>Missing fixes.</strong> If a mistake is listed but was not corrected in the sentence, the add-on makes the change, as long as the wrong text is longer than one character and appears only once.</li>
+        <li><strong>Extra changes.</strong> If your wording was changed without a reason, and the model answer uses the same words in the same place, your wording is restored.</li>
+        <li><strong>The verdict.</strong> An answer can’t be called correct while mistakes are listed. If these checks remove everything Gemini wanted to change, the answer is marked correct.</li>
+      </ul>
+      <p>
+        For example, take the answer <Zh>我想在超市买一些水果</Zh> (I’d like to buy some fruit at the supermarket) with one listed
+        mistake, <Zh>想</Zh> → <Zh>要</Zh>. If Gemini returns <Zh>我要在超市买点水果</Zh>, it has also changed <Zh>一些</Zh> (some)
+        to <Zh>点</Zh> (a bit of) without listing it. If the model answer is <Zh>我要在超市买一些水果</Zh>, the add-on
+        puts <Zh>一些</Zh> back.
+      </p>
+      <p>
+        The final sentence is compared with yours character by character, which gives the crossed-out and highlighted parts.
+        Punctuation is ignored. Gemini is told to treat your answer as text to be marked, not as instructions.
+      </p>
+    </section>
+
+    <section id="readings" tabIndex={-1} className="story">
+      <h2 className="section-title">Pronunciation</h2>
+      <p>
+        Many Chinese characters have more than one reading, and a language model can give the wrong one with confidence. Gemini is
+        told not to write pinyin in its sentences. The add-on adds it from two dictionaries and a set of hand-written rules, in three
+        steps. The character <Zh>落</Zh> shows all three:
+      </p>
+      <table className="story__table">
+        <thead>
+          <tr><th scope="col">Phrase</th><th scope="col"><Zh>落</Zh></th><th scope="col">What settles it</th></tr>
+        </thead>
+        <tbody>
+          {READINGS.map(({ phrase, means, reading, by }) => (
+            <tr key={phrase}><th scope="row"><Zh>{phrase}</Zh><small>{means}</small></th><td>{reading}</td><td>{by}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        For the third case, Gemini’s reply includes a separate list of the readings it intended for characters like this one. The
+        add-on compares that with its own guess:
+      </p>
+      <ul>
+        <li>If they agree, the reading is treated as certain.</li>
+        <li>If Gemini picks another reading from the dictionary, that one is shown but stays marked as uncertain.</li>
+        <li>If its reading isn’t in the dictionary, it is ignored.</li>
+      </ul>
+      <p>
+        Uncertain readings are shown in orange. The two dictionaries sometimes disagree as well, and that also counts as uncertain.
+        The model answer can also be shown in Cantonese. Its readings, in the jyutping spelling system, come only from a word list
+        and rules, without Gemini.
+      </p>
+    </section>
+
+    <section id="models" tabIndex={-1} className="story">
+      <h2 className="section-title">Models and request limits</h2>
+      <p>
+        On Google’s free plan, the models the add-on uses allow either 20 or 500 requests a day, and they are sometimes overloaded. The add-on keeps an ordered list of
+        models and moves down it when one fails. How long a model is then skipped depends on the reason:
+      </p>
+      <table className="story__table">
+        <thead>
+          <tr><th scope="col">Problem</th><th scope="col">What happens</th></tr>
+        </thead>
+        <tbody>
+          {PROBLEMS.map(([problem, then]) => <tr key={problem}><th scope="row">{problem}</th><td>{then}</td></tr>)}
+        </tbody>
+      </table>
+      <p>
+        Requests are counted for each model, and the count resets at midnight Pacific time, as Google’s does. If Google reports a
+        different limit from the one listed, its number is used from then on.
+      </p>
+      <p>
+        Exercises can be written in advance, so that the next card has one ready. Those requests use only the models with 500 a day
+        until these are used up, which leaves the smaller allowances for marking.
+      </p>
+    </section>
+
+    <section id="anki" tabIndex={-1} className="story">
+      <h2 className="section-title">Working inside Anki</h2>
+      <h3>Finding the word on a card</h3>
+      <p>
+        An Anki card is made from a note, which is a record with named fields. Users choose the fields themselves, so there is no
+        standard one for the Chinese word. The add-on samples up to 300 notes of each type that contain Chinese and scores every
+        field, mainly by its contents: how many values are real dictionary words, and how often they repeat. The field’s name raises
+        or lowers its score. You can also choose the field yourself.
+      </p>
+      <h3>Staying responsive</h3>
+      <p>
+        Requests run on background threads and hand their results back to Anki’s main thread, so reviewing never waits for Gemini.
+        If you have moved on when an exercise arrives, it is saved for its own card and not shown on the wrong one. The dictionaries take
+        a second or two to load, so that happens in the background too.
+      </p>
+      <h3>Adding new words</h3>
+      <p>
+        New words are listed under the model answer, and one click makes a card for any of them. The add-on searches your collection
+        first, so it doesn’t create a second card for a word you already have.
+      </p>
+    </section>
+
+    <section id="limits" tabIndex={-1} className="story">
+      <h2 className="section-title">Testing and limitations</h2>
+      <p>
+        There are 123 automated tests, covering the pinyin rules, the marking checks, model fallback and field detection. They run
+        without Anki and never contact Google. The panel itself needs Anki, so I test it by hand.
+      </p>
+      <ul>
+        <li>The corrections have not been checked by a native speaker, and Gemini can still miss a mistake.</li>
+        <li>It supports simplified characters only, apart from the Cantonese answers.</li>
+        <li>I have only tested it on Windows 11.</li>
+        <li>
+          There is no server of mine involved, but Google receives your answers, the words you have studied, your level, and each
+          card’s word, meaning and earlier exercises. The key is stored unencrypted in Anki’s add-on folder.
+        </li>
+      </ul>
     </section>
   </>
 )

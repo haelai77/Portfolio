@@ -178,6 +178,11 @@
   fill: var(--c);
   stroke: none;
 }
+.cv-links .cv-links__logo[data-thin] {
+  overflow: visible;
+  stroke: var(--c);
+  stroke-width: 1;
+}
 
 /* Phones: two rows of two. */
 @media (max-width: 600px) {

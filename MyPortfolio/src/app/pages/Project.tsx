@@ -19,7 +19,7 @@ import ScotlandYard from '@components/ProjectStories/ScotlandYard'
 import { CRACKS, PROJECTS } from '@utils/projects'
 
 /** The ones without sections to index. */
-const SHORT = ['chinese-practice-anki', 'sand-filter-digital-twin', 'pgm-compression']
+const SHORT = ['sand-filter-digital-twin', 'pgm-compression']
 
 const STORIES: Record<string, ComponentType> = {
   [CRACKS.slug]: CrackSegmentation,

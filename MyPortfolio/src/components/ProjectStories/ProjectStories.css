@@ -97,6 +97,81 @@
   border-color: var(--accent);
 }
 
+/* Recordings side by side. Each has one line under it: what it shows, and a button to stop it. */
+.demos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4);
+  max-width: 900px; /* the recordings' own size, two across */
+}
+
+.demo > figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: none;
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.demo button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -10px; /* so that the icon lines up with the picture's edge */
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.demo button:hover {
+  color: var(--accent);
+}
+
+.demo svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A table of words, not of results. */
+.story__table {
+  width: min(100%, 44rem);
+  border-collapse: collapse;
+}
+
+.story__table :is(th, td) {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.story__table thead th {
+  font-size: var(--fs-small);
+}
+
+.story__table tbody th {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.story__table small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
 /* Pictures side by side, small enough on a phone to still be compared at a glance. */
 .pictures {
   display: grid;

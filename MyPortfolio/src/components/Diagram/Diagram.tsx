@@ -22,14 +22,22 @@ function path(along: Link['along']): string {
 }
 
 /** One part: its icon, name and note. They sit in a row, or one above another in a tall part. */
-const Tile = ({ part: { name, note, icon, at: [x, y, w, h = TILE] }, lit }: { part: Part; lit: boolean }) => {
+const Tile = ({ part: { step, name, note, icon, at: [x, y, w, h = TILE] }, lit }: { part: Part; lit: boolean }) => {
   const tall = h > TILE
-  const [iconX, iconY] = tall ? [x + w / 2 - 16, y + h / 2 - 46] : [x + 14, y + 14]
-  const [textX, textY] = tall ? [x + w / 2, y + h / 2 + 12] : [x + 58, y + 26]
+  const inset = step ? 8 : 14
+  const [iconX, iconY] = tall ? [x + w / 2 - 16, y + h / 2 - 46] : [x + inset, y + 14]
+  const [textX, textY] = tall ? [x + w / 2, y + h / 2 + 12] : [x + inset + 44, y + 26]
   return (
     <g className="arch__part" data-lit={lit} textAnchor={tall ? 'middle' : 'start'}>
       <rect x={x} y={y} width={w} height={h} rx="9" />
-      <PartIcon icon={icon} x={iconX} y={iconY} />
+      {step ? (
+        <g className="arch__step" textAnchor="middle">
+          <circle cx={iconX + 16} cy={iconY + 16} r="15" />
+          <text x={iconX + 16} y={iconY + 21.5}>{step}</text>
+        </g>
+      ) : (
+        <PartIcon icon={icon} x={iconX} y={iconY} />
+      )}
       <text x={textX} y={textY}>{name}</text>
       <text x={textX} y={textY + 20} className="arch__note">{note}</text>
     </g>

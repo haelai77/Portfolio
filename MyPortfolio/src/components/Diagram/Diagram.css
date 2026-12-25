@@ -38,6 +38,16 @@
   stroke: var(--border-strong);
 }
 
+.arch__step circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.arch .arch__step text {
+  fill: var(--accent);
+}
+
 .part-icon path {
   fill: none;
   stroke: var(--text);
