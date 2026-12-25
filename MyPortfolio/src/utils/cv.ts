@@ -120,7 +120,7 @@ export const projects: Role[] = [
 export const skills = [
   { label: 'AI and data', items: ['Claude Code', 'Codex', 'MCP', 'Azure AI Foundry', 'PyTorch', 'SQL Server', 'PostgreSQL'] },
   { label: 'Languages', items: ['Python', 'C#', 'TypeScript', 'SQL (previously Go, Java and C)'] },
-  { label: 'Cloud and infrastructure', items: ['Terraform', 'Azure', 'Docker', 'KEDA', 'Azure DevOps', 'GitHub Actions'] },
+  { label: 'Cloud and infrastructure', items: ['Terraform', 'Azure', 'Docker', 'Azure DevOps', 'GitHub Actions'] },
   { label: 'Full-stack', items: ['ASP.NET Core', 'Blazor', 'EF Core', 'GraphQL', 'Next.js', 'React', 'FastAPI'] },
 ]
 
