@@ -7,6 +7,24 @@ import fs from 'fs';
 import { cvPdf } from './cvPdf';
 import { ALL_PAGES } from './src/utils/pages';
 
+const SITE = 'https://leo-j-lai.dev';
+
+/** index.html with a page's own address, title, summary and picture, for link previews (LinkedIn, WhatsApp).
+ *  The picture is public/og/<last part of the path>.jpg if there is one, otherwise the home page's. */
+const withPreview = (html: string, { path: page, name, summary, sharedAs = page }: (typeof ALL_PAGES)[number]) => {
+  const picture = `/og/${path.basename(page)}.jpg`;
+  const tags: Record<string, string | false | undefined> = {
+    'og:url': SITE + sharedAs,
+    '(?:og|twitter):title': `${name} · Leo Lai`,
+    '(?:(?:og|twitter):)?description': summary,
+    '(?:og|twitter):image': fs.existsSync(`${__dirname}/public${picture}`) && SITE + picture,
+  };
+  for (const [tag, value] of Object.entries(tags)) {
+    if (value) html = html.replace(new RegExp(`((?:name|property)="${tag}" content=")[^"]*`, 'g'), (_, start) => start + value);
+  }
+  return html;
+};
+
 // GitHub Pages only finds real files, and answers 404 for any other address. So every page gets a
 // copy of index.html (/cv is cv.html), and the router draws the right one. 404.html is for the rest.
 const pageFiles = (): Plugin => ({
@@ -14,9 +32,11 @@ const pageFiles = (): Plugin => ({
   closeBundle() {
     const dist = path.resolve(__dirname, 'dist');
     if (!fs.existsSync(`${dist}/index.html`)) return;
-    for (const page of ['/404', ...ALL_PAGES.map((p) => p.path).filter((p) => p !== '/')]) {
-      fs.mkdirSync(path.dirname(dist + page), { recursive: true });
-      fs.copyFileSync(`${dist}/index.html`, `${dist}${page}.html`);
+    const html = fs.readFileSync(`${dist}/index.html`, 'utf8');
+    fs.writeFileSync(`${dist}/404.html`, html);
+    for (const page of ALL_PAGES.filter((p) => p.path !== '/')) {
+      fs.mkdirSync(path.dirname(dist + page.path), { recursive: true });
+      fs.writeFileSync(`${dist}${page.path}.html`, withPreview(html, page));
     }
   },
 });
