@@ -8,7 +8,6 @@ type Page = {
   accent: string
   onAccent: string
   /** The CV's PDF button: red, or gold where the accent is already red. */
-  pdf: string
 }
 
 /** Lists run from dark to light, or from the top of the sky down. */
@@ -40,7 +39,7 @@ export type ThemeName = 'jade' | 'ember' | 'night' | 'silk' | 'mist' | 'porcelai
 export const THEMES: Record<ThemeName, Theme> = {
   jade: {
     name: 'Jade',
-    page: { rail: '#1d473d', paper: '#f1e7cf', text: '#1c2d31', accent: '#b23a2a', onAccent: '#ffffff', pdf: '#8a5a00' },
+    page: { rail: '#1d473d', paper: '#f1e7cf', text: '#1c2d31', accent: '#b23a2a', onAccent: '#ffffff' },
     paint: {
       sail: ['#4a1d1a', '#8f3524', '#bd5233', '#e08a58'],
       bark: ['#1a1915', '#3d352b', '#615242', '#8d785a', '#bba27c'],
@@ -65,7 +64,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   ember: {
     name: 'Ember',
     dark: true,
-    page: { rail: '#5b3442', paper: '#20212b', text: '#f6ebe4', accent: '#f2634b', onAccent: '#21130f', pdf: '#f0c96a' },
+    page: { rail: '#5b3442', paper: '#20212b', text: '#f6ebe4', accent: '#f2634b', onAccent: '#21130f' },
     paint: {
       sail: ['#2c1420', '#642638', '#9c4040', '#dc7a5c'],
       bark: ['#120c0f', '#352521', '#6a4a3d', '#b98a6a'],
@@ -89,7 +88,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   night: {
     name: 'Night',
     dark: true,
-    page: { rail: '#2a3658', paper: '#121624', text: '#d5dcf0', accent: '#f0c96a', onAccent: '#1b1a14', pdf: '#ff8a7a' },
+    page: { rail: '#2a3658', paper: '#121624', text: '#d5dcf0', accent: '#f0c96a', onAccent: '#1b1a14' },
     paint: {
       sail: ['#151527', '#2c2c4a', '#46456b', '#6f6c93'],
       bark: ['#04060b', '#182033', '#46547a'],
@@ -116,7 +115,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
   silk: {
     name: 'Silk',
-    page: { rail: '#233850', paper: '#f1e0c3', text: '#232b36', accent: '#a5412a', onAccent: '#ffffff', pdf: '#8a5a00' },
+    page: { rail: '#233850', paper: '#f1e0c3', text: '#232b36', accent: '#a5412a', onAccent: '#ffffff' },
     paint: {
       sail: ['#43201f', '#80372a', '#a9523a', '#cf8660'],
       bark: ['#14171b', '#2b2c2e', '#55504a', '#8a7c68'],
@@ -139,7 +138,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
   mist: {
     name: 'Mist',
-    page: { rail: '#2c4648', paper: '#e9eeea', text: '#22343a', accent: '#a8322a', onAccent: '#ffffff', pdf: '#8a5a00' },
+    page: { rail: '#2c4648', paper: '#e9eeea', text: '#22343a', accent: '#a8322a', onAccent: '#ffffff' },
     paint: {
       sail: ['#35282a', '#664641', '#8c655a', '#b79482'],
       bark: ['#141a1c', '#555a56', '#a7a596'],
@@ -163,7 +162,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
   porcelain: {
     name: 'Porcelain',
-    page: { rail: '#1f4b94', paper: '#f4f7fc', text: '#163469', accent: '#1f4b94', onAccent: '#ffffff', pdf: '#b3261e' },
+    page: { rail: '#1f4b94', paper: '#f4f7fc', text: '#163469', accent: '#1f4b94', onAccent: '#ffffff' },
     paint: {
       // Cobalt throughout, dragon included, as on blue-and-white porcelain. The only red is in the sun and the small flags: the
       // copper red that real pieces were painted with beside the blue.
@@ -193,7 +192,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   // Ink on pale paper, with washes of muted teal and a little ochre at the foot of the hills.
   ink: {
     name: 'Ink',
-    page: { rail: '#23292c', paper: '#e9edec', text: '#1b2023', accent: '#a8322a', onAccent: '#ffffff', pdf: '#8a5a00' },
+    page: { rail: '#23292c', paper: '#e9edec', text: '#1b2023', accent: '#a8322a', onAccent: '#ffffff' },
     paint: {
       sail: ['#1f1d1c', '#4a3a33', '#7d6353', '#b3998a'],
       bark: ['#0c0e10', '#34383a', '#82857f'],
@@ -218,7 +217,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   // A clear midday: deep blue overhead paling to the horizon, white clouds, grey limestone with cool blue shadows.
   clear: {
     name: 'Clear',
-    page: { rail: '#24557f', paper: '#eef4f8', text: '#15283a', accent: '#b8432d', onAccent: '#ffffff', pdf: '#8a5a00' },
+    page: { rail: '#24557f', paper: '#eef4f8', text: '#15283a', accent: '#b8432d', onAccent: '#ffffff' },
     paint: {
       sail: ['#4a1d1a', '#8f3524', '#bd5233', '#e08a58'],
       bark: ['#1a1a18', '#5c5448', '#b3a58c'],

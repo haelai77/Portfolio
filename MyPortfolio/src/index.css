@@ -25,12 +25,11 @@ a {
 @property --text { syntax: '<color>'; inherits: true; initial-value: #232b36; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #a5412a; }
 @property --on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --pdf { syntax: '<color>'; inherits: true; initial-value: #8a5a00; }
 @property --side { syntax: '<length>'; inherits: true; initial-value: 232px; }
 
 :root {
   color-scheme: light;
-  transition: --rail 0.8s 1.3s, --paper 0.8s 1.3s, --text 0.8s 1.3s, --accent 0.8s 1.3s, --on-accent 0.8s 1.3s, --pdf 0.8s 1.3s; /* the painting changes first; the page follows as the change reaches its edges */
+  transition: --rail 0.8s 1.3s, --paper 0.8s 1.3s, --text 0.8s 1.3s, --accent 0.8s 1.3s, --on-accent 0.8s 1.3s; /* the painting changes first; the page follows as the change reaches its edges */
 
   /* Surfaces */
   --on-rail: #f7ecd8;

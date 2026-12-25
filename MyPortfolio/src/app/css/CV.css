@@ -157,12 +157,12 @@
   }
 }
 
-/* The links at the top: each outlined in its own colour, --c. */
-.cv-links .btn {
+/* The links at the top: the main one filled, the others outlined in their own colour, --c. */
+.cv-links .btn--ghost {
   border-color: var(--c);
   color: var(--text);
 }
-.cv-links .btn:hover {
+.cv-links .btn--ghost:hover {
   background: color-mix(in srgb, var(--c) 12%, transparent);
 }
 
