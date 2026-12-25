@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import '@css/CV.css'
 import { PageHeader, SectionIndex } from '@components/index'
 import { Link } from 'react-router-dom'
@@ -9,6 +10,26 @@ const SECTIONS = [
   { id: 'projects', title: 'Projects' },
   { id: 'education', title: 'Education' },
   { id: 'hobbies', title: 'Hobbies' },
+]
+
+/** The links at the top. Each has its own colour, and an icon on a 24 by 24 grid: lines, or a solid logo. */
+const BUTTONS = [
+  { label: 'Email', href: `mailto:${links.email}`, colour: 'var(--accent)', icon: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3.5 7.5 12 13l8.5-5.5' },
+  { label: 'Open PDF', href: '/cv.pdf', colour: 'var(--pdf)', icon: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8ZM14 3v5h5M9 13h6M9 17h4' },
+  {
+    label: 'LinkedIn',
+    href: links.linkedin,
+    colour: 'light-dark(#0a66c2, #6cb4f5)',
+    logo: true,
+    icon: 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z',
+  },
+  {
+    label: 'GitHub',
+    href: links.github,
+    colour: 'var(--text)',
+    logo: true,
+    icon: 'M12 0C5.37 0 0 5.37 0 12C0 17.3 3.44 21.79 8.21 23.38C8.8 23.49 8.99 23.14 8.99 22.82C8.99 22.53 9 21.74 8.99 20.74C5.66 21.46 4.97 19.16 4.97 19.16C4.42 17.77 3.63 17.4 3.63 17.4C2.55 16.66 3.72 16.67 3.72 16.67C4.92 16.75 5.55 17.91 5.55 17.91C6.62 19.74 8.36 19.21 9.04 18.9C9.15 18.13 9.46 17.6 9.81 17.3C7.14 17 4.34 15.97 4.34 11.37C4.34 10.06 4.81 8.99 5.58 8.15C5.45 7.85 5.04 6.63 5.7 4.98C5.7 4.98 6.7 4.65 8.99 6.21C9.95 5.94 10.98 5.81 12 5.8C13.02 5.81 14.04 5.94 15 6.21C17.29 4.65 18.3 4.98 18.3 4.98C18.95 6.63 18.54 7.85 18.42 8.15C19.18 8.99 19.65 10.06 19.65 11.37C19.65 15.98 16.85 16.99 14.17 17.29C14.6 17.66 14.99 18.38 14.99 19.5C14.99 21 14.99 22.43 14.99 22.82C14.99 23.14 15.19 23.5 15.8 23.38C20.56 21.79 23.99 17.3 23.99 12C23.99 5.37 18.62 0 12 0Z',
+  },
 ]
 
 /** A job, project or degree, with its dates across from it. `link` is its page on this site. */
@@ -54,16 +75,14 @@ const CV = () => {
       <PageHeader eyebrow="Leo Lai" title="CV" subtitle={headline} />
 
       <div className="btn-row cv-links fade-up">
-        <a className="btn btn--primary" href={`mailto:${links.email}`}>Email</a>
-        <a className="btn btn--ghost" href="/cv.pdf" target="_blank">
-          Open PDF
-        </a>
-        <a className="btn btn--ghost" href={links.linkedin} target="_blank" rel="noreferrer">
-          LinkedIn
-        </a>
-        <a className="btn btn--ghost" href={links.github} target="_blank" rel="noreferrer">
-          GitHub
-        </a>
+        {BUTTONS.map(({ label, href, colour, logo, icon }) => (
+          <a key={label} className="btn btn--ghost" href={href} target={label === 'Email' ? undefined : '_blank'} rel="noreferrer" style={{ '--c': colour } as CSSProperties}>
+            <svg className={logo ? 'cv-links__logo' : undefined} viewBox="0 0 24 24" aria-hidden="true">
+              <path d={icon} />
+            </svg>
+            {label}
+          </a>
+        ))}
       </div>
       <SectionIndex sections={SECTIONS} />
 
