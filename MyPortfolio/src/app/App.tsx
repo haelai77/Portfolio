@@ -1,7 +1,7 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import type { PageAction } from '@utils/chat'
-import { ALL_PAGES } from '@utils/pages'
+import { ALL_PAGES, PENNYPINCH } from '@utils/pages'
 import { usePageChange } from '@utils/usePageChange'
 import { later } from '@utils/later'
 import { CV, Home, Projects, Recipies } from './pages'
@@ -45,7 +45,7 @@ const App = () => {
       return
     }
     setAction(wanted)
-    navigate('/pennypinch')
+    navigate(PENNYPINCH)
   }
 
   useEffect(() => {
@@ -60,7 +60,7 @@ const App = () => {
   }, [chat])
 
   useEffect(() => {
-    if (pathname !== '/pennypinch') setAction(null) // done with: don't repeat it on the next visit
+    if (pathname !== PENNYPINCH) setAction(null) // done with: don't repeat it on the next visit
   }, [pathname])
 
   useEffect(() => {
@@ -77,11 +77,13 @@ const App = () => {
       <Route path="/recipies" element={<Recipies />} />
       <Route path="/cv" element={<CV />} />
       <Route
-        path="/pennypinch"
+        path={PENNYPINCH}
         element={
           <PennyPinch unlocked={unlocked} setUnlocked={setUnlocked} onSignedIn={onSignedIn} action={action} />
         }
       />
+      {/* Its old address, which is on CVs already sent out. */}
+      <Route path="/pennypinch" element={<Navigate to={PENNYPINCH + window.location.hash} replace />} />
       <Route path="*" element={<div>Not Found</div>} />
     </>
     ),

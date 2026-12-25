@@ -11,7 +11,7 @@ import 'streamdown/styles.css'
 import PinDialog from '@components/PennyPinch/PinDialog'
 import { loginUrl } from '@utils/pennypinch/api'
 import { addToTurn, ask, modelName, wordByWord, type ChatPart, type ChatTurn, type PageAction } from '@utils/chat'
-import { ALL_PAGES } from '@utils/pages'
+import { ALL_PAGES, PENNYPINCH } from '@utils/pages'
 import { readPage } from '@utils/readPage'
 import AgentIcon from './AgentIcon'
 import ChatPlot from './ChatPlot'
@@ -173,7 +173,7 @@ const Chat = ({ open, onClose, onAway, busy, setBusy, owner, unlocked, onUnlock,
     if (last?.parts.some((part) => part.type === 'pin')) send(last.question, true)
   }
 
-  const ideas = !unlocked ? GUIDE_IDEAS : pathname === '/pennypinch' ? MONEY_IDEAS : PAGE_IDEAS
+  const ideas = !unlocked ? GUIDE_IDEAS : pathname === PENNYPINCH ? MONEY_IDEAS : PAGE_IDEAS
 
   return (
     <section ref={panel} className="chat" inert={!open} data-agent-off aria-label="Assistant" onKeyDown={(e) => e.key === 'Escape' && !askingPin && onClose()}>
@@ -239,7 +239,7 @@ const Chat = ({ open, onClose, onAway, busy, setBusy, owner, unlocked, onUnlock,
                       Enter PIN
                     </button>
                   ) : (
-                    <a className="btn btn--ghost chat__unlock" href={loginUrl(`${window.location.origin}/pennypinch`)}>
+                    <a className="btn btn--ghost chat__unlock" href={loginUrl(`${window.location.origin}${PENNYPINCH}`)}>
                       I'm Leo: log in
                     </a>
                   )

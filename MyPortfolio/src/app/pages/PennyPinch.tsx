@@ -16,6 +16,7 @@ import {
   type Preview,
   type SyncResult,
 } from '@utils/pennypinch/api'
+import { PENNYPINCH } from '@utils/pages'
 import type { PageAction } from '@utils/chat'
 import { standIns } from '@utils/pennypinch/standIns'
 import { accountStyles, totalBalance, type AccountStyle } from '@utils/pennypinch/accounts'
@@ -177,7 +178,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
   useEffect(() => {
     load().then((loaded) => {
       const syncedAt = loaded?.kind === 'full' ? loaded.forecast.synced_at : null
-      const onScreen = window.location.pathname === '/pennypinch'
+      const onScreen = window.location.pathname === PENNYPINCH
       if (import.meta.env.PROD && onScreen && syncedAt && Date.now() - Date.parse(syncedAt) > SYNC_AFTER_MS) sync()
     })
   }, [load, sync])
@@ -249,10 +250,10 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
         }
         actions={
           !data ? (
-            <ProjectNav at="/pennypinch" />
+            <ProjectNav at={PENNYPINCH} />
           ) : signedIn ? (
             <>
-              <ProjectNav at="/pennypinch" />
+              <ProjectNav at={PENNYPINCH} />
               <button type="button" role="switch" aria-checked={hidden} className="switch" aria-label="Hide amounts" onClick={toggleHidden} data-agent-off>
                 <span className="switch__track" aria-hidden="true">
                   <span className="switch__thumb" />
@@ -274,7 +275,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
             </>
           ) : (
             <>
-              <ProjectNav at="/pennypinch" />
+              <ProjectNav at={PENNYPINCH} />
               <a className="btn btn--primary" href={loginUrl()} data-agent-off>
                 Log in
               </a>
@@ -317,7 +318,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
       ) : null}
       <HowItsBuilt />
       <WriteUp />
-      <ProjectNav at="/pennypinch" />
+      <ProjectNav at={PENNYPINCH} />
       {limited.length ? <SyncLimitSnackbar banks={limited} onDismiss={() => setLimited([])} /> : null}
       {data?.kind === 'preview' && !toHowItsBuilt ? <VisitorNote /> : null}
       {askingPin ? (

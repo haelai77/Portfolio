@@ -9,16 +9,18 @@ type Page = {
   sharedAs?: string
 }
 
+export const PENNYPINCH = '/projects/pennypinch'
+
 /** The pages in the menu, in order. */
 export const PAGES: Page[] = [
   { path: '/', name: 'Home' },
   { path: '/cv', name: 'CV' },
   { path: '/projects', name: 'Projects' },
   {
-    path: '/pennypinch',
+    path: PENNYPINCH,
     name: 'PennyPinch',
     summary: 'Personal finance app that forecasts my bank balance 30 days ahead from live open-banking data.',
-    sharedAs: '/pennypinch#how-its-built',
+    sharedAs: `${PENNYPINCH}#how-its-built`,
   },
   { path: '/recipies', name: 'Recipes' },
 ]

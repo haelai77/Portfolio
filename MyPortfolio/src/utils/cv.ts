@@ -80,7 +80,7 @@ export const projects: Role[] = [
   {
     dates: '2026',
     role: 'PennyPinch',
-    link: 'https://leo-j-lai.dev/pennypinch#how-its-built',
+    link: 'https://leo-j-lai.dev/projects/pennypinch#how-its-built',
     points: [
       'Built a finance app that pulls my transactions from an open banking API (TrueLayer) and forecasts 30 days ahead.',
       'Automated testing, deployment to an Oracle Cloud VM and nightly encrypted backups with GitHub Actions.',

@@ -1,5 +1,6 @@
 import '@css/Home.css'
 import { Link } from 'react-router-dom'
+import { PENNYPINCH } from '@utils/pages'
 import Landscape from '@components/Landscape/Landscape'
 import LandscapePicker from '@components/Landscape/LandscapePicker'
 import LandscapeStory from '@components/Landscape/LandscapeStory'
@@ -82,7 +83,7 @@ const Home = ({ landscape }: { landscape: LandscapeChoice }) => {
               </p>
               <p>
                 Outside work I climb, and build things like{' '}
-                <Link className="link" to="/pennypinch">PennyPinch</Link>, which forecasts my bank balance.
+                <Link className="link" to={PENNYPINCH}>PennyPinch</Link>, which forecasts my bank balance.
               </p>
             </div>
           </div>

@@ -4,6 +4,7 @@ import ForecastCard from '@components/ProjectSketches/ForecastCard'
 import ScotlandYardCard from '@components/ProjectStories/ScotlandYardCard'
 import TimingChart from '@components/ProjectStories/TimingChart'
 import ProjectCard from '@components/ProjectSketches/ProjectCard'
+import { PENNYPINCH } from '@utils/pages'
 import { CRACKS, PROJECTS, type Project } from '@utils/projects'
 import type { ComponentProps } from 'react'
 import mixedImage from '../../assets/crack-segmentation/mixed-image.webp'
@@ -61,7 +62,7 @@ const Projects = () => {
       <ul className="project-cards">
         {projectCards(PROJECTS.slice(0, 1))}
         <ProjectCard
-          to="/pennypinch"
+          to={PENNYPINCH}
           title="PennyPinch"
           text="Personal finance transaction aggregator with a 30-day balance forecast, built on Open Banking data, a rules engine and the Chronos-2 model."
           madeWith="Python, FastAPI, PostgreSQL, React, TypeScript, Docker"

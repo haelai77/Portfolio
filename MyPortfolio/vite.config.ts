@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import fs from 'fs';
 import { cvPdf } from './cvPdf';
-import { ALL_PAGES } from './src/utils/pages';
+import { ALL_PAGES, PENNYPINCH } from './src/utils/pages';
 
 const SITE = 'https://leo-j-lai.dev';
 
@@ -34,7 +34,9 @@ const pageFiles = (): Plugin => ({
     if (!fs.existsSync(`${dist}/index.html`)) return;
     const html = fs.readFileSync(`${dist}/index.html`, 'utf8');
     fs.writeFileSync(`${dist}/404.html`, html);
-    for (const page of ALL_PAGES.filter((p) => p.path !== '/')) {
+    // PennyPinch's old address too: the router forwards it to the new one.
+    const old = ALL_PAGES.filter((p) => p.path === PENNYPINCH).map((p) => ({ ...p, path: '/pennypinch' }));
+    for (const page of [...ALL_PAGES.filter((p) => p.path !== '/'), ...old]) {
       fs.mkdirSync(path.dirname(dist + page.path), { recursive: true });
       fs.writeFileSync(`${dist}${page.path}.html`, withPreview(html, page));
     }

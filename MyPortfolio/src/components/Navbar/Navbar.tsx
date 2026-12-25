@@ -2,14 +2,15 @@
  *  itself when the window gets narrow, and is a top bar with a drop-down on phones. */
 
 import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { PAGES } from '@utils/pages'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { PAGES, PENNYPINCH } from '@utils/pages'
 import './Navbar.css'
 
 const narrow = window.matchMedia('(max-width: 960px)')
 const phone = window.matchMedia('(max-width: 600px)')
 
 const Navbar = () => {
+  const { pathname } = useLocation()
   const [folded, setFolded] = useState(narrow.matches)
 
   useEffect(() => {
@@ -44,7 +45,8 @@ const Navbar = () => {
       <div className="navbar__drawer" id="navbar-drawer" inert={folded}>
         <nav aria-label="Main">
           {PAGES.map(({ path, name }) => (
-            <NavLink key={path} to={path} onClick={onPick}>
+            // PennyPinch has its own link, so Projects isn't marked as well.
+            <NavLink key={path} to={path} end={pathname === PENNYPINCH} onClick={onPick}>
               {name}
             </NavLink>
           ))}

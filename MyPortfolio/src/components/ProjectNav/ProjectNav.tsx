@@ -1,11 +1,12 @@
 /** The links to the previous and next project, for a project page's toolbar. They follow the order of the Projects page. */
 
 import { Link } from 'react-router-dom'
+import { PENNYPINCH } from '@utils/pages'
 import { PROJECTS } from '@utils/projects'
 import './ProjectNav.css'
 
 const PAGES = PROJECTS.map(({ slug, short }) => ({ to: `/projects/${slug}`, name: short }))
-PAGES.splice(1, 0, { to: '/pennypinch', name: 'PennyPinch' }) // second, as on the Projects page
+PAGES.splice(1, 0, { to: PENNYPINCH, name: 'PennyPinch' }) // second, as on the Projects page
 
 /** `at` is the address of the project being shown. */
 const ProjectNav = ({ at }: { at: string }) => {
