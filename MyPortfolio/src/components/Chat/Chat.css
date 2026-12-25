@@ -177,26 +177,26 @@ body:has(.chat-button) .snackbar {
   font-size: var(--fs-small);
   transform-origin: calc(100% - 70px) calc(100% - 26px); /* grows out of its button */
   transition:
-    opacity 0.2s ease-out,
-    transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+    opacity 0.3s ease-out,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Minimised: kept, so the conversation is still there, but out of sight and out of reach. */
 .chat[inert] {
   visibility: hidden;
   opacity: 0;
-  transform: scale(0.3);
+  transform: scale(0.8);
   transition:
-    opacity 0.2s ease-in,
-    transform 0.2s ease-in,
-    visibility 0s 0.2s;
+    opacity 0.25s ease-in-out,
+    transform 0.3s ease-in-out,
+    visibility 0s 0.3s;
 }
 
 /* The same start for its very first opening. */
 @starting-style {
   .chat {
     opacity: 0;
-    transform: scale(0.3);
+    transform: scale(0.8);
   }
 }
 

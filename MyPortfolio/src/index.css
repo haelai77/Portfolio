@@ -472,9 +472,14 @@ a.link:hover {
   view-transition-name: page;
 }
 
-.chat,
+/* These stay put, over the moving page. Each needs its own name: the panel is still there when it's closed, and with two of
+   one name the browser skips the movement. */
+.chat {
+  view-transition-name: chat-panel;
+}
+
 .chat-button {
-  view-transition-name: chat; /* stays put, over the moving page */
+  view-transition-name: chat-button;
 }
 
 ::view-transition {
@@ -483,13 +488,18 @@ a.link:hover {
 
 ::view-transition-old(root),
 ::view-transition-new(root),
-::view-transition-old(chat),
-::view-transition-new(chat) {
+::view-transition-group(chat-panel),
+::view-transition-old(chat-panel),
+::view-transition-new(chat-panel),
+::view-transition-group(chat-button),
+::view-transition-old(chat-button),
+::view-transition-new(chat-button) {
   animation: none;
 }
 
 ::view-transition-old(root),
-::view-transition-old(chat) {
+::view-transition-old(chat-panel),
+::view-transition-old(chat-button) {
   display: none;
 }
 

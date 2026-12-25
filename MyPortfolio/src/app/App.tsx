@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import type { PageAction } from '@utils/chat'
 import { ALL_PAGES } from '@utils/pages'
@@ -10,7 +10,8 @@ import { useLandscape } from '../components/Landscape/useLandscape'
 import ChatButton from '../components/Chat/ChatButton'
 
 // Loaded when it's first opened.
-const Chat = lazy(() => import('../components/Chat/Chat'))
+const loadChat = () => import('../components/Chat/Chat')
+const Chat = lazy(loadChat)
 const PennyPinch = later(() => import('./pages/PennyPinch')) // its charts are most of the site's code
 const Project = later(() => import('./pages/Project'))
 const OWNER_KEY = 'pennypinch-owner' // set once this browser has been signed in to PennyPinch
@@ -26,7 +27,7 @@ const App = () => {
   const [chat, setChat] = useState<'unused' | 'open' | 'closed' | 'away'>('unused') // away: closed by pressing the page
   const [chatBusy, setChatBusy] = useState(false)
   const onAway = useCallback(() => setChat('away'), [])
-  const reading = useDeferredValue(chat === 'open') // just after opening, so that stays smooth
+  const [reading, setReading] = useState(false) // the other pages are drawn, for the chat
   const [action, setAction] = useState<PageAction | null>(null) // what the chat last asked PennyPinch to show
   const navigate = useNavigate()
 
@@ -51,6 +52,12 @@ const App = () => {
     const wait = setTimeout(() => [PennyPinch, Project].forEach((page) => page.ready()), 3000) // once the first page has settled
     return () => clearTimeout(wait)
   }, [])
+
+  useEffect(() => {
+    // Drawing every page, or clearing them away, holds up the browser: wait until the chat and the page have stopped moving.
+    const wait = setTimeout(() => startTransition(() => setReading(chat === 'open')), chat === 'open' ? 500 : 1000)
+    return () => clearTimeout(wait)
+  }, [chat])
 
   useEffect(() => {
     if (pathname !== '/pennypinch') setAction(null) // done with: don't repeat it on the next visit
@@ -99,6 +106,7 @@ const App = () => {
       label={unlocked ? 'Ask' : 'Ask about Leo'}
       busy={chatBusy}
       refocus={chat === 'closed'}
+      onReach={loadChat}
       onOpen={() => setChat('open')}
     />
   )
