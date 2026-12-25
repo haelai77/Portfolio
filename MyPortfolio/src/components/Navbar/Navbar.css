@@ -56,7 +56,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 46px;
+  min-height: 48px; /* whole screen pixels at 125, 150 and 175% scaling, so every underline is as thick */
   color: color-mix(in srgb, currentColor 80%, var(--rail));
   font-size: 1.2rem;
   font-weight: 500;
@@ -67,7 +67,7 @@
   content: '';
   position: absolute;
   right: 0;
-  bottom: 7px;
+  bottom: 8px;
   left: 0;
   height: 2px;
   border-radius: 2px;
