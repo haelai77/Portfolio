@@ -47,7 +47,9 @@ export function cvLatex() {
     '\\usepackage[hmargin=1.3cm,vmargin=1cm]{geometry}',
     '\\usepackage{enumitem}',
     '\\usepackage{titlesec}',
-    '\\usepackage[hidelinks]{hyperref}',
+    '\\usepackage{xcolor}',
+    '\\definecolor{linkblue}{HTML}{1F4E9E}',
+    '\\usepackage[colorlinks,allcolors=linkblue]{hyperref}',
     '\\hypersetup{pdftitle={Leo Lai - CV},pdfauthor={Leo Lai}}',
     '\\pagestyle{empty}',
     '\\setlength{\\parindent}{0pt}',
@@ -61,7 +63,7 @@ export function cvLatex() {
     '\\newcommand{\\tlline}{\\tikz[remember picture,overlay]\\draw[black!45,line width=.8pt,shorten <=2pt,shorten >=2pt](dot\\the\\numexpr\\value{dot}-1)--(dot\\arabic{dot});}',
     // A box with an arrow leaving it. \href only makes text clickable, so the icon gets its own link.
     '\\newcommand{\\linkicon}[1]{\\hspace{.2em}\\special{pdf:ann width 9pt height 8pt depth 3pt << /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (#1) >> >>}' +
-      '\\tikz[baseline=0,line width=.85pt,line cap=round,line join=round]{\\draw[rounded corners=.14em](.27em,.64em)--(0,.64em)--(0,0)--(.64em,0)--(.64em,.27em);\\draw(.3em,.34em)--(.68em,.72em)(.43em,.72em)--(.68em,.72em)--(.68em,.47em);}\\hspace{.15em}}',
+      '\\tikz[linkblue,baseline=0,line width=.85pt,line cap=round,line join=round]{\\draw[rounded corners=.14em](.27em,.64em)--(0,.64em)--(0,0)--(.64em,0)--(.64em,.27em);\\draw(.3em,.34em)--(.68em,.72em)(.43em,.72em)--(.68em,.72em)--(.68em,.47em);}\\hspace{.15em}}',
     '\\newcommand{\\gap}{\\addvspace{7pt minus 3pt}}',
     '\\newcommand{\\jobgap}{\\addvspace{13pt minus 2pt}}', // wide enough to see where one job ends
     '\\widowpenalty=10000\\clubpenalty=10000',
