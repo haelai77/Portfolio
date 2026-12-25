@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Cell, Pie, PieChart } from 'recharts'
 import { totalBalance, type AccountStyle } from '@utils/pennypinch/accounts'
 import type { Period } from '@utils/pennypinch/api'
@@ -13,19 +13,27 @@ type Props = {
 }
 
 const SIZE = 200
+const SWITCH_MS = 4000 // how long the changes stay as a percentage, then as an amount
 const PERIODS: Period[] = ['day', 'week', 'month', 'year']
 
 /** Where the money sits: a ring split by account, with the total in the middle, beside a list of
- *  each account's balance, share and change over the chosen period. Hovering a slice or a row puts that
- *  account in the middle. */
+ *  each account's balance, share and change over the chosen period. The changes switch together between a percentage
+ *  and an amount. Hovering a slice or a row puts that account in the middle, and holds the changes as they are. */
 const AccountBreakdown = ({ accounts, currency, period, onPeriod }: Props) => {
   const [active, setActive] = useState<number | null>(null) // index into accounts
+  const [shows, setShows] = useState<'percent' | 'amount'>('percent')
   const { now: total, before: pastTotal } = totalBalance(accounts, period)
   const money = (v: number) => formatMoney(v, currency)
   const share = (v: number) =>
     total ? `${((Math.max(v, 0) / total) * 100).toFixed(v / total < 0.1 ? 1 : 0)}%` : '–'
   const shown = active === null ? null : accounts[active]
   const slices = accounts.map((a) => ({ name: a.name, value: Math.max(a.balance, 0) }))
+
+  useEffect(() => {
+    if (active !== null) return
+    const timer = setInterval(() => setShows((s) => (s === 'percent' ? 'amount' : 'percent')), SWITCH_MS)
+    return () => clearInterval(timer)
+  }, [active])
 
   return (
     <section className="breakdown" aria-label="Balance by account">
@@ -70,6 +78,7 @@ const AccountBreakdown = ({ accounts, currency, period, onPeriod }: Props) => {
               before={shown ? shown.past[period] : pastTotal}
               currency={currency}
               period={period}
+              shows={shows}
             />
           </div>
         </div>
@@ -89,7 +98,7 @@ const AccountBreakdown = ({ accounts, currency, period, onPeriod }: Props) => {
                 {a.name} <span className="breakdown__bank">{a.bank}</span>
               </span>
               <span className="breakdown__share private">{share(a.balance)}</span>
-              <Change now={a.balance} before={a.past[period]} currency={currency} period={period} />
+              <Change now={a.balance} before={a.past[period]} currency={currency} period={period} shows={shows} />
               <span className="breakdown__amount private">{money(a.balance)}</span>
             </li>
           ))}

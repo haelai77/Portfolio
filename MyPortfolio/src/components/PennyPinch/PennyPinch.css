@@ -74,6 +74,29 @@
   color: var(--bad);
 }
 
+/* The percentage and the amount share one spot: the old one rolls up and out, then the new one comes in. */
+.change--switches {
+  display: grid;
+  justify-items: end;
+}
+
+.change--switches .change__figure {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.25s ease 0.2s,
+    transform 0.25s ease 0.2s;
+}
+
+.change--switches .change__figure--away {
+  opacity: 0;
+  transform: translateY(-0.5em);
+  transition-delay: 0s;
+}
+
+.breakdown__centre .change--switches {
+  justify-items: center;
+}
+
 .breakdown__title {
   margin: 0;
   font-size: var(--fs-body);
@@ -134,7 +157,7 @@
 
 .breakdown__row {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto 5em 7em;
+  grid-template-columns: 8px minmax(0, 1fr) auto 7em 7em;
   align-items: center;
   gap: var(--space-3);
   padding-block: 8px;

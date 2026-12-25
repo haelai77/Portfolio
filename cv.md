@@ -47,8 +47,8 @@ Stack: Python, PyTorch, ONNX, MCP, .NET, SQL Server, Azure, Azure DevOps, Terraf
   Container Apps, where KEDA scales it from 0 to 20 workers by queue length.
 - Integrated an AI agent into the platform that queries and analyses its data, on Azure AI Foundry with custom GraphQL tools
   over MCP and sandboxed Python.
-- Cut the agent's tool connections from 12-27 seconds to under a second. Azure Functions passed each message through a storage
-  queue, so I moved the tools to stateless servers on Azure Container Apps.
+- Cut the agent's MCP connection times from 12-27 seconds to under one, by moving its tools from Azure Functions to stateless
+  servers on Azure Container Apps.
 - Merged two Terraform codebases into one, covering live development and production environments.
 - Built an internal dashboard for the business development team in Next.js and TypeScript on live CRM data, with financial
   metrics, currency conversion, and single sign-on and role-based access control through Entra ID.
