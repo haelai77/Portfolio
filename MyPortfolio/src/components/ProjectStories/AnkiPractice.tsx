@@ -32,15 +32,15 @@ const AnkiPractice = () => (
         moving={practiceMoving}
         still={practice}
         alt="The add-on’s panel: a Chinese answer is typed and checked, three corrections appear, and pointing at a word shows its pinyin and meaning."
-        size={[440, 662]}
+        size={[440, 552]}
       >
         Answering, corrections and word lookup
       </Demo>
       <Demo
         moving={optionsMoving}
         still={options}
-        alt="The add-on’s settings: southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters."
-        size={[440, 662]}
+        alt="The add-on’s settings: automatic exercises are switched off and on, southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters."
+        size={[440, 552]}
       >
         Southern vocabulary and a Cantonese answer
       </Demo>
