@@ -105,6 +105,11 @@
   max-width: 700px; /* two across, a little smaller than recorded */
 }
 
+/* On its own, in the text: as large as it was recorded. */
+.story > .demo {
+  max-width: 388px;
+}
+
 .demo > figcaption {
   display: flex;
   align-items: center;
