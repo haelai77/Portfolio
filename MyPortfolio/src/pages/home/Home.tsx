@@ -10,7 +10,7 @@ import TechIcon from '@components/LabelledTechIcons/techIcon'
 import { later } from '@utils/later'
 import { work } from './work'
 
-const Fishing = later(() => import('@components/Fishing/Fishing')) // the fish are a lot of data, and can come after the picture
+const Fishing = later(() => import('@components/Fishing/Fishing'), null) // the fish are a lot of data, and can come after the picture
 
 const history = [
   { when: '2025 – now', what: 'Software and ML engineer', where: 'Alloyed, Oxford' },
