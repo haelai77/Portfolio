@@ -4,7 +4,6 @@ import type { PageAction } from '@utils/chat'
 import { ALL_PAGES, PENNYPINCH } from '@utils/pages'
 import { usePageChange } from '@utils/usePageChange'
 import { later } from '@utils/later'
-import { CV, Home, Projects, Recipies } from './pages'
 import { Navbar } from '../components'
 import { useLandscape } from '../components/Landscape/useLandscape'
 import ChatButton from '../components/Chat/ChatButton'
@@ -12,8 +11,7 @@ import ChatButton from '../components/Chat/ChatButton'
 // Loaded when it's first opened.
 const loadChat = () => import('../components/Chat/Chat')
 const Chat = lazy(loadChat)
-const PennyPinch = later(() => import('./pages/PennyPinch')) // its charts are most of the site's code
-const Project = later(() => import('./pages/Project'))
+const VIEWS = ALL_PAGES.map((page) => ({ ...page, View: later(page.view) }))
 const OWNER_KEY = 'pennypinch-owner' // set once this browser has been signed in to PennyPinch
 
 const App = () => {
@@ -49,7 +47,9 @@ const App = () => {
   }
 
   useEffect(() => {
-    const wait = setTimeout(() => [PennyPinch, Project].forEach((page) => page.ready()), 3000) // once the first page has settled
+    const ready = (pages: typeof VIEWS) => pages.forEach(({ View }) => View.ready())
+    ready(VIEWS.filter((page) => !page.madeWith))
+    const wait = setTimeout(() => ready(VIEWS), 3000) // once the first page has settled: PennyPinch's charts are most of the site's code
     return () => clearTimeout(wait)
   }, [])
 
@@ -68,27 +68,19 @@ const App = () => {
   }, [pathname])
 
   // Kept between renders, so opening or closing the chat doesn't redraw every page.
-  const routes = useMemo(
-    () => (
+  const routes = useMemo(() => {
+    const site = { landscape, unlocked, setUnlocked, onSignedIn, action }
+    return (
     <>
-      <Route path="/" element={<Home landscape={landscape} />} />
-      <Route path="/projects" element={<Projects />} />
-      <Route path="/projects/:slug" element={<Project />} />
-      <Route path="/recipies" element={<Recipies />} />
-      <Route path="/cv" element={<CV />} />
-      <Route
-        path={PENNYPINCH}
-        element={
-          <PennyPinch unlocked={unlocked} setUnlocked={setUnlocked} onSignedIn={onSignedIn} action={action} />
-        }
-      />
+      {VIEWS.map(({ path, View }) => (
+        <Route key={path} path={path} element={<View {...site} />} />
+      ))}
       {/* Its old address, which is on CVs already sent out. */}
       <Route path="/pennypinch" element={<Navigate to={PENNYPINCH + window.location.hash} replace />} />
       <Route path="*" element={<div>Not Found</div>} />
     </>
-    ),
-    [unlocked, onSignedIn, action, landscape],
-  )
+    )
+  }, [unlocked, onSignedIn, action, landscape])
 
   // While the chat is open, the other pages are drawn out of sight so it can read them. Any page in
   // the list is picked up, with whatever is on it.

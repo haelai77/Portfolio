@@ -1,17 +1,19 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, runnerImport, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import fs from 'fs';
 import { cvPdf } from './cvPdf';
-import { ALL_PAGES, PENNYPINCH } from './src/utils/pages';
 
 const SITE = 'https://leo-j-lai.dev';
 
+/** The parts of a page's info.ts that its link preview uses. */
+type Page = { path: string; name: string; summary: string; sharedAs?: string };
+
 /** index.html with a page's own address, title, summary and picture, for link previews (LinkedIn, WhatsApp).
  *  The picture is public/og/<last part of the path>.jpg if there is one, otherwise the home page's. */
-const withPreview = (html: string, { path: page, name, summary, sharedAs = page }: (typeof ALL_PAGES)[number]) => {
+const withPreview = (html: string, { path: page, name, summary, sharedAs = page }: Page) => {
   const picture = `/og/${path.basename(page)}.jpg`;
   const tags: Record<string, string | false | undefined> = {
     'og:url': SITE + sharedAs,
@@ -29,11 +31,14 @@ const withPreview = (html: string, { path: page, name, summary, sharedAs = page 
 // copy of index.html (/cv is cv.html), and the router draws the right one. 404.html is for the rest.
 const pageFiles = (): Plugin => ({
   name: 'page-files',
-  closeBundle() {
+  async closeBundle() {
     const dist = path.resolve(__dirname, 'dist');
     if (!fs.existsSync(`${dist}/index.html`)) return;
     const html = fs.readFileSync(`${dist}/index.html`, 'utf8');
     fs.writeFileSync(`${dist}/404.html`, html);
+    // The list gathers itself with import.meta.glob, which only Vite can run.
+    const { module } = await runnerImport<{ ALL_PAGES: Page[]; PENNYPINCH: string }>(`${__dirname}/src/utils/pages.ts`);
+    const { ALL_PAGES, PENNYPINCH } = module;
     // PennyPinch's old address too: the router forwards it to the new one.
     const old = ALL_PAGES.filter((p) => p.path === PENNYPINCH).map((p) => ({ ...p, path: '/pennypinch' }));
     for (const page of [...ALL_PAGES.filter((p) => p.path !== '/'), ...old]) {
@@ -60,7 +65,7 @@ export default defineConfig({
     alias: {
       '@components': path.resolve(__dirname, 'src/components'),
       '@utils': path.resolve(__dirname, 'src/utils'),
-      '@css': path.resolve(__dirname, 'src/app/css')
+      '@projects': path.resolve(__dirname, 'src/projects')
     }
   },
   server: {

@@ -4,12 +4,12 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router-dom'
-import { PAGES } from './pages'
+import { MENU } from './pages'
 
 /** Where a page stands in the menu. A page inside one of those, such as a project, comes just after it. */
 const place = (path: string) => {
-  const inside = PAGES.findIndex((page) => path.startsWith(`${page.path}/`))
-  return inside < 0 ? PAGES.findIndex((page) => page.path === path) : inside + 0.5
+  const inside = MENU.findIndex((page) => path.startsWith(`${page.path}/`))
+  return inside < 0 ? MENU.findIndex((page) => page.path === path) : inside + 0.5
 }
 
 /** The location to draw: the router's own, but swapped in as part of the movement, where the browser can do that. */

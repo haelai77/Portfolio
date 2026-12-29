@@ -1,34 +1,33 @@
-/** A project on the Projects page: a picture, what it is and what it was made with. Its drawing plays under the mouse. */
+/** A project on the Projects page: a picture, what it is and what it was made with. Its picture plays under the mouse. */
 
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentType } from 'react'
 import { Link } from 'react-router-dom'
-import Sketch from './Sketch'
-import { SKETCHES } from './sketches'
+import type { Info } from '@utils/pages'
 import './ProjectCard.css'
 
-type Props = { to: string; title: string; text: string; madeWith: string; /** The name of its drawing, for one without a picture. */ sketch: string; picture?: ReactNode | ((playing: boolean) => ReactNode) }
+type Props = { project: Info; /** The Card in its folder, if it has one. */ Picture?: ComponentType<{ playing: boolean }> }
 
-const ProjectCard = ({ to, title, text, madeWith, sketch, picture }: Props) => {
+const ProjectCard = ({ project, Picture }: Props) => {
   const [playing, setPlaying] = useState(false)
 
   return (
     <li className="project-card fade-up">
       <Link
-        to={to}
+        to={project.path}
         onPointerEnter={(e) => setPlaying(e.pointerType === 'mouse')}
         onPointerLeave={() => setPlaying(false)}
         onFocus={() => setPlaying(true)}
         onBlur={() => setPlaying(false)}
       >
-        {picture || sketch in SKETCHES ? (
+        {Picture ? (
           <div className="project-card__picture" aria-hidden="true">
-            {typeof picture === 'function' ? picture(playing) : (picture ?? <Sketch name={sketch} playing={playing} />)}
+            <Picture playing={playing} />
           </div>
         ) : null}
-        <h2 className="card-title">{title}</h2>
-        <p>{text}</p>
+        <h2 className="card-title">{project.name}</h2>
+        <p>{project.card ?? project.summary}</p>
         <p className="project__facts project-card__stack">
-          {madeWith.split(', ').map((tool) => (
+          {project.madeWith?.split(', ').map((tool) => (
             <span key={tool}>{tool}</span>
           ))}
         </p>

@@ -1,32 +1,45 @@
-import { PROJECTS } from './projects'
+/** Every page of the site. Each has a folder in src/pages or src/projects and describes itself there, in info.ts, so adding a
+ *  page is adding a folder. The menu, the routes, the Projects page, the link previews and the chat all come from here. */
 
-type Page = {
-  path: string
-  name: string
-  /** What a link preview says about it. */
-  summary?: string
-  /** The address a link preview opens, when that isn't the path. */
-  sharedAs?: string
+import type { ComponentType } from 'react'
+import type { LandscapeChoice } from '@components/Landscape/useLandscape'
+import type { PageAction } from './chat'
+
+/** What the site gives every page. Each takes only what it needs. */
+export type SiteProps = {
+  landscape: LandscapeChoice
+  unlocked: boolean // the PIN was given: show amounts, and the chat may use my data
+  setUnlocked: (unlocked: boolean) => void
+  onSignedIn: (signedIn: boolean) => void
+  action: PageAction | null // what the chat last asked PennyPinch to show
 }
 
+/** What a page's info.ts says about it. */
+export type Info = {
+  path: string
+  name: string
+  /** Its name where there's little room. */
+  short?: string
+  /** One line about it, for link previews and for the chat to choose pages by. */
+  summary: string
+  /** What its card says, when that isn't the summary. */
+  card?: string
+  /** What it was made with, which puts it on the Projects page. */
+  madeWith?: string
+  repo?: string
+  /** In the menu. */
+  menu?: true
+  /** Its place among all the pages. */
+  order: number
+  /** The address a link preview opens, when that isn't the path. */
+  sharedAs?: string
+  view: () => Promise<{ default: ComponentType<SiteProps> }>
+}
+
+const found = import.meta.glob<Info>(['../pages/*/info.ts', '../projects/*/info.ts'], { eager: true, import: 'default' })
+
+export const ALL_PAGES = Object.values(found).sort((a, b) => a.order - b.order)
+export const MENU = ALL_PAGES.filter((page) => page.menu)
+export const PROJECTS = ALL_PAGES.filter((page) => page.madeWith)
+
 export const PENNYPINCH = '/projects/pennypinch'
-
-/** The pages in the menu, in order. */
-export const PAGES: Page[] = [
-  { path: '/', name: 'Home' },
-  { path: '/cv', name: 'CV' },
-  { path: '/projects', name: 'Projects' },
-  {
-    path: PENNYPINCH,
-    name: 'PennyPinch',
-    summary: 'Personal finance app that forecasts my bank balance 30 days ahead from live open-banking data.',
-    sharedAs: `${PENNYPINCH}#how-its-built`,
-  },
-  { path: '/recipies', name: 'Recipes' },
-]
-
-/** Every page, for the chat, which reads and opens them, and for the build, which writes a file for each. */
-export const ALL_PAGES: Page[] = [
-  ...PAGES,
-  ...PROJECTS.map(({ slug, title, summary }) => ({ path: `/projects/${slug}`, name: title, summary })),
-]

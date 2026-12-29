@@ -1,7 +1,7 @@
 /** Asking the AI a question and reading its answer as it's written. Unlocked, it goes to PennyPinch's
  *  POST /api/chat, which can query my bank data; otherwise to the public one, which can't. */
 import { perform, type Call, type Done } from './pageControl'
-import { API } from './pennypinch/api'
+import { API } from '@projects/pennypinch/data/api'
 
 const TOO_SOON: Done = { result: 'Not done: one at a time, using the new numbers.', failed: true }
 const WORD_MS = 22 // Gemini sends about 20 words at a time; this spreads them out

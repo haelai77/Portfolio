@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { PAGES, PENNYPINCH } from '@utils/pages'
+import { MENU, PENNYPINCH } from '@utils/pages'
 import './Navbar.css'
 
 const narrow = window.matchMedia('(max-width: 960px)')
@@ -44,7 +44,7 @@ const Navbar = () => {
       </button>
       <div className="navbar__drawer" id="navbar-drawer" inert={folded}>
         <nav aria-label="Main">
-          {PAGES.map(({ path, name }) => (
+          {MENU.map(({ path, name }) => (
             // PennyPinch has its own link, so Projects isn't marked as well.
             <NavLink key={path} to={path} end={pathname === PENNYPINCH} onClick={onPick}>
               {name}

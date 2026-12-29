@@ -30,6 +30,7 @@
     "paths": {
       "@utils/*": ["./src/utils/*"],
       "@components/*": ["./src/components/*"],
+      "@projects/*": ["./src/projects/*"],
     },
   },
   "include": ["src"]
