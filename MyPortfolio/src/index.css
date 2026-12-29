@@ -458,7 +458,7 @@ a.link:hover {
 }
 
 /* Page change: the old page drifts off and fades while the next is uncovered behind a soft edge, like unrolling a scroll.
-   --way is 1 going down the menu and -1 going up. See utils/usePageChange.ts. */
+   --way is 1 going down the menu and -1 going up. See utils/viewChange.ts. */
 :root {
   --way: 1;
 }
@@ -481,6 +481,10 @@ a.link:hover {
   view-transition-name: chat-button;
 }
 
+.login-chip {
+  view-transition-name: login-chip;
+}
+
 ::view-transition {
   pointer-events: none;
 }
@@ -492,13 +496,17 @@ a.link:hover {
 ::view-transition-new(chat-panel),
 ::view-transition-group(chat-button),
 ::view-transition-old(chat-button),
-::view-transition-new(chat-button) {
+::view-transition-new(chat-button),
+::view-transition-group(login-chip),
+::view-transition-old(login-chip),
+::view-transition-new(login-chip) {
   animation: none;
 }
 
 ::view-transition-old(root),
 ::view-transition-old(chat-panel),
-::view-transition-old(chat-button) {
+::view-transition-old(chat-button),
+::view-transition-old(login-chip) {
   display: none;
 }
 
@@ -516,6 +524,29 @@ a.link:hover {
   mask-image: linear-gradient(calc(90deg + 90deg * var(--way)), transparent 33%, #000 67%);
   mask-size: 100% 300%;
   animation: page-enter 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+/* Changing what's on a page: the old view fades out, then the new one fades in and rises a little. */
+[data-way='fade']::view-transition-old(page) {
+  animation: page-fade 0.14s ease-in reverse both;
+}
+
+[data-way='fade']::view-transition-new(page) {
+  mask-image: none;
+  animation: page-rise 0.3s 0.12s ease-out both;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 @keyframes page-leave {

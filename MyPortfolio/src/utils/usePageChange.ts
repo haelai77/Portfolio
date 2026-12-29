@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { MENU } from './pages'
+import { canMove, move } from './viewChange'
 
 /** Where a page stands in the menu. A page inside one of those, such as a project, comes just after it. */
 const place = (path: string) => {
@@ -19,14 +20,11 @@ export function usePageChange() {
 
   useEffect(() => {
     if (location === shown) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (location.pathname === shown.pathname || still || !document.startViewTransition) {
+    if (location.pathname === shown.pathname || !canMove()) {
       setShown(location)
       return
     }
-    document.documentElement.dataset.way = place(location.pathname) < place(shown.pathname) ? 'up' : 'down'
-    const change = document.startViewTransition(() => flushSync(() => setShown(location)))
-    change.ready.catch(() => {}) // overtaken by the next change, or the tab is hidden: the page is still swapped
+    move(place(location.pathname) < place(shown.pathname) ? 'up' : 'down', () => flushSync(() => setShown(location)))
   }, [location, shown])
 
   return shown

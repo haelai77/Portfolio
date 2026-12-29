@@ -52,6 +52,20 @@
   }
 }
 
+/* The title stays still while the rest changes between one area and all of them (utils/viewChange.ts). */
+[data-way='fade'] .goals .page-header {
+  view-transition-name: goals-title;
+}
+
+::view-transition-group(goals-title),
+::view-transition-new(goals-title) {
+  animation: none;
+}
+
+::view-transition-old(goals-title) {
+  display: none;
+}
+
 /* ---- Layout: the square and rings beside the panel, or all in one column ---- */
 .goals-board {
   display: grid;

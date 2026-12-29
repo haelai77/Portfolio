@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import { PageHeader } from '@components/index'
 import Loader from '@components/Loader/Loader'
 import type { SiteProps } from '@utils/pages'
+import { canMove, move } from '@utils/viewChange'
 import { Kinds } from './ActionList'
 import AreaPanel from './AreaPanel'
 import { WEEK_PLAN, type Goals as GoalsData } from './api'
@@ -62,9 +63,13 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
   }
 
   const showWhole = (all: boolean) => {
-    flushSync(() => setWhole(all))
-    page.current?.scrollIntoView()
-    if (phone.matches) find(all ? '.goals-links button' : '.goals-tabs [aria-pressed=true]')?.focus({ preventScroll: true })
+    const change = () => {
+      flushSync(() => setWhole(all))
+      page.current?.scrollIntoView()
+      if (phone.matches) find(all ? '.goals-links button' : '.goals-tabs [aria-pressed=true]')?.focus({ preventScroll: true })
+    }
+    if (canMove()) move('fade', change)
+    else change()
   }
 
   const viewLink = (
