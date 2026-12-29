@@ -46,6 +46,7 @@
 /* Beside the page's title: up over the gap, and over the line it sits on. */
 @media (min-width: 1081px) {
   .goals-links {
+    position: relative; /* over the subtitle, which its fade-in leaves on top */
     align-self: flex-end;
     margin-top: calc(-1 * var(--space-6) - 1.5em);
   }
