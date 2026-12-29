@@ -6,6 +6,8 @@ import ProjectPage from '@components/ProjectPage/ProjectPage'
 import Diagram from '@components/Diagram/Diagram'
 import { LEVELS, PLAN, PROBLEMS, READINGS } from './ankiDiagram'
 import corrections from './images/anki-corrections.webp'
+import listen from './images/anki-listen.webp'
+import listenMoving from './images/anki-listen-moving.webp'
 import options from './images/anki-options.webp'
 import optionsMoving from './images/anki-options-moving.webp'
 import practice from './images/anki-practice.webp'
@@ -19,6 +21,7 @@ const SECTIONS = [
   { id: 'writing', title: 'Writing the exercise' },
   { id: 'marking', title: 'Checking the marking' },
   { id: 'readings', title: 'Pronunciation' },
+  { id: 'voice', title: 'Reading aloud' },
   { id: 'models', title: 'Models and request limits' },
   { id: 'anki', title: 'Working inside Anki' },
   { id: 'limits', title: 'Testing and limitations' },
@@ -34,15 +37,15 @@ const AnkiPractice = () => (
         moving={practiceMoving}
         still={practice}
         alt="The add-on’s panel: a Chinese answer is typed and checked, three corrections appear, and pointing at a word shows its pinyin and meaning."
-        size={[440, 662]}
+        size={[440, 552]}
       >
         Answering, corrections and word lookup
       </Demo>
       <Demo
         moving={optionsMoving}
         still={options}
-        alt="The add-on’s settings: southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters."
-        size={[440, 662]}
+        alt="The add-on’s settings: automatic exercises are switched off and on, southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters."
+        size={[440, 552]}
       >
         Southern vocabulary and a Cantonese answer
       </Demo>
@@ -73,7 +76,7 @@ const AnkiPractice = () => (
       <Shot
         src={corrections}
         alt="Anki with a card for 请 on the left. On the right, a Chinese translation marked with three things to fix, each explained."
-        size={[1180, 1110]}
+        size={[1180, 1066]}
       >
         The panel beside a card in Anki. Wrong characters are crossed out and the changes are highlighted.
       </Shot>
@@ -84,7 +87,8 @@ const AnkiPractice = () => (
       <p>
         An exercise is one to six English sentences. Gemini also writes its own Chinese translation, the model answer, which stays
         hidden until you ask for it or have your translation marked. Gemini is sent the card’s word and meaning, the words you have
-        studied, your level, and the card’s earlier exercises so that they aren’t repeated. There are four levels of difficulty:
+        studied, your level, and the card’s earlier exercises so that they aren’t repeated. If you get stuck, hints show
+        some of the words first and then how each sentence starts. There are four levels of difficulty:
       </p>
       <table className="story__table">
         <thead>
@@ -138,6 +142,14 @@ const AnkiPractice = () => (
         The final sentence is compared with yours character by character, which gives the crossed-out and highlighted parts.
         Punctuation is ignored. Gemini is told to treat your answer as text to be marked, not as instructions.
       </p>
+
+      <h3>Answers in Cantonese</h3>
+      <p>
+        You can also just type in Cantonese. The add-on recognises it from words that Mandarin doesn’t use, such as <span lang="zh-Hant">唔</span>,{' '}
+        <span lang="zh-Hant">喺</span> and <span lang="zh-Hant">嘅</span>, and asks Gemini to mark it as Cantonese. The corrections come back in traditional
+        characters. If you typed simplified ones, the add-on converts them, and a character that is only written another way
+        doesn’t count as a mistake.
+      </p>
     </section>
 
     <section id="readings" tabIndex={-1} className="story">
@@ -169,7 +181,39 @@ const AnkiPractice = () => (
       <p>
         Uncertain readings are shown in orange. The two dictionaries sometimes disagree as well, and that also counts as uncertain.
         The model answer can also be shown in Cantonese. Its readings, in the jyutping spelling system, come only from a word list
-        and rules, without Gemini.
+        and rules, without Gemini. To test yourself, you can hide the readings or blur them until you point at a character.
+      </p>
+    </section>
+
+    <section id="voice" tabIndex={-1} className="story">
+      <h2 className="section-title">Reading aloud</h2>
+      <p>
+        The Mandarin sentences have a play button. The voice is{' '}
+        <a className="link" href="https://huggingface.co/myshell-ai/MeloTTS-Chinese" target="_blank" rel="noreferrer">MeloTTS</a>, an open-source model
+        that runs on your own computer through ONNX Runtime. It is a separate download of 189 MB, offered the first time you press
+        play, and after that it works without internet.
+      </p>
+      <Demo
+        moving={listenMoving}
+        still={listen}
+        alt="A Chinese sentence being read aloud. Its sound is drawn as a wave below it, a line moves along as it plays, and pointing at the wave lights up the character said there."
+        size={[388, 203]}
+      >
+        Pointing at the sound to find a character
+      </Demo>
+      <p>
+        A voice that is given characters has to guess their readings, just like a language model. So the add-on sends it only the
+        sounds of the pinyin on the screen. Before that, it applies the tone changes of normal speech: <Zh>你好</Zh> is written nǐ hǎo but
+        said ní hǎo.
+      </p>
+      <p>
+        The model works out how long each sound should last, but its file doesn’t return those lengths. The add-on appends 20 bytes
+        to the downloaded file that list them as a second result. Adding them up gives the moment each character starts, which is how you can
+        click a character to hear it, or point at the wave to see which one is said there.
+      </p>
+      <p>
+        Speech is made a sentence at a time, starting while you are still writing your answer, so it is usually ready when you press play.
+        Finished sentences are kept on disk, up to 100 MB.
       </p>
     </section>
 
@@ -189,11 +233,13 @@ const AnkiPractice = () => (
       </table>
       <p>
         Requests are counted for each model, and the count resets at midnight Pacific time, as Google’s does. If Google reports a
-        different limit from the one listed, its number is used from then on.
+        different limit from the one listed, its number is used from then on. If every model has reached its limit per minute, the panel
+        shows a countdown, and one click has the request sent again when it ends.
       </p>
       <p>
         Exercises can be written in advance, so that the next card has one ready. Those requests use only the models with 500 a day
-        until these are used up, which leaves the smaller allowances for marking.
+        until these are used up, which leaves the smaller allowances for marking. Writing in advance pauses while you go through
+        cards quickly.
       </p>
     </section>
 
@@ -222,7 +268,8 @@ const AnkiPractice = () => (
     <section id="limits" tabIndex={-1} className="story">
       <h2 className="section-title">Testing and limitations</h2>
       <p>
-        There are 123 automated tests, covering the pinyin rules, the marking checks, model fallback and field detection. They run
+        There are about 200 automated tests, covering the pinyin rules, the marking checks, what the voice is told to say, model
+        fallback and field detection. They run
         without Anki and never contact Google. The panel itself needs Anki, so I test it by hand.
       </p>
       <ul>
