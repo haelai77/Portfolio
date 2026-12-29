@@ -8,9 +8,9 @@ import type { PageAction } from './chat'
 /** What the site gives every page. Each takes only what it needs. */
 export type SiteProps = {
   landscape: LandscapeChoice
+  loggedIn: boolean | undefined // undefined until the API has answered
   unlocked: boolean // the PIN was given: show amounts, and the chat may use my data
   setUnlocked: (unlocked: boolean) => void
-  onSignedIn: (signedIn: boolean) => void
   action: PageAction | null // what the chat last asked PennyPinch to show
 }
 

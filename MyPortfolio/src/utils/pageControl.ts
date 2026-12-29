@@ -5,7 +5,7 @@
  *  Those get no number, and a click that lands on one anyway is stopped before the page hears it. */
 
 import { PageController } from '@page-agent/page-controller'
-import { nameOf } from './readPage'
+import { nameOf, openPage } from './readPage'
 
 export type Call = { id: string; name: string; arguments: Record<string, unknown> }
 /** What came of a call: `result` for the AI, `did` for the chat (nothing for a look). */
@@ -90,7 +90,7 @@ function label(number: number): string {
  *  names what is further down. */
 function find(page: Element, words: string): HTMLElement | undefined {
   const plain = (text: string | null) => (text ?? '').replace(/[[\]\s]+/g, ' ').trim().toLowerCase()
-  const wanted = plain(words)
+  const wanted = plain(words.replace(/\[[^\]]*\]/g, '')) || plain(words) // [names] in a line of words aren't on the page
   let best: HTMLElement | undefined
   let shortest = Infinity
   for (const el of page.querySelectorAll<HTMLElement>(':not(nav, nav *)')) {
@@ -105,20 +105,19 @@ function find(page: Element, words: string): HTMLElement | undefined {
 
 /** Scroll the open page: a screen up or down, to either end, or to some words on it. */
 async function scrollTo(path: string, to: string): Promise<Done> {
-  const open = () => document.querySelector<HTMLElement>('[data-page]:not(.unseen-page)')!
   const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
   const where = to.trim().toLowerCase()
-  const { scrollTop, clientHeight, scrollHeight } = open()
+  const { scrollTop, clientHeight, scrollHeight } = openPage()
   const top = { up: scrollTop - clientHeight * 0.8, down: scrollTop + clientHeight * 0.8, top: 0, bottom: scrollHeight }[where]
   if (top !== undefined) {
     const room = top > scrollTop ? scrollHeight - clientHeight - scrollTop : scrollTop
     if (room < 1) return { result: "The page doesn't go any further that way.", failed: true }
-    open().scrollTo({ top, behavior })
+    openPage().scrollTo({ top, behavior })
     return { result: 'Scrolled.', failed: false, did: 'Scrolled the page' }
   }
   const giveUp = Date.now() + APPEAR_MS
   let target: HTMLElement | undefined
-  while (!(target = open().dataset.page === path ? find(open(), to) : undefined)) {
+  while (!(target = openPage().dataset.page === path ? find(openPage(), to) : undefined)) {
     if (Date.now() > giveUp) return { result: `"${to}" isn't on ${path}. Copy a line of its text exactly.`, failed: true }
     await new Promise((done) => setTimeout(done, 100))
   }

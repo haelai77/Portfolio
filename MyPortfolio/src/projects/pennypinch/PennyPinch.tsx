@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@components/index'
+import Loader from '@components/Loader/Loader'
 import ProjectNav from '@components/ProjectNav/ProjectNav'
 import ForecastChart from './chart/ForecastChart'
 import {
@@ -7,7 +8,6 @@ import {
   loadForecast,
   loadPreview,
   loadTransactions,
-  loginUrl,
   syncNow,
   type Account,
   type Forecast,
@@ -123,11 +123,10 @@ function Headline({ forecast, stale, accounts, period }: { forecast: Forecast; s
 type Props = {
   unlocked: boolean // the PIN was given; shared with the chat, and lasts until a reload or "Hide amounts"
   setUnlocked: (unlocked: boolean) => void
-  onSignedIn: (signedIn: boolean) => void
   action: PageAction | null // what the chat last asked to show
 }
 
-const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
+const PennyPinch = ({ unlocked, setUnlocked, action }: Props) => {
   const [data, setData] = useState<Loaded | null>(null)
   const [realAccounts, setRealAccounts] = useState<Account[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -145,13 +144,12 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
     try {
       const loaded = await loadForecast()
       setData(loaded)
-      onSignedIn(loaded.kind === 'full')
       if (loaded.kind === 'full') setRealAccounts(await loadAccounts())
       return loaded
     } catch (e) {
       setError((e as Error).message)
     }
-  }, [onSignedIn])
+  }, [])
 
   /** Sync now, then reload every panel with the new data. */
   const sync = useCallback(async () => {
@@ -225,7 +223,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
   const stale = data?.kind === 'full' && Date.now() - Date.parse(data.forecast.as_of) > 2 * 86_400_000
 
   return (
-    <main className={`page ${blurred ? 'pennypinch-blurred' : ''}`}>
+    <main className={`page ${blurred ? 'pennypinch-blurred' : ''}`} aria-busy={!view && !error}>
       <PageHeader
         back={{ to: '/projects', label: 'Projects' }}
         title="PennyPinch"
@@ -249,9 +247,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
               : 'Amounts are private'
         }
         actions={
-          !data ? (
-            <ProjectNav at={PENNYPINCH} />
-          ) : signedIn ? (
+          signedIn ? (
             <>
               <ProjectNav at={PENNYPINCH} />
               <button type="button" role="switch" aria-checked={hidden} className="switch" aria-label="Hide amounts" onClick={toggleHidden} data-agent-off>
@@ -274,12 +270,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
               </button>
             </>
           ) : (
-            <>
-              <ProjectNav at={PENNYPINCH} />
-              <a className="btn btn--primary" href={loginUrl()} data-agent-off>
-                Log in
-              </a>
-            </>
+            <ProjectNav at={PENNYPINCH} />
           )
         }
       />
@@ -288,7 +279,7 @@ const PennyPinch = ({ unlocked, setUnlocked, onSignedIn, action }: Props) => {
 
       <section className="card fade-up pennypinch">
         {error ? <p className="prose">Couldn't load the forecast ({error}).</p> : null}
-        {!error && !data ? <p className="prose">Loading the forecast…</p> : null}
+        {!error && !data ? <Loader /> : null}
         {data ? (
           <div className="pennypinch__top">
             {forecast ? <Headline forecast={forecast} stale={stale} accounts={accounts} period={period} /> : view ? <p className="prose">No data synced yet.</p> : null}

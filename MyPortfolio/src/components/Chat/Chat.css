@@ -323,6 +323,10 @@ body:has(.chat-button) .snackbar {
   animation: chat-wait 0.3s ease-out 0.4s backwards;
 }
 
+.chat__thinking--now {
+  animation: none;
+}
+
 .chat__thinking span {
   background: linear-gradient(90deg, var(--text-muted) 35%, var(--text) 50%, var(--text-muted) 65%) 0 0 / 300% 100%;
   background-clip: text;

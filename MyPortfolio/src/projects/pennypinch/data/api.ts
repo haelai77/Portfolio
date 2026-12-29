@@ -1,11 +1,6 @@
-/**
- * PennyPinch API client: the full forecast when signed in, otherwise the public preview.
- *
- * In development the Vite proxy serves /api from the local backend (VITE_PENNYPINCH_API unset).
- * Once deployed, VITE_PENNYPINCH_API is the API's origin and the Cloudflare Access cookie is sent.
- */
+/** PennyPinch's part of the API: the full forecast when logged in, otherwise the public preview. */
 
-export const API = import.meta.env.VITE_PENNYPINCH_API ?? ''
+import { API, call, getJson } from '@utils/api'
 
 /** One forecast day; amounts arrive as decimal strings. */
 export type ForecastDay = { day: string; balance: string; low: string | null; high: string | null }
@@ -48,14 +43,6 @@ export type Preview = {
 
 export type Loaded = { kind: 'full'; forecast: Forecast } | { kind: 'preview'; preview: Preview }
 
-/** Fetch JSON from the API. A login redirect or any non-2xx answer throws. */
-async function getJson<T>(path: string): Promise<T> {
-  // redirect: 'manual' turns Access's redirect to its login page into a plain failure.
-  const response = await fetch(`${API}${path}`, { credentials: 'include', redirect: 'manual' })
-  if (!response.ok) throw new Error(`${path}: ${response.status || 'redirected to login'}`)
-  return response.json() as Promise<T>
-}
-
 /** The public preview: shapes and shares, no amounts. */
 export function loadPreview(): Promise<Preview> {
   return getJson<Preview>('/api/public/preview')
@@ -79,13 +66,7 @@ export type SyncResult = {
 
 /** Sync every bank and Trading 212 now. Only works when signed in. */
 export async function syncNow(): Promise<SyncResult[]> {
-  const response = await fetch(`${API}/api/sync`, {
-    method: 'POST',
-    credentials: 'include',
-    redirect: 'manual',
-  })
-  if (!response.ok) throw new Error(`sync: ${response.status || 'redirected to login'}`)
-  return response.json() as Promise<SyncResult[]>
+  return (await call('/api/sync', {})).json()
 }
 
 /** What the server said about a PIN: right, wrong, locked after too many wrong, or none set. */
@@ -104,10 +85,6 @@ export async function revealAmounts(pin: string): Promise<RevealAnswer> {
   if (!answer) throw new Error(`reveal: ${response.status || 'redirected to login'}`)
   return answer
 }
-
-/** Cloudflare Access signs the browser in on the way to /api/login, which sends it back here. */
-export const loginUrl = (next = window.location.href) =>
-  `${API}/api/login?next=${encodeURIComponent(next)}`
 
 /** How far back a change is measured. */
 export type Period = 'day' | 'week' | 'month' | 'year'

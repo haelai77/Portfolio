@@ -1,7 +1,9 @@
 /** Asking the AI a question and reading its answer as it's written. Unlocked, it goes to PennyPinch's
  *  POST /api/chat, which can query my bank data; otherwise to the public one, which can't. */
 import { perform, type Call, type Done } from './pageControl'
-import { API } from '@projects/pennypinch/data/api'
+import { API } from './api'
+import { ALL_PAGES } from './pages'
+import type { PageText } from './readPage'
 
 const TOO_SOON: Done = { result: 'Not done: one at a time, using the new numbers.', failed: true }
 const WORD_MS = 22 // Gemini sends about 20 words at a time; this spreads them out
@@ -25,7 +27,8 @@ export type ChatPart =
   | ({ type: 'chart' } & ChatChart)
   | { type: 'image'; mime_type: string; data: string } // a plot from that Python, base64
   | ({ type: 'page' } & PageAction)
-  | { type: 'did'; text: string } // something it pressed, typed or picked on the page
+  | { type: 'doing'; text: string } // what it's busy with; the next piece takes its place
+  | { type: 'did'; text: string } // something it read, pressed, typed or picked
   | { type: 'pin' } // it was asked about my money: offer to unlock it
   | { type: 'error'; message: string }
 
@@ -54,6 +57,7 @@ export function addToTurn(turn: ChatTurn, part: ChatPart): ChatTurn {
 /** Add a piece to an answer, joining it to the text before it if both are text. */
 function addPart(parts: ChatPart[], part: ChatPart): ChatPart[] {
   const last = parts.at(-1)
+  if (last?.type === 'doing') return addPart(parts.slice(0, -1), part)
   if (part.type !== 'text' || last?.type !== 'text') return [...parts, part]
   return [...parts.slice(0, -1), { type: 'text', text: last.text + part.text }]
 }
@@ -82,12 +86,25 @@ export async function* wordByWord(parts: AsyncIterable<ChatPart>, signal: AbortS
   }
 }
 
+/** Read the pages the AI asks for, and say what came of it. */
+async function* readFor(call: Call, read: (paths: string[]) => Promise<PageText[]>): AsyncGenerator<ChatPart, Done> {
+  const wanted = new Set([call.arguments.paths].flat())
+  const pages = ALL_PAGES.filter(({ path }) => wanted.delete(path)) // which leaves the ones there aren't
+  const missing = [...wanted].map((path) => `There is no page ${path}. Use the paths in \`pages\`.`)
+  if (!pages.length) return { result: missing.join('\n') || 'Say which pages.', failed: true }
+  const which = pages.length === 1 ? pages[0].name : `${pages.length} pages`
+  yield { type: 'doing', text: `Reading ${which}` }
+  const texts = (await read(pages.map(({ path }) => path))).map(({ path, text }) => `Page ${path}:\n${text}`)
+  return { result: [...texts, ...missing].join('\n\n'), failed: false, did: `Read ${which}` }
+}
+
 /** Ask a question; yields the answer piece by piece, doing what the AI asks on the page along the
- *  way. Aborting `signal` stops it. */
+ *  way. `read` gets the words of other pages. Aborting `signal` stops it. */
 export async function* ask(
   question: string,
   earlier: ChatTurn[],
   page: object,
+  read: (paths: string[]) => Promise<PageText[]>,
   unlocked: boolean,
   signal: AbortSignal,
 ): AsyncGenerator<ChatPart> {
@@ -108,7 +125,8 @@ export async function* ask(
       const path = call.name === 'scroll_to' && !i ? String(call.arguments.path) : location.pathname
       if (path !== location.pathname) yield { type: 'page', show: 'page', path }
       // The controls are numbered afresh after each action, so a second one could hit the wrong thing.
-      const { result, failed, did } = i ? TOO_SOON : await perform(call)
+      const { result, failed, did } =
+        call.name === 'read_pages' ? yield* readFor(call, read) : i ? TOO_SOON : await perform(call)
       if (did) yield { type: 'did', text: did }
       results.push({ call_id: call.id, name: call.name, result, failed })
     }
