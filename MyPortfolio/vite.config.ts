@@ -1,4 +1,4 @@
-import { defineConfig, runnerImport, type Plugin } from 'vite';
+import { defineConfig, loadEnv, runnerImport, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import tailwindcss from '@tailwindcss/vite';
@@ -49,8 +49,19 @@ const pageFiles = (): Plugin => ({
   },
 });
 
+// Cloudflare Web Analytics: counts visits without cookies, and follows the router from page to page by itself. Only in the
+// published site, and only once .env.production has its token.
+const analytics = (token?: string): Plugin => ({
+  name: 'analytics',
+  apply: 'build',
+  transformIndexHtml: (html) =>
+    token
+      ? html.replace('</body>', `  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${token}"}'></script>\n  </body>`)
+      : html,
+});
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Served from the custom domain root (leo-j-lai.dev).
   base: '/',
   plugins: [
@@ -62,6 +73,7 @@ export default defineConfig({
     pageFiles(),
     cvPdf(),
     cvDocx(),
+    analytics(loadEnv(mode, __dirname).VITE_ANALYTICS),
   ],
   resolve: {
     alias: {
@@ -90,4 +102,4 @@ export default defineConfig({
   build: {
     sourcemap: true
   }
-});
+}));
