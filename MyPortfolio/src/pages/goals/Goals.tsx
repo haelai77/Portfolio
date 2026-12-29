@@ -77,7 +77,9 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
       {whole ? 'Show one area at a time' : `Show all ${actions.length} actions`}
     </button>
   )
-  const download = mine ? <a className="goals-link" href={WEEK_PLAN} download>Download JSON</a> : null
+  const json = mine
+    ? <a className="goals-link" href={WEEK_PLAN} target="_blank" rel="noreferrer">View JSON<span className="sr-only"> (opens in a new tab)</span></a>
+    : null
   const inArea = (at: number) => actions.filter(({ area }) => area === areas[at].name)
 
   // The areas' signs, in the hand of the name in the side bar, which index.html only fetches three characters of. Those three are
@@ -92,7 +94,7 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
         title={`Goals for ${year}`}
         subtitle="Pick an area to see its main goal and how I’m getting there."
       />
-      <div className="goals-links">{viewLink}{download}</div>
+      <div className="goals-links">{viewLink}{json}</div>
 
       {whole ? (
         <div className="goals-all" data-read-skip>
@@ -121,7 +123,7 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
               open={panel.kind === 'today' ? 'today' : panel.kind === 'area' ? panel.at : undefined}
               onOpen={(tile) => (tile === 'today' ? open('today') : open('area', tile))}
             />
-            <div className="goals-more">{viewLink}{download}</div>
+            <div className="goals-more">{viewLink}{json}</div>
             <Rings rings={rings} open={panel.kind === 'ring' ? panel.at : undefined} onOpen={mine ? (at) => open('ring', at) : undefined} />
           </div>
           {/* The key starts each panel afresh, and a new day too. */}

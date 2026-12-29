@@ -74,5 +74,5 @@ export const loadGoals = (loggedIn: boolean) =>
 export const sendTick = ({ action, day, done }: Tick) =>
   inTurn(async (): Promise<Progress> => (await call('/api/goals/ticks', { action, day, done: String(done) })).json())
 
-/** The coming week as a file, for an AI to plan from. */
+/** The coming week as JSON, for an AI to plan from. */
 export const WEEK_PLAN = `${API}/api/goals/plan`
