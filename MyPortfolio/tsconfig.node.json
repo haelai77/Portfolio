@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "cvPdf.ts"]
+  "include": ["vite.config.ts", "cvPdf.ts", "cvDocx.ts"]
 }

@@ -1,4 +1,4 @@
-/** What the CV says, for the page and for the LaTeX. The short version of /cv.md at the top of the repo: change that first. */
+/** What the CV says, for the page, the PDF and the Word document. The short version of /cv.md at the top of the repo: change that first. */
 
 export const headline = 'Full-Stack Software & Machine Learning Engineer'
 

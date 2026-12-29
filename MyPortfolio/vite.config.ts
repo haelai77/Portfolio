@@ -4,6 +4,7 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import fs from 'fs';
+import { cvDocx } from './cvDocx';
 import { cvPdf } from './cvPdf';
 
 const SITE = 'https://leo-j-lai.dev';
@@ -60,6 +61,7 @@ export default defineConfig({
     }),
     pageFiles(),
     cvPdf(),
+    cvDocx(),
   ],
   resolve: {
     alias: {
