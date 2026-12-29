@@ -672,7 +672,7 @@ label.goals-row {
     display: none;
   }
 
-  .goals-board:is([data-view='area'], [data-view='ring']) .goals-back {
+  .goals-board:is([data-view='area'], [data-view='ring'], [data-view='plan']) .goals-back {
     display: block;
     justify-self: start;
     padding: 4px 12px 12px 0;

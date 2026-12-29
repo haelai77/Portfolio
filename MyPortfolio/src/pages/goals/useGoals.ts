@@ -44,7 +44,7 @@ export function useGoals(loggedIn: boolean | undefined) {
       setUnsent((ticks) => [...ticks, tick])
       sendTick(tick)
         .then(
-          (progress) => setGoals((goals) => goals && { ...goals, progress }),
+          (progress) => setGoals((goals) => (goals?.progress ? { ...goals, progress } : goals)),
           () => setMissed('That didn’t save, so I’ve put it back. Please try again.'),
         )
         .finally(() => setUnsent((ticks) => ticks.filter((t) => t !== tick)))

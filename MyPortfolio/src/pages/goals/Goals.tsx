@@ -8,9 +8,10 @@ import type { SiteProps } from '@utils/pages'
 import { canMove, move } from '@utils/viewChange'
 import { Kinds } from './ActionList'
 import AreaPanel from './AreaPanel'
-import { WEEK_PLAN, type Goals as GoalsData } from './api'
+import type { Goals as GoalsData } from './api'
 import ForTheChat from './ForTheChat'
 import GoalSquare from './GoalSquare'
+import PlanPanel from './PlanPanel'
 import RingPanel from './RingPanel'
 import Rings from './Rings'
 import TodayPanel from './TodayPanel'
@@ -22,7 +23,7 @@ const oneColumn = window.matchMedia('(max-width: 1080px)')
 const still = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 /** What's in the panel. `at` is which area or ring. */
-type Panel = { kind: 'today' | 'area' | 'ring'; at: number }
+type Panel = { kind: 'today' | 'area' | 'ring' | 'plan'; at: number }
 /** A phone has one thing on screen at a time: the panel, the square or the rings. */
 type View = Panel['kind'] | 'areas' | 'rings'
 
@@ -59,7 +60,7 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
   const backTo = panel.kind === 'ring' ? 'rings' : 'areas'
   const goBack = () => {
     flushSync(() => setView(backTo))
-    find(`.goals-${backTo === 'rings' ? 'rings' : 'square'} [aria-pressed=true]`)?.focus()
+    find(panel.kind === 'plan' ? '.goals-more button:last-child' : `.goals-${backTo === 'rings' ? 'rings' : 'square'} [aria-pressed=true]`)?.focus()
   }
 
   const showWhole = (all: boolean) => {
@@ -72,14 +73,17 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
     else change()
   }
 
+  const openPlan = () => {
+    flushSync(() => setWhole(false))
+    open('plan')
+  }
+
   const viewLink = (
     <button className="goals-link" onClick={() => showWhole(!whole)}>
       {whole ? 'Show one area at a time' : `Show all ${actions.length} actions`}
     </button>
   )
-  const json = mine
-    ? <a className="goals-link" href={WEEK_PLAN} target="_blank" rel="noreferrer">View JSON<span className="sr-only"> (opens in a new tab)</span></a>
-    : null
+  const planLink = mine ? <button className="goals-link" onClick={openPlan}>Plan my week</button> : null
   const inArea = (at: number) => actions.filter(({ area }) => area === areas[at].name)
 
   // The areas' signs, in the hand of the name in the side bar, which index.html only fetches three characters of. Those three are
@@ -94,7 +98,7 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
         title={`Goals for ${year}`}
         subtitle="Pick an area to see its main goal and how I’m getting there."
       />
-      <div className="goals-links">{viewLink}{json}</div>
+      <div className="goals-links">{viewLink}{planLink}</div>
 
       {whole ? (
         <div className="goals-all" data-read-skip>
@@ -111,7 +115,7 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
         <div className="goals-board" data-view={view}>
           <div className="goals-tabs" role="group" aria-label="View">
             <button aria-pressed={view === 'today'} onClick={() => open('today')}>{mine ? 'Today' : 'Every day'}</button>
-            <button aria-pressed={view === 'areas' || view === 'area'} onClick={() => setView('areas')}>Areas</button>
+            <button aria-pressed={view === 'areas' || view === 'area' || view === 'plan'} onClick={() => setView('areas')}>Areas</button>
             <button aria-pressed={view === 'rings' || view === 'ring'} onClick={() => setView('rings')}>Progress</button>
           </div>
           <button className="goals-back" onClick={goBack}>‹ {backTo === 'rings' ? 'Progress' : 'All areas'}</button>
@@ -123,7 +127,7 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
               open={panel.kind === 'today' ? 'today' : panel.kind === 'area' ? panel.at : undefined}
               onOpen={(tile) => (tile === 'today' ? open('today') : open('area', tile))}
             />
-            <div className="goals-more">{viewLink}{json}</div>
+            <div className="goals-more">{viewLink}{planLink}</div>
             <Rings rings={rings} open={panel.kind === 'ring' ? panel.at : undefined} onOpen={mine ? (at) => open('ring', at) : undefined} />
           </div>
           {/* The key starts each panel afresh, and a new day too. */}
@@ -132,6 +136,8 @@ const Board = ({ goals, ticks }: { goals: GoalsData; ticks?: Ticks }) => {
               <TodayPanel goal={goal} today={today} actions={actions} yesterday={progress?.yesterday} ticks={ticks} />
             ) : panel.kind === 'area' ? (
               <AreaPanel area={areas[panel.at]} actions={inArea(panel.at)} ticks={ticks} />
+            ) : panel.kind === 'plan' ? (
+              goals.progress && <PlanPanel planner={goals.planner} progress={goals.progress} />
             ) : progress && ticks ? (
               <RingPanel ring={rings[panel.at]} at={panel.at} progress={progress} actions={actions} ticks={ticks} />
             ) : null}

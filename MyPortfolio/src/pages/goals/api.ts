@@ -1,6 +1,6 @@
 /** The goals part of the API. It does all the counting: the page only draws what it's given. */
 
-import { API, call, getJson } from '@utils/api'
+import { call, getJson } from '@utils/api'
 
 export type Often = 'day' | 'week' | '2 weeks' | 'month' | 'quarter' | 'once'
 
@@ -51,9 +51,24 @@ export type Progress = {
   habits: Habit[] // most often missed first
 }
 
+/** What "Plan my week" starts with. Days are 0 for Monday to 6 for Sunday, and times are "09:00". */
+export type Planner = {
+  work: {
+    days: number[]
+    start: string
+    end: string
+    commute: number // minutes each way
+    first: string | null
+    last: string | null
+    bank_holidays_off: boolean
+  }
+  climbing: { first: number; second: number | 'weekend'; hours: number }
+  rules: string[]
+}
+
 /** Mine come with my progress; a visitor's with the day and the rings' totals. */
 export type Goals = { year: number; goal: string; areas: Area[] } & (
-  | { progress: Progress }
+  | { progress: Progress; planner: Planner }
   | { progress?: undefined; today: string; rings: Ring[] }
 )
 
@@ -74,5 +89,5 @@ export const loadGoals = (loggedIn: boolean) =>
 export const sendTick = ({ action, day, done }: Tick) =>
   inTurn(async (): Promise<Progress> => (await call('/api/goals/ticks', { action, day, done: String(done) })).json())
 
-/** The coming week as JSON, for an AI to plan from. */
-export const WEEK_PLAN = `${API}/api/goals/plan`
+/** A week's goals as JSON, for an AI to plan from. After any ticks on their way, so it has them. */
+export const loadWeek = (week: 'this' | 'next') => inTurn(async () => (await call(`/api/goals/plan?week=${week}`)).text())
