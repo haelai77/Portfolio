@@ -1,2 +1,0 @@
-import{j as s}from"./index-BUQyfkCe.js";const o=({pictures:i,lazy:l,size:[n,t]=[800,800]})=>s.jsx("div",{className:"pictures",style:{gridTemplateColumns:`repeat(${i.length}, 1fr)`},children:i.map(({src:a,alt:c,name:e,note:r})=>s.jsxs("figure",{children:[s.jsx("img",{src:a,alt:c,width:n,height:t,loading:l?"lazy":void 0}),s.jsxs("figcaption",{children:[s.jsx("strong",{children:e}),r?s.jsx("span",{children:r}):null]})]},e))});export{o as P};
-//# sourceMappingURL=Pictures-BIcJJn_S.js.map
