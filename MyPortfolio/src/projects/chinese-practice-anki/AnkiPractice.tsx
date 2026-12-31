@@ -36,10 +36,10 @@ const AnkiPractice = () => (
       <Demo
         moving={practiceMoving}
         still={practice}
-        alt="The add-on’s panel: a Chinese answer is typed and checked, three corrections appear, and pointing at a word shows its pinyin and meaning."
+        alt="The add-on’s panel: a Chinese answer is typed and checked, three corrections appear, pointing at a word shows its pinyin and meaning, and the corrected sentence is read aloud while each word lights up."
         size={[440, 552]}
       >
-        Answering, corrections and word lookup
+        Answering, corrections, word lookup and listening
       </Demo>
       <Demo
         moving={optionsMoving}
@@ -181,17 +181,19 @@ const AnkiPractice = () => (
       <p>
         Uncertain readings are shown in orange. The two dictionaries sometimes disagree as well, and that also counts as uncertain.
         The model answer can also be shown in Cantonese. Its readings, in the jyutping spelling system, come only from a word list
-        and rules, without Gemini. To test yourself, you can hide the readings or blur them until you point at a character.
+        and rules, without Gemini. To test yourself, you can hide the readings or blur them until you point at a word.
       </p>
     </section>
 
     <section id="voice" tabIndex={-1} className="story">
       <h2 className="section-title">Reading aloud</h2>
       <p>
-        The Mandarin sentences have a play button. The voice is{' '}
-        <a className="link" href="https://huggingface.co/myshell-ai/MeloTTS-Chinese" target="_blank" rel="noreferrer">MeloTTS</a>, an open-source model
-        that runs on your own computer through ONNX Runtime. It is a separate download of 189 MB, offered the first time you press
-        play, and after that it works without internet.
+        Mandarin and Cantonese sentences have a play button, and each language has its own voice. Mandarin uses{' '}
+        <a className="link" href="https://huggingface.co/myshell-ai/MeloTTS-Chinese" target="_blank" rel="noreferrer">MeloTTS</a>, and Cantonese uses one
+        speaker from{' '}
+        <a className="link" href="https://huggingface.co/hon9kon9ize/bert-vits2-cantonese" target="_blank" rel="noreferrer">Bert-VITS2 Cantonese</a>. Both
+        are open-source models that run on your own computer through ONNX Runtime. A voice is a separate download, 189 MB for Mandarin and
+        up to 119 MB for Cantonese, offered the first time you press play. After that it works without internet.
       </p>
       <Demo
         moving={listenMoving}
@@ -203,13 +205,17 @@ const AnkiPractice = () => (
       </Demo>
       <p>
         A voice that is given characters has to guess their readings, just like a language model. So the add-on sends it only the
-        sounds of the pinyin on the screen. Before that, it applies the tone changes of normal speech: <Zh>你好</Zh> is written nǐ hǎo but
+        sounds of the pinyin or jyutping on the screen. For Mandarin, it first applies the tone changes of normal speech: <Zh>你好</Zh> is written nǐ hǎo but
         said ní hǎo.
       </p>
       <p>
-        The model works out how long each sound should last, but its file doesn’t return those lengths. The add-on appends 20 bytes
+        The Mandarin model works out how long each sound should last, but its file doesn’t return those lengths. The add-on appends 20 bytes
         to the downloaded file that list them as a second result. Adding them up gives the moment each character starts, which is how you can
         click a character to hear it, or point at the wave to see which one is said there.
+      </p>
+      <p>
+        The Cantonese model was only published for PyTorch, which is far too large to ask people to install. I exported the one speaker to
+        ONNX, which made the file 101 MB instead of 729, and added the lengths as a second result at the same time.
       </p>
       <p>
         Speech is made a sentence at a time, starting while you are still writing your answer, so it is usually ready when you press play.
@@ -275,6 +281,7 @@ const AnkiPractice = () => (
       <ul>
         <li>The corrections have not been checked by a native speaker, and Gemini can still miss a mistake.</li>
         <li>It supports simplified characters only, apart from the Cantonese answers.</li>
+        <li>No Cantonese speaker has checked the Cantonese voice, and two of its tones sound much alike.</li>
         <li>I have only tested it on Windows 11.</li>
         <li>
           There is no server of mine involved, but Google receives your answers, the words you have studied, your level, and each
