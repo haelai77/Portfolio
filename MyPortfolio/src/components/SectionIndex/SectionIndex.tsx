@@ -68,7 +68,9 @@ const SectionIndex = ({ sections, back }: Props) => {
       clearTimeout(done)
       EVENTS.forEach((event) => removeEventListener(event, stop))
     }
-    const done = setTimeout(stop, SETTLE_MS)
+    // In a tab that was opened in the background nothing is laid out until the visitor looks at it.
+    const settle = () => (document.hidden ? (done = setTimeout(settle, SETTLE_MS)) : stop())
+    let done = setTimeout(settle, SETTLE_MS)
     EVENTS.forEach((event) => addEventListener(event, stop, { passive: true }))
     return stop
   }, [])
