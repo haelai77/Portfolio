@@ -1,2 +1,0 @@
-import{r,j as t}from"./index-Soh04GFK.js";import{S as l}from"./Box-CZzyRr7X.js";const p=({draw:e,children:a})=>{const[s,o]=r.useState(!1);return t.jsxs("figure",{className:"story__figure playable",children:[t.jsx(l,{draw:e,playing:s}),t.jsx("button",{type:"button",onClick:()=>o(!s),children:s?"Stop":"Play"}),a?t.jsx("figcaption",{children:a}):null]})};export{p as P};
-//# sourceMappingURL=PlayableSketch-B88VZwZL.js.map
