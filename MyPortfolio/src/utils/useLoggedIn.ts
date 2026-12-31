@@ -2,12 +2,19 @@
  *  itself every time. */
 
 import { useEffect, useState } from 'react'
+import { leaveMeOut } from './analytics'
 import { call } from './api'
 
 export function useLoggedIn() {
   const [loggedIn, setLoggedIn] = useState<boolean>()
   useEffect(() => {
-    call('/api/session').then(() => setLoggedIn(true), () => setLoggedIn(false))
+    call('/api/session').then(
+      () => {
+        leaveMeOut()
+        setLoggedIn(true)
+      },
+      () => setLoggedIn(false),
+    )
   }, [])
   return loggedIn
 }
