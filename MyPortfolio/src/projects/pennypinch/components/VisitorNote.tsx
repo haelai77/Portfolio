@@ -1,4 +1,4 @@
-/** What a visitor sees first on PennyPinch: that it's private, and that none of the figures are real. */
+/** What a visitor sees first on PennyPinch: that the stats are private, and where to see how it's built. */
 
 import { useEffect, useRef, useState } from 'react'
 import { closeOutside } from '@utils/dialog'
@@ -20,16 +20,13 @@ const VisitorNote = () => {
     <dialog
       ref={dialog}
       className="dialog visitor-note"
-      aria-labelledby="visitor-note-title"
+      aria-labelledby="visitor-note-text"
       onClose={() => setClosed(true)}
       onClick={closeOutside}
     >
-      <p id="visitor-note-title" className="visitor-note__title">
-        PennyPinch is private
-      </p>
-      <p className="visitor-note__text">
-        I use it for my personal finances, so only I can log in, through Cloudflare Access. The blurred figures are
-        placeholders, even in dev tools: the real amounts are never sent to your browser.
+      <p id="visitor-note-text" className="visitor-note__text">
+        Sorry, the stats on this page are private and secured with Cloudflare Access. You can see how it's built and
+        deployed below, though!
       </p>
       <button
         type="button"

@@ -4,15 +4,8 @@
   width: min(440px, calc(100vw - 2 * var(--space-4)));
 }
 
-.visitor-note__title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--fs-h2);
-  font-weight: 600;
-}
-
 .visitor-note__text {
   margin: 0 0 var(--space-3);
-  color: var(--text-muted);
 }
 
 .visitor-note__close {
