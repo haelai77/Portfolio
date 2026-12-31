@@ -99,6 +99,7 @@ export type Account = {
   currency: string
   balance: { current: string } | null
   past?: Record<Period, string | null> // missing from an older API
+  last_synced_at?: string | null // the bank's last successful sync; stand-ins have none
 }
 
 /** One transaction from GET /api/transactions; amount is signed (negative is money out). */

@@ -51,6 +51,16 @@ export function accountStyles(accounts: Account[]): AccountStyle[] {
     }))
 }
 
+const BEHIND_MS = 86_400_000 // background syncs run every six hours, so a day means several failed
+
+/** Banks whose last sync is over a day older than the newest one, with the time of that sync.
+ *  Compared with each other, not with now: if every bank is old, no single one is to blame. */
+export function banksBehind(accounts: Account[]): { bank: string; since: string }[] {
+  const synced = new Map(accounts.flatMap((a) => (a.last_synced_at ? [[a.bank, a.last_synced_at] as const] : [])))
+  const newest = Math.max(...[...synced.values()].map((at) => Date.parse(at)))
+  return [...synced].filter(([, at]) => newest - Date.parse(at) > BEHIND_MS).map(([bank, since]) => ({ bank, since }))
+}
+
 /** All accounts together, now and a period ago (overdrawn ones count as nothing). `before` is known only when every
  *  account's is: a missing one would look like money gained. */
 export function totalBalance(accounts: AccountStyle[], period: Period): { now: number; before: number | null } {

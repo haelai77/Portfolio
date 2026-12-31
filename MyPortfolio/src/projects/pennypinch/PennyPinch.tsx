@@ -19,7 +19,7 @@ import {
 import { PENNYPINCH } from '@utils/pages'
 import type { PageAction } from '@utils/chat'
 import { standIns } from './data/standIns'
-import { accountStyles, totalBalance, type AccountStyle } from './data/accounts'
+import { accountStyles, banksBehind, totalBalance, type AccountStyle } from './data/accounts'
 import { maskAmounts, money as formatMoney } from './data/money'
 import AccountBreakdown from './components/AccountBreakdown'
 import Change from './components/Change'
@@ -62,6 +62,9 @@ const CHRONOS_DOCS = 'https://amazon-science.github.io/chronos-forecasting/lates
 /** "Thu 24 Dec". */
 const longDate = (day: string) =>
   new Date(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** "24 Dec", from a time. */
+const shortDate = (time: string) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 /** Today's balance big with its recent change, then in small where it's heading: the balance in 30 days and the change,
  *  and the lowest point on the way. Chronos-2's view is on the chart. */
@@ -221,6 +224,8 @@ const PennyPinch = ({ unlocked, setUnlocked, action }: Props) => {
   const syncedAt = forecast?.synced_at ?? null
   // From the real forecast even while hidden (its date isn't secret; the stand-in's is always today).
   const stale = data?.kind === 'full' && Date.now() - Date.parse(data.forecast.as_of) > 2 * 86_400_000
+  const behind = data?.kind === 'full' ? banksBehind(realAccounts) : []
+  const outdated = behind.length ? ` · ${behind.map((b) => b.bank).join(' and ')} behind` : stale ? ' · out of date' : ''
 
   return (
     <main className={`page ${blurred ? 'pennypinch-blurred' : ''}`} aria-busy={!view && !error}>
@@ -243,7 +248,7 @@ const PennyPinch = ({ unlocked, setUnlocked, action }: Props) => {
           !data
             ? null
             : signedIn
-              ? `${syncedAt ? `Synced ${ago(syncedAt)}` : 'Never synced'}${stale ? ' · out of date' : ''}`
+              ? `${syncedAt ? `Synced ${ago(syncedAt)}` : 'Never synced'}${outdated}`
               : 'Amounts are private'
         }
         actions={
@@ -285,6 +290,11 @@ const PennyPinch = ({ unlocked, setUnlocked, action }: Props) => {
             {forecast ? <Headline forecast={forecast} stale={stale} accounts={accounts} period={period} /> : view ? <p className="prose">No data synced yet.</p> : null}
           </div>
         ) : null}
+        {behind.map((b) => (
+          <p key={b.bank} className="pennypinch__behind">
+            {b.bank} is behind: last synced {shortDate(b.since)}
+          </p>
+        ))}
         <p className="pennypinch__note" aria-live="polite">
           {syncNote}
         </p>

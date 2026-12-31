@@ -170,6 +170,13 @@
   gap: 6px;
 }
 
+.pennypinch__behind {
+  margin: var(--space-2) 0 0;
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
 .pennypinch__note {
   min-height: 1.4em;
   margin: var(--space-2) 0 var(--space-3);
