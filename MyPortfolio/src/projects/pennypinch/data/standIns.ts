@@ -1,7 +1,7 @@
 /**
  * Stand-in figures for the logged-out page, built from the public preview.
  *
- * The preview carries shapes, shares, counts and timing, never amounts or names, so the page can
+ * The preview carries shapes, shares, counts and timing, never amounts or names (banks are "Bank 1", "Bank 2"), so the page can
  * draw every chart and table the same way it does when signed in. The numbers here are made up
  * and stay blurred: nothing real is in the browser to unblur or find in dev tools.
  */

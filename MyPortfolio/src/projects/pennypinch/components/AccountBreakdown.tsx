@@ -56,7 +56,7 @@ const AccountBreakdown = ({ accounts, currency, period, onPeriod }: Props) => {
               innerRadius="70%"
               outerRadius="100%"
               paddingAngle={2}
-              minAngle={4} // first direct's 0.8% would otherwise be a hairline
+              minAngle={4} // a tiny share would otherwise be a hairline
               cornerRadius={4}
               stroke="none"
               startAngle={90}
@@ -105,7 +105,7 @@ const AccountBreakdown = ({ accounts, currency, period, onPeriod }: Props) => {
         </ul>
       </div>
       <p className="breakdown__note">
-        Changes count money moved in and out, not just gains. Trading 212 is at market value, here and in the forecast, which holds today's prices steady.
+        Changes count money moved in and out, not just gains. Investments are at market value, here and in the forecast, which holds today's prices steady.
       </p>
     </section>
   )
