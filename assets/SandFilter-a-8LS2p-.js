@@ -1,2 +1,0 @@
-import{j as t,a as o}from"./index-Cfcm2nA4.js";import{P as s}from"./ProjectPage-D052OiQH.js";import"./ProjectNav-DMVZrC_g.js";/* empty css                    */import"./PageHeader-BCkJpj6t.js";const d=()=>t.jsx(s,{info:o,short:!0,children:t.jsx("p",{className:"story__about",children:"It has a Django backend and draws the designs in the browser with JavaScript. IronPython gets the data out of Revit, the design software. GitHub Actions tests it and puts it on Google Cloud in Docker."})});export{d as default};
-//# sourceMappingURL=SandFilter-a-8LS2p-.js.map
