@@ -51,6 +51,7 @@ const App = () => {
   }, [pathname])
 
   useEffect(() => {
+    if (window.location.hash) return // SectionIndex goes to that section
     pageContentRef.current?.scrollTo({ top: 0, behavior: 'auto' })
   }, [pathname])
 

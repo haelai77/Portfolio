@@ -1,0 +1,43 @@
+.voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+}
+
+.voice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+}
+
+.voice p {
+  flex: 1;
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 2.1;
+}
+
+.voice ruby {
+  margin-right: 0.12em;
+}
+
+.voice rt {
+  font-size: 0.55em;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.voice [data-said],
+.voice [data-said] rt {
+  color: var(--accent);
+}
+
+.voice audio {
+  width: 100%;
+}

@@ -17,6 +17,8 @@ type Props = {
 
 const READING = 120 // a section counts as being read once its top is this far down the page
 const JUMP_MS = 1000 // longer than any jump takes
+const SETTLE_MS = 5000 // a page has its full height by then
+const EVENTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'] // the visitor takes over
 
 /** The index; see the module docstring. */
 const SectionIndex = ({ sections, back }: Props) => {
@@ -53,6 +55,23 @@ const SectionIndex = ({ sections, back }: Props) => {
       page.removeEventListener('touchmove', takeOver)
     }
   }, [sections])
+
+  // An address with a section in it, such as …/chinese-practice-anki#voice, opens there. The page still grows while its
+  // pictures and diagrams load, so stay at the section until it is done or the visitor scrolls.
+  useEffect(() => {
+    const target = location.hash && !nav.current!.closest('[inert]') && document.getElementById(location.hash.slice(1))
+    if (!target) return
+    const watch = new ResizeObserver(() => target.scrollIntoView({ behavior: 'instant' }))
+    watch.observe(target.parentElement!)
+    const stop = () => {
+      watch.disconnect()
+      clearTimeout(done)
+      EVENTS.forEach((event) => removeEventListener(event, stop))
+    }
+    const done = setTimeout(stop, SETTLE_MS)
+    EVENTS.forEach((event) => addEventListener(event, stop, { passive: true }))
+    return stop
+  }, [])
 
   // An open list closes on Escape, or on a press anywhere else.
   useEffect(() => {

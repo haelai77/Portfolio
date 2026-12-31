@@ -13,6 +13,7 @@ import optionsMoving from './images/anki-options-moving.webp'
 import practice from './images/anki-practice.webp'
 import practiceMoving from './images/anki-practice-moving.webp'
 import Demo from './Demo'
+import Voices from './Voices'
 import Shot from '@components/ProjectStories/Shot'
 import info from './info'
 
@@ -44,7 +45,7 @@ const AnkiPractice = () => (
       <Demo
         moving={optionsMoving}
         still={options}
-        alt="The add-on’s settings: automatic exercises are switched off and on, southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters."
+        alt="The add-on’s settings: automatic exercises are switched off and on, southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters. The Cantonese is read aloud while each word lights up."
         size={[440, 552]}
       >
         Southern vocabulary and a Cantonese answer
@@ -193,8 +194,9 @@ const AnkiPractice = () => (
         speaker from{' '}
         <a className="link" href="https://huggingface.co/hon9kon9ize/bert-vits2-cantonese" target="_blank" rel="noreferrer">Bert-VITS2 Cantonese</a>. Both
         are open-source models that run on your own computer through ONNX Runtime. A voice is a separate download, 189 MB for Mandarin and
-        up to 119 MB for Cantonese, offered the first time you press play. After that it works without internet.
+        up to 119 MB for Cantonese, offered the first time you press play. After that it works without internet. These are the two voices:
       </p>
+      <Voices />
       <Demo
         moving={listenMoving}
         still={listen}
