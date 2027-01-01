@@ -55,6 +55,18 @@ type Landscape = {
 }
 let made: Landscape | null = null
 
+const LATE_MS = 6000 // the longest the page waits for the picture before it changes its own colours
+let turned: (() => void) | null = null // hears the last picture asked for begin to show
+
+/** Wait until the picture begins to turn to the colours just picked, so that the page can follow it: in no time where there
+ *  is no picture. Picking others meanwhile means waiting for those. */
+export const whenTurning = () =>
+  new Promise<void>((done) => {
+    if (!made?.canvas.isConnected) return done()
+    turned = done
+    setTimeout(done, LATE_MS)
+  })
+
 /** The landscape, made on first use. `onBusy` hears when a painting starts and ends, and then where things are; and, as
  *  `settled`, when the new picture has finished spreading over the old one. */
 export function getLandscape(onBusy: OnBusy): Landscape {
@@ -118,7 +130,12 @@ function makeLandscape(onBusy: OnBusy): Landscape {
       colours: { ...paint, paper: page.paper, dark, ...(want.weather && { [want.weather]: true }), ...(want.lights && { lights: want.lights }) },
     })
   }
-  painter.onmessage = ({ data }) => data.id === id && (data.settled ? onBusy(false, undefined, true) : onBusy(false, data.spots))
+  painter.onmessage = ({ data }) => {
+    if (data.id !== id) return
+    if (data.turning) turned?.()
+    else if (data.settled) onBusy(false, undefined, true)
+    else onBusy(false, data.spots)
+  }
 
   let seen = true
   /** The painter rests while the picture is scrolled out of view, or the page is hidden. */

@@ -29,7 +29,7 @@ a {
 
 :root {
   color-scheme: light;
-  transition: --rail 0.8s 1.3s, --paper 0.8s 1.3s, --text 0.8s 1.3s, --accent 0.8s 1.3s, --on-accent 0.8s 1.3s; /* the painting changes first; the page follows as the change reaches its edges */
+  transition: --rail 0.8s 0.8s, --paper 0.8s 0.8s, --text 0.8s 0.8s, --accent 0.8s 0.8s, --on-accent 0.8s 0.8s; /* set as the painting begins to change; the page follows as the change reaches its edges */
 
   /* Surfaces */
   --on-rail: #f7ecd8;
@@ -88,6 +88,13 @@ a {
   background-color: var(--rail);
   color: var(--text);
   font: 400 var(--fs-body) / 1.6 'Hanken Grotesk', system-ui, sans-serif;
+}
+
+/* Nothing spreads then: the painting changes at once, and the page with it. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition-delay: 0s;
+  }
 }
 
 /* ----------------------------------------------------------------------------

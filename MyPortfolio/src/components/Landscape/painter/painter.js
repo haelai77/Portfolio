@@ -111,7 +111,7 @@ function dawn({ seed, W, H, calm }) {
   if (scene) return
   Object.assign(page.out, { width: view.wide, height: view.high })
   const { sun, shore } = compose(seed, W, H, calm)
-  lone = Object.assign(sunAlone({ seed, sun, shore }, view.colours), { sun, shore, W, ink: -DAWN })
+  lone = Object.assign(sunAlone({ seed, sun, shore }, view.colours), { sun, shore, W, ink: -DAWN, view })
 }
 
 /* Bring that sun up by `dt` seconds. It keeps its own clock until the coming picture's sky is there, then that picture's, so the
@@ -195,12 +195,13 @@ function shelve() {
   shelving = null
 }
 
-/* Have the makers colour a picture as last asked for. While they are still colouring this same picture, it is asked for again
+/* Have the makers colour a picture as last asked for, or to match the sun while that is all there is to show: newer colours then
+   spread from it like any others (`finish`). While they are still colouring this same picture, it is asked for again
    once they finish, in whatever colours are wanted by then: the makers take requests in turn, so asking at every click would
    queue up colourings that nobody will see, and the last one would come late. */
 function send(s) {
   if (order?.s === s && order.left) return void (order.again = true)
-  order = askCoat(s, view, makers, ++orders)
+  order = askCoat(s, lone?.view ?? view, makers, ++orders)
 }
 
 /* Ask for land well before it comes into view, one piece at a time so the makers stay free for new colours, and forget what has
@@ -224,7 +225,8 @@ const receive = ({ data }) => {
   if (data.coat) {
     if (data.coat !== order?.id) return
     addShare(order, data)
-    return !order.left && order.again ? send(order.s) : finish()
+    const outdated = order.again && (!lone || (order.s.made && !order.land)) // beside the lone sun, only land is worth asking again for
+    return !order.left && outdated ? send(order.s) : finish()
   }
   const { seed, k, i, W, H, piece } = data,
     fits = (s) => s && s.seed === seed && s.W === W && s.H === H
@@ -553,12 +555,12 @@ function foam(s) {
   return foamed.all
 }
 
-/* Keep the old picture moving while the new one spreads over it. In the same place they share the boat's way, the flock and the
-   glints, so those are only worked out once and put in the old colours. */
+/* Keep the old picture moving while the new one spreads over it. In the same place they share the boat's way, the flock, the
+   glints and the brush, if it is still painting them in, so those are only worked out once and put in the old colours. */
 function follow(old, s) {
-  const { t, sail, zoom, flock, sitters, pads } = s
+  const { t, sail, zoom, flock, sitters, pads, ink, late, brush } = s
   if (old.flock !== flock) return birds(old)
-  Object.assign(old, { t, sail, zoom, sitters })
+  Object.assign(old, { t, sail, zoom, sitters: old.ready ? sitters : [], ink, late, brush })
   pads.air.forEach((air, i) => tint(old.pads.air[i], air, old.look.birds[Math.min(3, i + 1)]))
 }
 
@@ -694,8 +696,11 @@ function finish() {
   if (past && awake) return void (past.hurry = true)
   const { s, view: { wide, high, id, start } } = order,
     before = scene,
-    next = wear(order, SPILL),
-    fits = page.out.width === wide && page.out.height === high
+    next = Object.assign(wear(order, SPILL), { view: order.view }),
+    fits = page.out.width === wide && page.out.height === high,
+    whole = before?.ready && next.ready && before.ink === undefined && next.ink === undefined,
+    recoloured = s === before && before.ink !== undefined && before.view !== next.view, // while it is still being painted in
+    newer = lone && lone.view !== view // other colours have been asked for since the sun came up
   order = null
   next.alone = null // it was in the old colours
   if (s === coming?.place) {
@@ -703,7 +708,7 @@ function finish() {
     else coming.place = next
   }
   if (before && s !== before) Object.assign(next, { t: before.t, rest: before.t + 12 }) // the swell carries on
-  past = !still && fits && before?.ready && next.ready && before.ink === undefined && next.ink === undefined ? repaint(next, before) : null
+  past = !still && fits && (whole || recoloured) ? repaint(next, before) : null
   if (past) before.dt = 1e-9 // the rod's clock is shared, and must not run twice as fast
   if (!fits) Object.assign(page.out, { width: wide, height: high })
   scene = next
@@ -713,9 +718,11 @@ function finish() {
   wet = last + 60 // the next frame has enough to do
   glinting = null
   if (!past) frame()
+  postMessage({ id, turning: true })
   postMessage({ id: next.ready ? id : 0, ms: Math.round(performance.now() - start), spots: next.ready && spots(next) })
   unsettled = true
   arrived()
+  if (newer) send(next)
 }
 
 onmessage = ({ data }) => {

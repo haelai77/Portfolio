@@ -41,9 +41,12 @@ export function inkOn(s, dt) {
   if (s.ink - (s.late ?? 0) > DONE) s.ink = s.brush = undefined
 }
 
-/* How much of a part has been painted, from 0 to 1. */
+/* How much of a part has been painted, from 0 to 1: none of the land while there isn't any, as in an old picture that the land
+   came too late for. */
 export const painted = (s, part) =>
-  s.ink === undefined
+  !s.ready && part !== 'sky' && part !== 'water'
+    ? 0
+    : s.ink === undefined
     ? 1
     : clamp((s.ink - (part === 'sky' || part === 'water' ? 0 : (s.late ?? 0)) - WHEN[part][0]) / WHEN[part][1], 0, 1)
 

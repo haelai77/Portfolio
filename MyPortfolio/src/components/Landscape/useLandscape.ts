@@ -1,7 +1,7 @@
 /** The visitor's choice of landscape, remembered between visits. The page takes its colours from it too. */
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import type { Lights, Look, Spots, Tune, Weather } from './landscape'
+import { whenTurning, type Lights, type Look, type Spots, type Tune, type Weather } from './landscape'
 import { THEMES, themeForNow, type ThemeName } from './themes'
 
 const KEY = 'landscape'
@@ -76,14 +76,19 @@ export function useLandscape() {
   useLayoutEffect(() => {
     const { page, dark } = THEMES[theme]
     const root = document.documentElement
-    const first = !root.style.colorScheme // the page opens in its own colours, rather than fading from the stylesheet's
-    if (first) root.style.transition = 'none'
-    for (const [name, colour] of Object.entries(page)) root.style.setProperty(`--${name === 'onAccent' ? 'on-accent' : name}`, colour)
-    root.style.colorScheme = dark ? 'dark' : 'light'
-    if (first) {
-      void getComputedStyle(root).color // takes the colours in before the fade is back on
-      root.style.transition = ''
+    const wear = () => {
+      for (const [name, colour] of Object.entries(page)) root.style.setProperty(`--${name === 'onAccent' ? 'on-accent' : name}`, colour)
+      root.style.colorScheme = dark ? 'dark' : 'light'
     }
+    if (root.style.colorScheme) {
+      let wanted = true
+      void whenTurning().then(() => wanted && wear())
+      return () => void (wanted = false)
+    }
+    root.style.transition = 'none' // the page opens in its own colours, rather than fading from the stylesheet's
+    wear()
+    void getComputedStyle(root).color // takes the colours in before the fade is back on
+    root.style.transition = ''
   }, [theme])
 
   return { ...choice, theme, weather, lights, christmas, change, painting, changing, setPainting, spots }
