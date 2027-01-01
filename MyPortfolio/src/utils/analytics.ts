@@ -3,6 +3,10 @@
 
 const KEY = 'not-counted'
 
+let counted: Promise<unknown> = Promise.resolve()
+/** Settles once this visit has been counted under the address it came to (or can't be), so the address can change. */
+export const whenCounted = () => counted
+
 function isMine() {
   try {
     return localStorage.getItem(KEY) !== null
@@ -19,6 +23,12 @@ export function countVisit() {
   script.type = 'module'
   script.src = 'https://static.cloudflareinsights.com/beacon.min.js'
   script.dataset.cfBeacon = JSON.stringify({ token })
+  counted = new Promise((done) => {
+    script.onerror = done // an ad blocker
+    // It sends the address just after the page has loaded. This is asked for later, so it runs later.
+    const afterIt = () => setTimeout(done)
+    script.onload = () => (document.readyState === 'complete' ? afterIt() : window.addEventListener('load', afterIt))
+  })
   document.body.append(script)
 }
 

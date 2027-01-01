@@ -43,3 +43,7 @@ export const MENU = ALL_PAGES.filter((page) => page.menu)
 export const PROJECTS = ALL_PAGES.filter((page) => page.madeWith)
 
 export const PENNYPINCH = '/projects/pennypinch'
+
+/** Addresses to give out in one place each, so Web Analytics shows how many visits came from there. They open the home page. */
+export const SOURCES = ['/linkedin']
+export const isSource = (path: string) => SOURCES.includes(path.replace(/\/$/, '').toLowerCase())

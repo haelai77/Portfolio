@@ -38,14 +38,16 @@ const pageFiles = (): Plugin => ({
     const html = fs.readFileSync(`${dist}/index.html`, 'utf8');
     fs.writeFileSync(`${dist}/404.html`, html);
     // The list gathers itself with import.meta.glob, which only Vite can run.
-    const { module } = await runnerImport<{ ALL_PAGES: Page[]; PENNYPINCH: string }>(`${__dirname}/src/utils/pages.ts`);
-    const { ALL_PAGES, PENNYPINCH } = module;
+    const { module } = await runnerImport<{ ALL_PAGES: Page[]; PENNYPINCH: string; SOURCES: string[] }>(`${__dirname}/src/utils/pages.ts`);
+    const { ALL_PAGES, PENNYPINCH, SOURCES } = module;
     // PennyPinch's old address too: the router forwards it to the new one.
     const old = ALL_PAGES.filter((p) => p.path === PENNYPINCH).map((p) => ({ ...p, path: '/pennypinch' }));
     for (const page of [...ALL_PAGES.filter((p) => p.path !== '/'), ...old]) {
       fs.mkdirSync(path.dirname(dist + page.path), { recursive: true });
       fs.writeFileSync(`${dist}${page.path}.html`, withPreview(html, page));
     }
+    // The home page's preview, but opening this address: a shared link should still be counted.
+    for (const source of SOURCES) fs.writeFileSync(`${dist}${source}.html`, html.replace(`content="${SITE}/"`, `content="${SITE}${source}"`));
   },
 });
 
