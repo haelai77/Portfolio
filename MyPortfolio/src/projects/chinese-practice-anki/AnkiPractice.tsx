@@ -200,10 +200,10 @@ const AnkiPractice = () => (
       <Demo
         moving={listenMoving}
         still={listen}
-        alt="A Chinese sentence being read aloud. Its sound is drawn as a wave below it, a line moves along as it plays, and pointing at the wave lights up the character said there."
-        size={[388, 203]}
+        alt="A Chinese sentence being read aloud. Its sound is drawn as a wave below it, a line moves along as it plays, and pointing at the wave lights up the character said there. Then a volume bar and a choice of speeds slide out."
+        size={[388, 226]}
       >
-        Pointing at the sound to find a character
+        Pointing at the sound to find a character, then changing the volume and speed
       </Demo>
       <p>
         A voice that is given characters has to guess their readings, just like a language model. So the add-on sends it only the
