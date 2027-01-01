@@ -45,7 +45,7 @@ const AnkiPractice = () => (
       <Demo
         moving={optionsMoving}
         still={options}
-        alt="The add-on’s settings: automatic exercises are switched off and on, southern Mandarin and a Cantonese answer are turned on, and the model answer then appears in both, with readings above the characters. The Cantonese is read aloud while each word lights up."
+        alt="The add-on’s settings: automatic exercises are switched off and on, both languages and southern Mandarin are chosen, and the model answer then appears in Mandarin and Cantonese, with readings above the characters. The Cantonese is read aloud while each word lights up."
         size={[440, 552]}
       >
         Southern vocabulary and a Cantonese answer
@@ -77,7 +77,7 @@ const AnkiPractice = () => (
       <Shot
         src={corrections}
         alt="Anki with a card for 请 on the left. On the right, a Chinese translation marked with three things to fix, each explained."
-        size={[1180, 1066]}
+        size={[1180, 1080]}
       >
         The panel beside a card in Anki. Wrong characters are crossed out and the changes are highlighted.
       </Shot>
