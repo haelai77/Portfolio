@@ -9,11 +9,18 @@ import { Navbar } from '../components'
 import LoginChip from '../components/LoginChip/LoginChip'
 import { useLandscape } from '../components/Landscape/useLandscape'
 import ChatButton from '../components/Chat/ChatButton'
+import Snackbar from '../components/Snackbar/Snackbar'
 
 // Loaded when it's first opened.
 const loadChat = () => import('../components/Chat/Chat')
 const Chat = lazy(loadChat)
 const VIEWS = ALL_PAGES.map((page) => ({ ...page, View: later(page.view) }))
+
+/** An address the site doesn't have: go to the home page, and say so. */
+const Unknown = ({ onUnknown }: { onUnknown: () => void }) => {
+  useEffect(onUnknown, [onUnknown])
+  return <Navigate to="/" replace />
+}
 
 const App = () => {
   const location = usePageChange()
@@ -28,6 +35,8 @@ const App = () => {
   const [reading, setReading] = useState<string[]>([]) // pages drawn out of sight, for the chat to read
   const [action, setAction] = useState<PageAction | null>(null) // what the chat last asked PennyPinch to show
   const navigate = useNavigate()
+  const [unknown, setUnknown] = useState(false) // came to an address the site doesn't have
+  const onUnknown = useCallback(() => setUnknown(true), [])
 
   /** Do what the chat asks: open one of the site's pages, or show something on PennyPinch. */
   const onPage = (wanted: PageAction) => {
@@ -65,10 +74,10 @@ const App = () => {
       ))}
       {/* Its old address, which is on CVs already sent out. */}
       <Route path="/pennypinch" element={<Navigate to={PENNYPINCH + window.location.hash} replace />} />
-      <Route path="*" element={<div>Not Found</div>} />
+      <Route path="*" element={<Unknown onUnknown={onUnknown} />} />
     </>
     )
-  }, [loggedIn, unlocked, action, landscape])
+  }, [loggedIn, unlocked, action, landscape, onUnknown])
 
   const unseenPages = useMemo(
     () =>
@@ -104,6 +113,11 @@ const App = () => {
         </div>
 
         <LoginChip loggedIn={loggedIn} />
+        {unknown ? (
+          <Snackbar onDismiss={() => setUnknown(false)}>
+            <span>404: unknown path, so here's the home page</span>
+          </Snackbar>
+        ) : null}
         {chat === 'open' ? null : chatButton}
         {chat === 'unused' ? null : (
           <Suspense fallback={chat === 'open' ? chatButton : null}>

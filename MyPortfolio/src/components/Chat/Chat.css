@@ -149,7 +149,7 @@
   }
 }
 
-/* PennyPinch's sync snackbar shares this corner: keep it clear of the button and the panel. */
+/* The snackbar shares this corner: keep it clear of the button and the panel. */
 body:has(.chat-button) .snackbar {
   bottom: calc(2 * var(--space-4) + 52px);
 }
