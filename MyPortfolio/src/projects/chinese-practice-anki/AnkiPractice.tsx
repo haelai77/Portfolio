@@ -87,7 +87,7 @@ const AnkiPractice = () => (
       <h2 className="section-title">Writing the exercise</h2>
       <p>
         An exercise is one to six English sentences. Gemini also writes its own Chinese translation, the model answer, which stays
-        hidden until you ask for it or have your translation marked. Gemini is sent the card’s word and meaning, the words you have
+        hidden until you ask for it or have your translation marked. Gemini is sent the card’s word and meaning (or all its text, if you choose that), the words you have
         studied, your level, and the card’s earlier exercises so that they aren’t repeated. If you get stuck, hints show
         some of the words first and then how each sentence starts. There are four levels of difficulty:
       </p>
@@ -258,7 +258,7 @@ const AnkiPractice = () => (
         An Anki card is made from a note, which is a record with named fields. Users choose the fields themselves, so there is no
         standard one for the Chinese word. The add-on samples up to 300 notes of each type that contain Chinese and scores every
         field, mainly by its contents: how many values are real dictionary words, and how often they repeat. The field’s name raises
-        or lowers its score. You can also choose the field yourself.
+        or lowers its score. You can also choose the field yourself, or send Gemini the entire card.
       </p>
       <h3>Staying responsive</h3>
       <p>
@@ -287,7 +287,7 @@ const AnkiPractice = () => (
         <li>I have only tested it on Windows 11.</li>
         <li>
           There is no server of mine involved, but Google receives your answers, the words you have studied, your level, and each
-          card’s word, meaning and earlier exercises. The key is stored unencrypted in Anki’s add-on folder.
+          card’s word, meaning (or all its text, if you choose that) and earlier exercises. The key is stored unencrypted in Anki’s add-on folder.
         </li>
       </ul>
     </section>
